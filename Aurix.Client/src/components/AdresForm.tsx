@@ -1,3 +1,5 @@
+import { FormField, Input, Textarea } from './ui'
+
 type Props = {
   adres: string
   il: string
@@ -8,46 +10,40 @@ type Props = {
 
 function AdresForm(props: Props) {
   return (
-    <section className="firma-ayar-bolum">
-      <h2>Adres Bilgileri</h2>
-
-      <div className="form-alan">
-        <label htmlFor="adres">Adres</label>
-        <textarea
-          id="adres"
-          rows={3}
-          value={props.adres}
-          onChange={(e) => props.onChange('adres', e.target.value)}
-        />
-      </div>
-
-      <div className="form-satir-3">
-        <div className="form-alan">
-          <label htmlFor="il">İl</label>
-          <input
+    <div className="ax-form-section" style={{ borderTop: 0, paddingTop: 0 }}>
+      <h3 className="ax-form-section__title">Adres</h3>
+      <div className="ax-form-grid">
+        <FormField label="Adres" htmlFor="adres" className="ax-field--full">
+          <Textarea
+            id="adres"
+            rows={3}
+            value={props.adres}
+            onChange={(e) => props.onChange('adres', e.target.value)}
+          />
+        </FormField>
+        <FormField label="İl" htmlFor="il">
+          <Input
             id="il"
             value={props.il}
             onChange={(e) => props.onChange('il', e.target.value)}
           />
-        </div>
-        <div className="form-alan">
-          <label htmlFor="ilce">İlçe</label>
-          <input
+        </FormField>
+        <FormField label="İlçe" htmlFor="ilce">
+          <Input
             id="ilce"
             value={props.ilce}
             onChange={(e) => props.onChange('ilce', e.target.value)}
           />
-        </div>
-        <div className="form-alan">
-          <label htmlFor="postaKodu">Posta Kodu</label>
-          <input
+        </FormField>
+        <FormField label="Posta Kodu" htmlFor="postaKodu">
+          <Input
             id="postaKodu"
             value={props.postaKodu}
             onChange={(e) => props.onChange('postaKodu', e.target.value)}
           />
-        </div>
+        </FormField>
       </div>
-    </section>
+    </div>
   )
 }
 

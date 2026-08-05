@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { Button, FormField, Input } from '../components/ui'
 import { firmaGirisYap } from '../services/FirmaAuthService'
 import { altAlanAdiAl } from '../utils/altAlanAdi'
 
@@ -60,33 +61,40 @@ function Login() {
             : 'Alt alan adı çözülemedi'}
         </p>
 
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="username"
-          required
-        />
+        <FormField label="E-posta" htmlFor="email" zorunluMu>
+          <Input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="username"
+            required
+          />
+        </FormField>
 
-        <label htmlFor="sifre">Şifre</label>
-        <input
-          id="sifre"
-          type="password"
-          value={sifre}
-          onChange={(e) => setSifre(e.target.value)}
-          autoComplete="current-password"
-          required
-        />
+        <FormField label="Şifre" htmlFor="sifre" zorunluMu>
+          <Input
+            id="sifre"
+            type="password"
+            value={sifre}
+            onChange={(e) => setSifre(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
+        </FormField>
 
         {(hata || altAlanBilgi.hata) && (
           <div className="hata">{hata || altAlanBilgi.hata}</div>
         )}
 
-        <button type="submit" disabled={yukleniyor || !altAlanBilgi.deger}>
-          {yukleniyor ? 'Giriş yapılıyor...' : 'Giriş Yap'}
-        </button>
+        <Button
+          type="submit"
+          variant="primary"
+          loading={yukleniyor}
+          disabled={!altAlanBilgi.deger}
+        >
+          Giriş Yap
+        </Button>
       </form>
     </div>
   )

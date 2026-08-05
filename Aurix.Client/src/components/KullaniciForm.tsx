@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react'
 import type { FirmaKullanici, FirmaOturumSube, FirmaRol } from '../models/FirmaAyarlar'
+import { Button, FormField, Input, Select } from './ui'
 
 type Props = {
   baslik: string
@@ -25,88 +26,101 @@ type Props = {
 
 function KullaniciForm(props: Props) {
   return (
-    <form className="form-kutu firma-form" onSubmit={props.onSubmit} noValidate>
-      <h3>{props.baslik}</h3>
+    <form className="ax-form-card" onSubmit={props.onSubmit} noValidate>
+      <h3 className="ax-form-card__title">{props.baslik}</h3>
 
-      <label htmlFor="kullaniciAdSoyad">Ad Soyad</label>
-      <input
-        id="kullaniciAdSoyad"
-        value={props.adSoyad}
-        onChange={(e) => props.onAdSoyad(e.target.value)}
-        required
-      />
-
-      <label htmlFor="kullaniciEmail">Email</label>
-      <input
-        id="kullaniciEmail"
-        type="email"
-        value={props.email}
-        onChange={(e) => props.onEmail(e.target.value)}
-        required
-      />
-
-      {props.sifreGoster && (
-        <>
-          <label htmlFor="kullaniciSifre">Şifre</label>
-          <input
-            id="kullaniciSifre"
-            type="password"
-            value={props.sifre}
-            onChange={(e) => props.onSifre(e.target.value)}
+      <div className="ax-form-grid">
+        <FormField label="Ad Soyad" htmlFor="kullaniciAdSoyad" zorunluMu>
+          <Input
+            id="kullaniciAdSoyad"
+            value={props.adSoyad}
+            onChange={(e) => props.onAdSoyad(e.target.value)}
             required
-            minLength={3}
-            autoComplete="new-password"
           />
-        </>
-      )}
+        </FormField>
 
-      <label>Rol Seçimi</label>
-      <div className="secim-listesi">
-        {props.roller
-          .filter((r) => r.AktifMi)
-          .map((rol) => (
-            <label key={rol.Id} className="secim-oge">
-              <input
-                type="checkbox"
-                checked={props.rolIdleri.includes(rol.Id)}
-                onChange={() => props.onRolToggle(rol.Id)}
-              />
-              {rol.RolAdi}
-            </label>
-          ))}
-      </div>
+        <FormField label="E-posta" htmlFor="kullaniciEmail" zorunluMu>
+          <Input
+            id="kullaniciEmail"
+            type="email"
+            value={props.email}
+            onChange={(e) => props.onEmail(e.target.value)}
+            required
+          />
+        </FormField>
 
-      <label>Şube Seçimi</label>
-      <div className="secim-listesi">
-        {props.subeler.map((sube) => (
-          <label key={sube.SubeId} className="secim-oge">
-            <input
-              type="checkbox"
-              checked={props.subeIdleri.includes(sube.SubeId)}
-              onChange={() => props.onSubeToggle(sube.SubeId)}
+        {props.sifreGoster && (
+          <FormField
+            label="Şifre"
+            htmlFor="kullaniciSifre"
+            zorunluMu
+            aciklama="En az 3 karakter."
+            className="ax-field--full"
+          >
+            <Input
+              id="kullaniciSifre"
+              type="password"
+              value={props.sifre}
+              onChange={(e) => props.onSifre(e.target.value)}
+              required
+              minLength={3}
+              autoComplete="new-password"
             />
-            {sube.SubeAdi}
-          </label>
-        ))}
+          </FormField>
+        )}
+
+        <FormField label="Durum" htmlFor="kullaniciAktif">
+          <Select
+            id="kullaniciAktif"
+            value={props.aktifMi ? 'aktif' : 'pasif'}
+            onChange={(e) => props.onAktifMi(e.target.value === 'aktif')}
+            options={[
+              { value: 'aktif', label: 'Aktif' },
+              { value: 'pasif', label: 'Pasif' },
+            ]}
+          />
+        </FormField>
+
+        <FormField label="Rol Seçimi" htmlFor="roller" className="ax-field--full">
+          <div className="ax-secim-listesi">
+            {props.roller
+              .filter((r) => r.AktifMi)
+              .map((rol) => (
+                <label key={rol.Id} className="ax-secim-oge">
+                  <input
+                    type="checkbox"
+                    checked={props.rolIdleri.includes(rol.Id)}
+                    onChange={() => props.onRolToggle(rol.Id)}
+                  />
+                  {rol.RolAdi}
+                </label>
+              ))}
+          </div>
+        </FormField>
+
+        <FormField label="Şube Seçimi" htmlFor="subeler" className="ax-field--full">
+          <div className="ax-secim-listesi">
+            {props.subeler.map((sube) => (
+              <label key={sube.SubeId} className="ax-secim-oge">
+                <input
+                  type="checkbox"
+                  checked={props.subeIdleri.includes(sube.SubeId)}
+                  onChange={() => props.onSubeToggle(sube.SubeId)}
+                />
+                {sube.SubeAdi}
+              </label>
+            ))}
+          </div>
+        </FormField>
       </div>
 
-      <label htmlFor="kullaniciAktif">Durum</label>
-      <select
-        id="kullaniciAktif"
-        value={props.aktifMi ? 'aktif' : 'pasif'}
-        onChange={(e) => props.onAktifMi(e.target.value === 'aktif')}
-      >
-        <option value="aktif">Aktif</option>
-        <option value="pasif">Pasif</option>
-      </select>
-
-      <div className="form-aksiyonlar">
-        <button className="birincil-dugme" type="submit" disabled={props.kaydediliyor}>
-          {props.kaydediliyor ? 'Kaydediliyor...' : 'Kaydet'}
-        </button>
-        <button type="button" className="ikincil-dugme" onClick={props.onIptal}>
+      <div className="ax-form-actions">
+        <Button type="submit" variant="primary" loading={props.kaydediliyor}>
+          Kaydet
+        </Button>
+        <Button type="button" variant="secondary" onClick={props.onIptal}>
           İptal
-        </button>
+        </Button>
       </div>
     </form>
   )

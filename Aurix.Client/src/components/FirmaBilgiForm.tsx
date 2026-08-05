@@ -1,3 +1,5 @@
+import { FormField, Input } from './ui'
+
 type Props = {
   firmaAdi: string
   kisaAd: string
@@ -8,91 +10,138 @@ type Props = {
   email: string
   webSitesi: string
   onChange: (alan: string, deger: string) => void
+  sadeceFirma?: boolean
+  sadeceIletisim?: boolean
 }
 
 function FirmaBilgiForm(props: Props) {
-  return (
-    <section className="firma-ayar-bolum">
-      <h2>Firma Bilgileri</h2>
-
-      <div className="form-satir-2">
-        <div className="form-alan">
-          <label htmlFor="firmaAdi">Firma Adı</label>
-          <input
-            id="firmaAdi"
-            value={props.firmaAdi}
-            onChange={(e) => props.onChange('firmaAdi', e.target.value)}
-            required
-          />
-        </div>
-        <div className="form-alan">
-          <label htmlFor="kisaAd">Kısa Ad</label>
-          <input
-            id="kisaAd"
-            value={props.kisaAd}
-            onChange={(e) => props.onChange('kisaAd', e.target.value)}
-          />
-        </div>
-      </div>
-
-      <div className="form-alan">
-        <label htmlFor="logoUrl">Logo (URL)</label>
-        <input
-          id="logoUrl"
-          value={props.logoUrl}
-          onChange={(e) => props.onChange('logoUrl', e.target.value)}
-          placeholder="https://..."
-        />
-      </div>
-
-      <div className="form-satir-2">
-        <div className="form-alan">
-          <label htmlFor="vergiDairesi">Vergi Dairesi</label>
-          <input
-            id="vergiDairesi"
-            value={props.vergiDairesi}
-            onChange={(e) => props.onChange('vergiDairesi', e.target.value)}
-          />
-        </div>
-        <div className="form-alan">
-          <label htmlFor="vergiNo">Vergi No</label>
-          <input
-            id="vergiNo"
-            value={props.vergiNo}
-            onChange={(e) => props.onChange('vergiNo', e.target.value)}
-          />
-        </div>
-      </div>
-
-      <div className="form-satir-2">
-        <div className="form-alan">
-          <label htmlFor="telefon">Telefon</label>
-          <input
+  if (props.sadeceIletisim) {
+    return (
+      <div className="ax-form-grid">
+        <FormField label="Telefon" htmlFor="telefon">
+          <Input
             id="telefon"
             value={props.telefon}
             onChange={(e) => props.onChange('telefon', e.target.value)}
           />
-        </div>
-        <div className="form-alan">
-          <label htmlFor="email">E-posta</label>
-          <input
+        </FormField>
+        <FormField label="E-posta" htmlFor="email">
+          <Input
             id="email"
             type="email"
             value={props.email}
             onChange={(e) => props.onChange('email', e.target.value)}
           />
-        </div>
+        </FormField>
+        <FormField label="Web Sitesi" htmlFor="webSitesi" className="ax-field--full">
+          <Input
+            id="webSitesi"
+            value={props.webSitesi}
+            onChange={(e) => props.onChange('webSitesi', e.target.value)}
+          />
+        </FormField>
       </div>
+    )
+  }
 
-      <div className="form-alan">
-        <label htmlFor="webSitesi">Web Sitesi</label>
-        <input
+  if (props.sadeceFirma) {
+    return (
+      <div className="ax-form-grid">
+        <FormField label="Firma Adı" htmlFor="firmaAdi" zorunluMu>
+          <Input
+            id="firmaAdi"
+            value={props.firmaAdi}
+            onChange={(e) => props.onChange('firmaAdi', e.target.value)}
+            required
+          />
+        </FormField>
+        <FormField label="Kısa Ad" htmlFor="kisaAd">
+          <Input
+            id="kisaAd"
+            value={props.kisaAd}
+            onChange={(e) => props.onChange('kisaAd', e.target.value)}
+          />
+        </FormField>
+        <FormField label="Vergi Dairesi" htmlFor="vergiDairesi">
+          <Input
+            id="vergiDairesi"
+            value={props.vergiDairesi}
+            onChange={(e) => props.onChange('vergiDairesi', e.target.value)}
+          />
+        </FormField>
+        <FormField label="Vergi No" htmlFor="vergiNo">
+          <Input
+            id="vergiNo"
+            value={props.vergiNo}
+            onChange={(e) => props.onChange('vergiNo', e.target.value)}
+          />
+        </FormField>
+      </div>
+    )
+  }
+
+  return (
+    <div className="ax-form-grid">
+      <FormField label="Firma Adı" htmlFor="firmaAdi" zorunluMu>
+        <Input
+          id="firmaAdi"
+          value={props.firmaAdi}
+          onChange={(e) => props.onChange('firmaAdi', e.target.value)}
+          required
+        />
+      </FormField>
+      <FormField label="Kısa Ad" htmlFor="kisaAd">
+        <Input
+          id="kisaAd"
+          value={props.kisaAd}
+          onChange={(e) => props.onChange('kisaAd', e.target.value)}
+        />
+      </FormField>
+      <FormField label="Logo (URL)" htmlFor="logoUrl" className="ax-field--full">
+        <Input
+          id="logoUrl"
+          value={props.logoUrl}
+          onChange={(e) => props.onChange('logoUrl', e.target.value)}
+          placeholder="https://..."
+        />
+      </FormField>
+      <FormField label="Vergi Dairesi" htmlFor="vergiDairesi">
+        <Input
+          id="vergiDairesi"
+          value={props.vergiDairesi}
+          onChange={(e) => props.onChange('vergiDairesi', e.target.value)}
+        />
+      </FormField>
+      <FormField label="Vergi No" htmlFor="vergiNo">
+        <Input
+          id="vergiNo"
+          value={props.vergiNo}
+          onChange={(e) => props.onChange('vergiNo', e.target.value)}
+        />
+      </FormField>
+      <FormField label="Telefon" htmlFor="telefon">
+        <Input
+          id="telefon"
+          value={props.telefon}
+          onChange={(e) => props.onChange('telefon', e.target.value)}
+        />
+      </FormField>
+      <FormField label="E-posta" htmlFor="email">
+        <Input
+          id="email"
+          type="email"
+          value={props.email}
+          onChange={(e) => props.onChange('email', e.target.value)}
+        />
+      </FormField>
+      <FormField label="Web Sitesi" htmlFor="webSitesi" className="ax-field--full">
+        <Input
           id="webSitesi"
           value={props.webSitesi}
           onChange={(e) => props.onChange('webSitesi', e.target.value)}
         />
-      </div>
-    </section>
+      </FormField>
+    </div>
   )
 }
 

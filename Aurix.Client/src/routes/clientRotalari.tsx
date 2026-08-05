@@ -51,6 +51,10 @@ export function ClientRotalari() {
             <Route path="ayarlar/kullanicilar" element={<Kullanicilar />} />
             <Route path="ayarlar/roller" element={<Roller />} />
             <Route path="ayarlar/roller/:id/yetkiler" element={<RolYetkileri />} />
+            <Route
+              path="subeler"
+              element={<Navigate to="/firma/ayarlar/firma?sekme=subeler" replace />}
+            />
           </Route>
         </Route>
       </Route>

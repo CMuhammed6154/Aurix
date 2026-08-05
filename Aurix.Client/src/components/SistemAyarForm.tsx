@@ -1,5 +1,6 @@
 import { PARA_BIRIMLERI, TARIH_FORMATLARI } from '../models/FirmaAyar'
 import type { FirmaOturumSube } from '../models/FirmaAyarlar'
+import { FormField, Select } from './ui'
 
 type Props = {
   varsayilanSubeId: number | null
@@ -13,59 +14,46 @@ type Props = {
 
 function SistemAyarForm(props: Props) {
   return (
-    <section className="firma-ayar-bolum">
-      <h2>Sistem Ayarları</h2>
+    <div className="ax-form-grid">
+      <FormField label="Varsayılan Şube" htmlFor="varsayilanSube">
+        <Select
+          id="varsayilanSube"
+          value={props.varsayilanSubeId != null ? String(props.varsayilanSubeId) : ''}
+          onChange={(e) =>
+            props.onVarsayilanSubeId(e.target.value ? Number(e.target.value) : null)
+          }
+          placeholder="Seçiniz"
+          options={props.subeler.map((s) => ({
+            value: String(s.SubeId),
+            label: s.SubeAdi,
+          }))}
+        />
+      </FormField>
 
-      <div className="form-satir-3">
-        <div className="form-alan">
-          <label htmlFor="varsayilanSube">Varsayılan Şube</label>
-          <select
-            id="varsayilanSube"
-            value={props.varsayilanSubeId ?? ''}
-            onChange={(e) =>
-              props.onVarsayilanSubeId(e.target.value ? Number(e.target.value) : null)
-            }
-          >
-            <option value="">Seçiniz</option>
-            {props.subeler.map((sube) => (
-              <option key={sube.SubeId} value={sube.SubeId}>
-                {sube.SubeAdi}
-              </option>
-            ))}
-          </select>
-        </div>
+      <FormField label="Tarih Formatı" htmlFor="tarihFormati">
+        <Select
+          id="tarihFormati"
+          value={props.tarihFormati}
+          onChange={(e) => props.onTarihFormati(e.target.value)}
+          options={TARIH_FORMATLARI.map((format) => ({
+            value: format,
+            label: format,
+          }))}
+        />
+      </FormField>
 
-        <div className="form-alan">
-          <label htmlFor="tarihFormati">Tarih Formatı</label>
-          <select
-            id="tarihFormati"
-            value={props.tarihFormati}
-            onChange={(e) => props.onTarihFormati(e.target.value)}
-          >
-            {TARIH_FORMATLARI.map((format) => (
-              <option key={format} value={format}>
-                {format}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="form-alan">
-          <label htmlFor="paraBirimi">Para Birimi</label>
-          <select
-            id="paraBirimi"
-            value={props.paraBirimi}
-            onChange={(e) => props.onParaBirimi(e.target.value)}
-          >
-            {PARA_BIRIMLERI.map((birim) => (
-              <option key={birim} value={birim}>
-                {birim}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-    </section>
+      <FormField label="Para Birimi" htmlFor="paraBirimi">
+        <Select
+          id="paraBirimi"
+          value={props.paraBirimi}
+          onChange={(e) => props.onParaBirimi(e.target.value)}
+          options={PARA_BIRIMLERI.map((birim) => ({
+            value: birim,
+            label: birim,
+          }))}
+        />
+      </FormField>
+    </div>
   )
 }
 

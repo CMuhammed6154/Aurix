@@ -27,11 +27,12 @@ type StatCardProps = {
   deger: ReactNode
   aciklama?: string
   ikon?: ReactNode
+  trend?: ReactNode
   className?: string
 }
 
 /** Dashboard / özet bilgi kartı */
-function StatCard({ baslik, deger, aciklama, ikon, className }: StatCardProps) {
+function StatCard({ baslik, deger, aciklama, ikon, trend, className }: StatCardProps) {
   return (
     <article className={sinifBirlestir('ax-stat-card', className)}>
       <div className="ax-stat-card__top">
@@ -40,6 +41,7 @@ function StatCard({ baslik, deger, aciklama, ikon, className }: StatCardProps) {
       </div>
       <p className="ax-stat-card__value">{deger}</p>
       {aciklama && <p className="ax-stat-card__desc">{aciklama}</p>}
+      {trend && <div className="ax-stat-card__trend">{trend}</div>}
     </article>
   )
 }

@@ -17,19 +17,22 @@ export type DropdownItem = {
 }
 
 type Props = {
-  tetikleyici: ReactNode
+  tetikleyici?: ReactNode
   ogeler: DropdownItem[]
   hizalama?: 'left' | 'right'
   className?: string
   ariaLabel?: string
+  /** Sessiz ikon tetikleyici (⋯) — tablo satırları için */
+  ikonMu?: boolean
 }
 
 function Dropdown({
-  tetikleyici,
+  tetikleyici = '⋯',
   ogeler,
   hizalama = 'right',
   className,
   ariaLabel = 'Menü',
+  ikonMu = false,
 }: Props) {
   const [acik, setAcik] = useState(false)
   const kokRef = useRef<HTMLDivElement>(null)
@@ -60,7 +63,10 @@ function Dropdown({
     <div className={sinifBirlestir('ax-dropdown', className)} ref={kokRef}>
       <button
         type="button"
-        className="ax-btn ax-btn--secondary ax-btn--sm"
+        className={sinifBirlestir(
+          ikonMu ? 'ax-dropdown__tetik' : 'ax-btn ax-btn--secondary ax-btn--sm',
+          acik && ikonMu && 'ax-dropdown__tetik--acik',
+        )}
         aria-haspopup="menu"
         aria-expanded={acik}
         aria-controls={menuId}

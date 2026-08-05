@@ -1,6 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import KullaniciForm from '../../../components/KullaniciForm'
+import {
+  Avatar,
+  Badge,
+  Button,
+  EmptyState,
+  FormField,
+  Input,
+  Loading,
+  Select,
+  StatCard,
+  Table,
+  type TableColumn,
+} from '../../../components/ui'
 import type {
   FirmaKullanici,
   FirmaOturumSube,
@@ -15,6 +28,9 @@ import {
   kullanicilariGetir,
 } from '../../../services/KullaniciService'
 import { rolleriGetir } from '../../../services/RolService'
+import { sinifBirlestir } from '../../../utils/sinifBirlestir'
+
+type DurumFiltresi = 'tumu' | 'aktif' | 'pasif'
 
 function KullanicilarSayfasi() {
   const [liste, setListe] = useState<FirmaKullanici[]>([])
@@ -28,6 +44,8 @@ function KullanicilarSayfasi() {
   const [sifreKullanici, setSifreKullanici] = useState<FirmaKullanici | null>(null)
   const [yeniSifre, setYeniSifre] = useState('')
   const [kaydediliyor, setKaydediliyor] = useState(false)
+  const [arama, setArama] = useState('')
+  const [durumFiltresi, setDurumFiltresi] = useState<DurumFiltresi>('tumu')
 
   const [adSoyad, setAdSoyad] = useState('')
   const [email, setEmail] = useState('')
@@ -71,6 +89,7 @@ function KullanicilarSayfasi() {
   }
 
   function yeniAc() {
+    setSifreKullanici(null)
     formuSifirla()
     setFormAcik(true)
     setBasari('')
@@ -78,6 +97,7 @@ function KullanicilarSayfasi() {
   }
 
   function duzenleAc(k: FirmaKullanici) {
+    setSifreKullanici(null)
     setDuzenlenen(k)
     setFormAcik(true)
     setAdSoyad(k.AdSoyad)
@@ -142,9 +162,7 @@ function KullanicilarSayfasi() {
 
   async function sifreKaydet(e: FormEvent) {
     e.preventDefault()
-    if (!sifreKullanici) {
-      return
-    }
+    if (!sifreKullanici) return
     try {
       setKaydediliyor(true)
       setHata('')
@@ -159,17 +177,158 @@ function KullanicilarSayfasi() {
     }
   }
 
+  const aktifSayisi = liste.filter((k) => k.AktifMi).length
+  const pasifSayisi = liste.length - aktifSayisi
+
+  const filtrelenmis = useMemo(() => {
+    const metin = arama.trim().toLowerCase()
+    return liste.filter((k) => {
+      const aramaUyuyor =
+        metin === '' ||
+        k.AdSoyad.toLowerCase().includes(metin) ||
+        k.Email.toLowerCase().includes(metin) ||
+        k.Roller.some((r) => r.toLowerCase().includes(metin)) ||
+        k.Subeler.some((s) => s.SubeAdi.toLowerCase().includes(metin))
+
+      const durumUyuyor =
+        durumFiltresi === 'tumu' ||
+        (durumFiltresi === 'aktif' && k.AktifMi) ||
+        (durumFiltresi === 'pasif' && !k.AktifMi)
+
+      return aramaUyuyor && durumUyuyor
+    })
+  }, [liste, arama, durumFiltresi])
+
+  const kolonlar: TableColumn<FirmaKullanici>[] = [
+    {
+      id: 'kullanici',
+      baslik: 'Kullanıcı',
+      hucre: (k) => (
+        <div className="ax-kullanici-hucre">
+          <Avatar ad={k.AdSoyad} size="sm" />
+          <div className="ax-kullanici-hucre__metin">
+            <div className="ax-kullanici-hucre__ad">{k.AdSoyad}</div>
+            <div className="ax-kullanici-hucre__email">{k.Email}</div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: 'rol',
+      baslik: 'Rol',
+      hucre: (k) =>
+        k.Roller.length > 0 ? (
+          <div className="ax-badge-grup">
+            {k.Roller.map((rol) => (
+              <Badge key={rol} variant="neutral">
+                {rol}
+              </Badge>
+            ))}
+          </div>
+        ) : (
+          <span className="ax-text-muted">Atanmadı</span>
+        ),
+    },
+    {
+      id: 'sube',
+      baslik: 'Şube',
+      hucre: (k) =>
+        k.Subeler.length > 0 ? (
+          <span className="ax-kullanici-sube">
+            {k.Subeler.map((s) => s.SubeAdi).join(', ')}
+          </span>
+        ) : (
+          <span className="ax-text-muted">Atanmadı</span>
+        ),
+    },
+    {
+      id: 'durum',
+      baslik: 'Durum',
+      hucre: (k) => (
+        <span
+          className={sinifBirlestir(
+            'ax-durum-nokta',
+            k.AktifMi ? 'ax-durum-nokta--aktif' : 'ax-durum-nokta--pasif',
+          )}
+        >
+          {k.AktifMi ? 'Aktif' : 'Pasif'}
+        </span>
+      ),
+    },
+    {
+      id: 'islem',
+      baslik: 'İşlemler',
+      hizala: 'right',
+      hucre: (k) => (
+        <div className="ax-table__actions ax-islem-yan">
+          <button
+            type="button"
+            className="ax-islem-link"
+            onClick={() => duzenleAc(k)}
+          >
+            Düzenle
+          </button>
+          <button
+            type="button"
+            className="ax-islem-link"
+            onClick={() => {
+              setFormAcik(false)
+              setSifreKullanici(k)
+              setYeniSifre('')
+              setHata('')
+            }}
+          >
+            Şifre
+          </button>
+          <button
+            type="button"
+            className="ax-islem-link ax-islem-link--tehlike"
+            disabled={!k.AktifMi}
+            onClick={() => void pasifYap(k.Id)}
+          >
+            Pasif
+          </button>
+        </div>
+      ),
+    },
+  ]
+
   return (
-    <div className="firma-ayarlar-sayfa">
-      <div className="ust-araclar">
-        <h1>Kullanıcı Yönetimi</h1>
-        <button type="button" className="birincil-dugme" onClick={yeniAc}>
+    <div className="ax-page">
+      <div className="ax-page__header">
+        <div>
+          <h1>Kullanıcılar</h1>
+          <p>Firma personelini, rollerini ve şube erişimlerini yönetin.</p>
+        </div>
+        <Button variant="primary" onClick={yeniAc}>
           Yeni Kullanıcı
-        </button>
+        </Button>
       </div>
 
       {hata && <div className="hata">{hata}</div>}
       {basari && <div className="basari">{basari}</div>}
+
+      <section className="ax-stat-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+        <StatCard
+          baslik="Toplam Kullanıcı"
+          deger={liste.length}
+          aciklama="Kayıtlı tüm hesaplar"
+          ikon="◇"
+        />
+        <StatCard
+          baslik="Aktif"
+          deger={aktifSayisi}
+          aciklama="Giriş yapabilir"
+          ikon="●"
+          trend={<span className="ax-stat-card__trend--up">Canlı hesaplar</span>}
+        />
+        <StatCard
+          baslik="Pasif"
+          deger={pasifSayisi}
+          aciklama="Erişimi kapalı"
+          ikon="○"
+        />
+      </section>
 
       {formAcik && (
         <KullaniciForm
@@ -196,98 +355,85 @@ function KullanicilarSayfasi() {
       )}
 
       {sifreKullanici && (
-        <form className="form-kutu firma-form" onSubmit={(e) => void sifreKaydet(e)}>
-          <h3>Şifre Değiştir — {sifreKullanici.AdSoyad}</h3>
-          <label htmlFor="yeniSifre">Yeni Şifre</label>
-          <input
-            id="yeniSifre"
-            type="password"
-            value={yeniSifre}
-            onChange={(e) => setYeniSifre(e.target.value)}
-            required
-            minLength={3}
-          />
-          <div className="form-aksiyonlar">
-            <button className="birincil-dugme" type="submit" disabled={kaydediliyor}>
+        <form className="ax-form-card" onSubmit={(e) => void sifreKaydet(e)}>
+          <h3 className="ax-form-card__title">
+            Şifre Değiştir — {sifreKullanici.AdSoyad}
+          </h3>
+          <p className="ax-text-muted">
+            Yeni şifre en az 3 karakter olmalıdır.
+          </p>
+          <FormField label="Yeni Şifre" htmlFor="yeniSifre" zorunluMu>
+            <Input
+              id="yeniSifre"
+              type="password"
+              value={yeniSifre}
+              onChange={(e) => setYeniSifre(e.target.value)}
+              required
+              minLength={3}
+              autoComplete="new-password"
+            />
+          </FormField>
+          <div className="ax-form-actions">
+            <Button type="submit" variant="primary" loading={kaydediliyor}>
               Kaydet
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="ikincil-dugme"
+              variant="secondary"
               onClick={() => {
                 setSifreKullanici(null)
                 setYeniSifre('')
               }}
             >
               İptal
-            </button>
+            </Button>
           </div>
         </form>
       )}
 
-      <div className="tablo-sarici">
-        <table>
-          <thead>
-            <tr>
-              <th>Ad Soyad</th>
-              <th>Email</th>
-              <th>Rol</th>
-              <th>Şubeler</th>
-              <th>Durum</th>
-              <th>İşlemler</th>
-            </tr>
-          </thead>
-          <tbody>
-            {yukleniyor ? (
-              <tr>
-                <td colSpan={6} className="bos-satir">
-                  Yükleniyor...
-                </td>
-              </tr>
-            ) : liste.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="bos-satir">
-                  Kayıt yok.
-                </td>
-              </tr>
-            ) : (
-              liste.map((k) => (
-                <tr key={k.Id}>
-                  <td>{k.AdSoyad}</td>
-                  <td>{k.Email}</td>
-                  <td>{k.Roller.join(', ') || '—'}</td>
-                  <td>{k.Subeler.map((s) => s.SubeAdi).join(', ') || '—'}</td>
-                  <td>{k.AktifMi ? 'Aktif' : 'Pasif'}</td>
-                  <td>
-                    <div className="islem-grup">
-                      <button type="button" onClick={() => duzenleAc(k)}>
-                        Düzenle
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSifreKullanici(k)
-                          setYeniSifre('')
-                          setHata('')
-                        }}
-                      >
-                        Şifre Değiştir
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!k.AktifMi}
-                        onClick={() => void pasifYap(k.Id)}
-                      >
-                        Pasif Yap
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      {yukleniyor ? (
+        <Loading blokMu metin="Kullanıcılar yükleniyor…" />
+      ) : liste.length === 0 ? (
+        <EmptyState
+          baslik="Henüz kullanıcı yok"
+          aciklama="İlk kullanıcıyı ekleyerek firma panel erişimini tanımlayın."
+          aksiyon={
+            <Button variant="primary" onClick={yeniAc}>
+              Yeni Kullanıcı
+            </Button>
+          }
+        />
+      ) : (
+        <Table
+          baslik="Kullanıcı Listesi"
+          kolonlar={kolonlar}
+          veriler={filtrelenmis}
+          anahtar={(k) => k.Id}
+          bosBaslik="Sonuç bulunamadı"
+          bosAciklama="Arama veya durum filtresini değiştirin."
+          filtreAlani={
+            <div className="ax-filtre-satir">
+              <Input
+                type="search"
+                placeholder="Ad, e-posta, rol veya şube ara…"
+                value={arama}
+                onChange={(e) => setArama(e.target.value)}
+                aria-label="Kullanıcı ara"
+              />
+              <Select
+                value={durumFiltresi}
+                onChange={(e) => setDurumFiltresi(e.target.value as DurumFiltresi)}
+                aria-label="Durum filtresi"
+                options={[
+                  { value: 'tumu', label: 'Tüm durumlar' },
+                  { value: 'aktif', label: 'Aktif' },
+                  { value: 'pasif', label: 'Pasif' },
+                ]}
+              />
+            </div>
+          }
+        />
+      )}
     </div>
   )
 }

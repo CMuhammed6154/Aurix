@@ -1,17 +1,48 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import AdresForm from '../../../components/AdresForm'
 import FirmaBilgiForm from '../../../components/FirmaBilgiForm'
 import SistemAyarForm from '../../../components/SistemAyarForm'
+import {
+  Badge,
+  Button,
+  EmptyState,
+  FormField,
+  Input,
+  Loading,
+} from '../../../components/ui'
 import type { FirmaOturumSube } from '../../../models/FirmaAyarlar'
 import { firmaAyarGetir, firmaAyarGuncelle } from '../../../services/FirmaAyarService'
 import { firmaSubeleriniGetir } from '../../../services/KullaniciService'
+import { sinifBirlestir } from '../../../utils/sinifBirlestir'
+
+type Sekme = 'firma' | 'iletisim' | 'logo' | 'sistem' | 'subeler'
+
+const SEKMELER: { id: Sekme; etiket: string }[] = [
+  { id: 'firma', etiket: 'Firma Bilgisi' },
+  { id: 'iletisim', etiket: 'İletişim' },
+  { id: 'logo', etiket: 'Logo' },
+  { id: 'sistem', etiket: 'Sistem Ayarları' },
+  { id: 'subeler', etiket: 'Şubeler' },
+]
 
 function FirmaAyarlari() {
+  const [searchParams, setSearchParams] = useSearchParams()
   const [yukleniyor, setYukleniyor] = useState(true)
   const [kaydediliyor, setKaydediliyor] = useState(false)
   const [hata, setHata] = useState('')
   const [basari, setBasari] = useState('')
+  const [sekme, setSekme] = useState<Sekme>(() => {
+    const q = searchParams.get('sekme')
+    return q === 'subeler' ||
+      q === 'iletisim' ||
+      q === 'logo' ||
+      q === 'sistem' ||
+      q === 'firma'
+      ? q
+      : 'firma'
+  })
   const [subeler, setSubeler] = useState<FirmaOturumSube[]>([])
 
   const [firmaAdi, setFirmaAdi] = useState('')
@@ -41,9 +72,7 @@ function FirmaAyarlari() {
           firmaAyarGetir(),
           firmaSubeleriniGetir(),
         ])
-        if (iptal) {
-          return
-        }
+        if (iptal) return
 
         setFirmaAdi(ayar.FirmaAdi)
         setKisaAd(ayar.KisaAd)
@@ -66,9 +95,7 @@ function FirmaAyarlari() {
           setHata(err instanceof Error ? err.message : 'Firma ayarları yüklenemedi.')
         }
       } finally {
-        if (!iptal) {
-          setYukleniyor(false)
-        }
+        if (!iptal) setYukleniyor(false)
       }
     }
 
@@ -130,8 +157,11 @@ function FirmaAyarlari() {
 
   async function kaydet(e: FormEvent) {
     e.preventDefault()
+    if (sekme === 'subeler') return
+
     if (!firmaAdi.trim()) {
       setHata('Firma adı zorunludur.')
+      setSekme('firma')
       return
     }
 
@@ -167,67 +197,187 @@ function FirmaAyarlari() {
 
   if (yukleniyor) {
     return (
-      <div className="firma-ayarlar-sayfa">
-        <p className="bolum-aciklama">Yükleniyor...</p>
+      <div className="ax-page">
+        <Loading blokMu metin="Firma ayarları yükleniyor…" />
       </div>
     )
   }
 
   return (
-    <div className="firma-ayarlar-sayfa">
-      <div className="ust-araclar">
+    <div className="ax-page">
+      <div className="ax-page__header">
         <div>
-          <h1>Firma Ayarları</h1>
-          <p className="bolum-aciklama">
-            Firmanızın genel, adres ve sistem tercihlerini yönetin.
-          </p>
+          <h1>Firma Bilgisi</h1>
+          <p>Firmanızın genel, iletişim, logo, sistem ve şube bilgilerini yönetin.</p>
         </div>
       </div>
 
       {hata && <div className="hata">{hata}</div>}
       {basari && <div className="basari">{basari}</div>}
 
-      <form
-        className="firma-form firma-form-genis firma-ayar-form"
-        onSubmit={(e) => void kaydet(e)}
-        noValidate
-      >
-        <FirmaBilgiForm
-          firmaAdi={firmaAdi}
-          kisaAd={kisaAd}
-          logoUrl={logoUrl}
-          vergiDairesi={vergiDairesi}
-          vergiNo={vergiNo}
-          telefon={telefon}
-          email={email}
-          webSitesi={webSitesi}
-          onChange={firmaBilgiDegistir}
-        />
-
-        <AdresForm
-          adres={adres}
-          il={il}
-          ilce={ilce}
-          postaKodu={postaKodu}
-          onChange={adresDegistir}
-        />
-
-        <SistemAyarForm
-          varsayilanSubeId={varsayilanSubeId}
-          paraBirimi={paraBirimi}
-          tarihFormati={tarihFormati}
-          subeler={subeler}
-          onVarsayilanSubeId={setVarsayilanSubeId}
-          onParaBirimi={setParaBirimi}
-          onTarihFormati={setTarihFormati}
-        />
-
-        <div className="form-aksiyonlar">
-          <button className="birincil-dugme" type="submit" disabled={kaydediliyor}>
-            {kaydediliyor ? 'Kaydediliyor...' : 'Kaydet'}
+      <div className="ax-tabs" role="tablist">
+        {SEKMELER.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            role="tab"
+            aria-selected={sekme === s.id}
+            className={sinifBirlestir(
+              'ax-tabs__btn',
+              sekme === s.id && 'ax-tabs__btn--active',
+            )}
+            onClick={() => {
+              setSekme(s.id)
+              if (s.id === 'firma') {
+                setSearchParams({})
+              } else {
+                setSearchParams({ sekme: s.id })
+              }
+            }}
+          >
+            {s.etiket}
           </button>
+        ))}
+      </div>
+
+      {sekme === 'subeler' ? (
+        <div className="ax-form-card">
+          <p className="ax-text-muted" style={{ margin: 0 }}>
+            Şubeler bilgi amaçlı listelenir.
+          </p>
+
+          {subeler.length === 0 ? (
+            <EmptyState
+              baslik="Şube bulunamadı"
+              aciklama="Bu firmaya henüz şube tanımlanmamış."
+            />
+          ) : (
+            <section className="ax-sube-grid">
+              {subeler.map((sube) => {
+                const varsayilanMi = varsayilanSubeId === sube.SubeId
+                return (
+                  <article key={sube.SubeId} className="ax-sube-kart">
+                    <div className="ax-page__header" style={{ marginBottom: 0 }}>
+                      <h2 className="ax-sube-kart__baslik">{sube.SubeAdi}</h2>
+                      <Badge variant={sube.AktifMi ? 'success' : 'neutral'}>
+                        {sube.AktifMi ? 'Aktif' : 'Pasif'}
+                      </Badge>
+                    </div>
+                    <div className="ax-sube-kart__meta">
+                      <div>
+                        Durum: <strong>{sube.AktifMi ? 'Kullanılabilir' : 'Pasif'}</strong>
+                      </div>
+                      <div>
+                        Varsayılan şube:{' '}
+                        <strong>{varsayilanMi ? 'Evet' : 'Hayır'}</strong>
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
+            </section>
+          )}
         </div>
-      </form>
+      ) : (
+        <form className="ax-form-card" onSubmit={(e) => void kaydet(e)} noValidate>
+          {sekme === 'firma' && (
+            <FirmaBilgiForm
+              firmaAdi={firmaAdi}
+              kisaAd={kisaAd}
+              logoUrl={logoUrl}
+              vergiDairesi={vergiDairesi}
+              vergiNo={vergiNo}
+              telefon={telefon}
+              email={email}
+              webSitesi={webSitesi}
+              onChange={firmaBilgiDegistir}
+              sadeceFirma
+            />
+          )}
+
+          {sekme === 'iletisim' && (
+            <>
+              <FirmaBilgiForm
+                firmaAdi={firmaAdi}
+                kisaAd={kisaAd}
+                logoUrl={logoUrl}
+                vergiDairesi={vergiDairesi}
+                vergiNo={vergiNo}
+                telefon={telefon}
+                email={email}
+                webSitesi={webSitesi}
+                onChange={firmaBilgiDegistir}
+                sadeceIletisim
+              />
+              <AdresForm
+                adres={adres}
+                il={il}
+                ilce={ilce}
+                postaKodu={postaKodu}
+                onChange={adresDegistir}
+              />
+            </>
+          )}
+
+          {sekme === 'logo' && (
+            <div className="ax-form-grid">
+              <FormField
+                label="Logo URL"
+                htmlFor="logoUrl"
+                aciklama="Firmanızın logo adresini girin."
+                className="ax-field--full"
+              >
+                <Input
+                  id="logoUrl"
+                  value={logoUrl}
+                  onChange={(e) => firmaBilgiDegistir('logoUrl', e.target.value)}
+                  placeholder="https://..."
+                />
+              </FormField>
+              {logoUrl && (
+                <div className="ax-field--full">
+                  <p className="ax-text-muted">Önizleme</p>
+                  <img
+                    src={logoUrl}
+                    alt="Firma logosu"
+                    style={{
+                      maxHeight: 72,
+                      maxWidth: 220,
+                      objectFit: 'contain',
+                      marginTop: 8,
+                      border: '1px solid var(--ax-color-border)',
+                      borderRadius: 6,
+                      padding: 8,
+                      background: '#fff',
+                    }}
+                    onError={(e) => {
+                      ;(e.target as HTMLImageElement).style.display = 'none'
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {sekme === 'sistem' && (
+            <SistemAyarForm
+              varsayilanSubeId={varsayilanSubeId}
+              paraBirimi={paraBirimi}
+              tarihFormati={tarihFormati}
+              subeler={subeler}
+              onVarsayilanSubeId={setVarsayilanSubeId}
+              onParaBirimi={setParaBirimi}
+              onTarihFormati={setTarihFormati}
+            />
+          )}
+
+          <div className="ax-form-actions">
+            <Button type="submit" variant="primary" loading={kaydediliyor}>
+              Kaydet
+            </Button>
+          </div>
+        </form>
+      )}
     </div>
   )
 }
