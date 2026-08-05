@@ -17,6 +17,8 @@ public class AurixMerkezDbContext : DbContext
     public DbSet<SistemAyar> SistemAyar => Set<SistemAyar>();
     public DbSet<SistemLog> SistemLog => Set<SistemLog>();
     public DbSet<FirmaSube> FirmaSube => Set<FirmaSube>();
+    public DbSet<DosyaBilgisi> DosyaBilgileri => Set<DosyaBilgisi>();
+    public DbSet<Bildirim> Bildirimler => Set<Bildirim>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -48,5 +50,32 @@ public class AurixMerkezDbContext : DbContext
             .WithMany(p => p.Lisanslar)
             .HasForeignKey(l => l.LisansPaketiId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<DosyaBilgisi>(e =>
+        {
+            e.ToTable("DosyaBilgileri");
+            e.HasKey(d => d.Id);
+            e.HasOne(d => d.Firma)
+                .WithMany()
+                .HasForeignKey(d => d.FirmaId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(d => d.FirmaId);
+            e.HasIndex(d => d.DosyaTuru);
+            e.HasIndex(d => d.AktifMi);
+        });
+
+        modelBuilder.Entity<Bildirim>(e =>
+        {
+            e.ToTable("Bildirimler");
+            e.HasKey(b => b.Id);
+            e.HasOne(b => b.Firma)
+                .WithMany()
+                .HasForeignKey(b => b.FirmaId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(b => b.FirmaId);
+            e.HasIndex(b => b.KullaniciId);
+            e.HasIndex(b => b.OkunduMu);
+            e.HasIndex(b => b.AktifMi);
+        });
     }
 }

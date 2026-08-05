@@ -4,6 +4,7 @@ import KorumaliRoute from '../components/KorumaliRoute'
 import YetkiKorumaliRoute from '../components/YetkiKorumaliRoute'
 import FirmaLayout from '../layouts/FirmaLayout'
 import Dashboard from '../pages/firma/Dashboard'
+import Duyurular from '../pages/firma/Duyurular'
 import PlaceholderSayfa from '../pages/firma/PlaceholderSayfa'
 import FirmaAyarlari from '../pages/firma/ayarlar/FirmaAyarlari'
 import Kullanicilar from '../pages/firma/ayarlar/Kullanicilar'
@@ -46,6 +47,7 @@ export function ClientRotalari() {
               <YetkiKorumaliRoute sayfaKodu={SayfaKodlari.AYARLAR} yonetimMi />
             }
           >
+            <Route path="duyurular" element={<Duyurular />} />
             <Route path="ayarlar" element={<Navigate to="/firma/ayarlar/firma" replace />} />
             <Route path="ayarlar/firma" element={<FirmaAyarlari />} />
             <Route path="ayarlar/kullanicilar" element={<Kullanicilar />} />
@@ -54,6 +56,10 @@ export function ClientRotalari() {
             <Route
               path="subeler"
               element={<Navigate to="/firma/ayarlar/firma?sekme=subeler" replace />}
+            />
+            <Route
+              path="ayarlar/duyuru"
+              element={<Navigate to="/firma/duyurular" replace />}
             />
           </Route>
         </Route>

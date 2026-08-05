@@ -1,5 +1,6 @@
 using Aurix.Api.DTOs;
 using Aurix.Api.Filters;
+using Aurix.Api.Helpers;
 using Aurix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,10 +14,17 @@ namespace Aurix.Api.Controllers;
 public class KullaniciController : ControllerBase
 {
     private readonly IFirmaKullaniciYonetimServisi _servis;
+    private readonly IBildirimService _bildirimService;
+    private readonly ISistemLogServisi _logServisi;
 
-    public KullaniciController(IFirmaKullaniciYonetimServisi servis)
+    public KullaniciController(
+        IFirmaKullaniciYonetimServisi servis,
+        IBildirimService bildirimService,
+        ISistemLogServisi logServisi)
     {
         _servis = servis;
+        _bildirimService = bildirimService;
+        _logServisi = logServisi;
     }
 
     [HttpGet]
@@ -41,6 +49,21 @@ public class KullaniciController : ControllerBase
             return BadRequest(hata);
         }
 
+        var firmaId = KimlikYardimcisi.FirmaIdAl(User);
+        await _bildirimService.OlusturAsync(new BildirimOlusturDto
+        {
+            FirmaId = firmaId,
+            KullaniciId = null,
+            Baslik = "Yeni kullanıcı oluşturuldu",
+            Mesaj = $"{kayit!.AdSoyad} ({kayit.Email}) kullanıcısı oluşturuldu.",
+            BildirimTuru = BildirimTurleri.Basari
+        });
+        await _logServisi.EkleAsync(
+            KimlikYardimcisi.KullaniciIdAl(User),
+            "BildirimOlusturma",
+            $"Kullanıcıya bildirim gönderildi: Yeni kullanıcı oluşturuldu ({kayit.Email})",
+            firmaId);
+
         return Ok(kayit);
     }
 
@@ -51,6 +74,24 @@ public class KullaniciController : ControllerBase
         if (hata is not null)
         {
             return BadRequest(hata);
+        }
+
+        if (kayit is not null)
+        {
+            var firmaId = KimlikYardimcisi.FirmaIdAl(User);
+            await _bildirimService.OlusturAsync(new BildirimOlusturDto
+            {
+                FirmaId = firmaId,
+                KullaniciId = null,
+                Baslik = "Yetki değiştirildi",
+                Mesaj = $"{kayit.AdSoyad} kullanıcısının rol/şube yetkileri güncellendi.",
+                BildirimTuru = BildirimTurleri.Uyari
+            });
+            await _logServisi.EkleAsync(
+                KimlikYardimcisi.KullaniciIdAl(User),
+                "BildirimOlusturma",
+                $"Kullanıcıya bildirim gönderildi: Yetki değiştirildi ({kayit.Email})",
+                firmaId);
         }
 
         return kayit is null ? NotFound() : Ok(kayit);

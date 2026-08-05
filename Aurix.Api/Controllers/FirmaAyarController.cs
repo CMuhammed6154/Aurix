@@ -16,15 +16,18 @@ public class FirmaAyarController : ControllerBase
     private readonly IFirmaAyarYonetimServisi _servis;
     private readonly ISistemLogServisi _logServisi;
     private readonly IFirmaOturumBaglantiServisi _oturumBaglanti;
+    private readonly IBildirimService _bildirimService;
 
     public FirmaAyarController(
         IFirmaAyarYonetimServisi servis,
         ISistemLogServisi logServisi,
-        IFirmaOturumBaglantiServisi oturumBaglanti)
+        IFirmaOturumBaglantiServisi oturumBaglanti,
+        IBildirimService bildirimService)
     {
         _servis = servis;
         _logServisi = logServisi;
         _oturumBaglanti = oturumBaglanti;
+        _bildirimService = bildirimService;
     }
 
     [HttpGet]
@@ -59,6 +62,15 @@ public class FirmaAyarController : ControllerBase
             "FirmaAyarGuncelleme",
             "Firma bilgileri güncellendi.",
             firmaId);
+
+        await _bildirimService.OlusturAsync(new BildirimOlusturDto
+        {
+            FirmaId = firmaId,
+            KullaniciId = null,
+            Baslik = "Firma ayarı güncellendi",
+            Mesaj = "Firma bilgileri güncellendi.",
+            BildirimTuru = BildirimTurleri.Bilgi
+        });
 
         return Ok(ayar);
     }

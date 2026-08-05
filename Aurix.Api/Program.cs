@@ -1,18 +1,25 @@
 using System.Text;
 using Aurix.Api.Data;
 using Aurix.Api.FirmaDatabase;
+using Aurix.Api.Options;
 using Aurix.Api.Repositories;
 using Aurix.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+        options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
+    });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddCors(options =>
 {
@@ -116,11 +123,28 @@ builder.Services.AddScoped<IFirmaRolYonetimServisi, FirmaRolYonetimServisi>();
 builder.Services.AddScoped<IFirmaYetkiYonetimServisi, FirmaYetkiYonetimServisi>();
 builder.Services.AddScoped<IFirmaOturumSubeServisi, FirmaOturumSubeServisi>();
 builder.Services.AddScoped<IFirmaAyarYonetimServisi, FirmaAyarYonetimServisi>();
+builder.Services.Configure<DosyaDepolamaAyarlari>(
+    builder.Configuration.GetSection(DosyaDepolamaAyarlari.Bolum));
+builder.Services.AddScoped<IDosyaRepository, DosyaRepository>();
+builder.Services.AddScoped<IDosyaService, DosyaService>();
+builder.Services.AddScoped<IBildirimRepository, BildirimRepository>();
+builder.Services.AddScoped<IBildirimService, BildirimService>();
 
 var app = builder.Build();
 
+var uploadsKok = builder.Configuration["DosyaDepolama:KokDizin"] ?? "uploads";
+var uploadsTamYol = Path.IsPathRooted(uploadsKok)
+    ? Path.GetFullPath(uploadsKok)
+    : Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, uploadsKok));
+Directory.CreateDirectory(uploadsTamYol);
+
 app.UseCors("YonetimPaneli");
 app.UseHttpsRedirection();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsTamYol),
+    RequestPath = "/uploads"
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

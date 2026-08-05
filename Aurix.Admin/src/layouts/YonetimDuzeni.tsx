@@ -3,7 +3,6 @@ import {
   AppShell,
   IkonAyar,
   IkonArama,
-  IkonBildirim,
   IkonBina,
   IkonCikis,
   IkonDashboard,
@@ -15,6 +14,7 @@ import {
   type SidebarMenuOgesi,
 } from '../components/layout'
 import { Avatar, Button } from '../components/ui'
+import BildirimPaneli from '../components/BildirimPaneli'
 import { cikisYap } from '../services/KimlikServisi'
 import { oturumGetir } from '../services/oturumDeposu'
 
@@ -42,7 +42,7 @@ const sayfaBasliklari: Record<string, string> = {
   '/yonetim/guncellemeler/yeni': 'Yeni Güncelleme',
   '/yonetim/loglar': 'Sistem Logları',
   '/yonetim/sistem-loglari': 'Sistem Logları',
-  '/yonetim/ayarlar': 'Ayarlar',
+  '/yonetim/ayarlar': 'Ayarlar · Duyurular',
 }
 
 function sayfaBasligiAl(pathname: string): string {
@@ -95,14 +95,7 @@ function YonetimDuzeni() {
             />
           </label>
 
-          <button
-            type="button"
-            className="ax-topbar__icon-btn"
-            aria-label="Bildirimler"
-            title="Bildirimler"
-          >
-            <IkonBildirim size={18} />
-          </button>
+          <BildirimPaneli />
 
           <div className="ax-topbar__profil" title={oturum?.Email ?? ''}>
             <Avatar ad={oturum?.AdSoyad ?? 'Yönetici'} size="sm" />

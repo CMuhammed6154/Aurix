@@ -1,0 +1,174 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Bildirim } from '../models/Bildirim'
+import {
+  bildirimleriGetir,
+  bildirimOkunduYap,
+  bildirimTumuOkundu,
+} from '../services/BildirimService'
+import { IkonBildirim } from './layout/MenuIkonlari'
+import { sinifBirlestir } from '../utils/sinifBirlestir'
+
+function turSinifi(tur: string): string {
+  const t = tur.toLocaleLowerCase('tr-TR')
+  if (t.includes('basari') || t.includes('başar')) return 'ax-bildirim-oge--basari'
+  if (t.includes('uyari') || t.includes('uyarı')) return 'ax-bildirim-oge--uyari'
+  if (t.includes('hata')) return 'ax-bildirim-oge--hata'
+  if (t.includes('sistem')) return 'ax-bildirim-oge--sistem'
+  return 'ax-bildirim-oge--bilgi'
+}
+
+function tarihKisa(deger: string): string {
+  try {
+    return new Intl.DateTimeFormat('tr-TR', {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(deger))
+  } catch {
+    return deger
+  }
+}
+
+function BildirimPaneli() {
+  const [acik, setAcik] = useState(false)
+  const [liste, setListe] = useState<Bildirim[]>([])
+  const [okunmamis, setOkunmamis] = useState(0)
+  const [yukleniyor, setYukleniyor] = useState(false)
+  const [hata, setHata] = useState('')
+  const kokRef = useRef<HTMLDivElement>(null)
+
+  const yukle = useCallback(async () => {
+    setYukleniyor(true)
+    setHata('')
+    try {
+      const veri = await bildirimleriGetir()
+      setListe(veri.Ogeler)
+      setOkunmamis(veri.OkunmamisSayisi)
+    } catch (err) {
+      setHata(err instanceof Error ? err.message : 'Bildirimler alınamadı.')
+    } finally {
+      setYukleniyor(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void yukle()
+    const zamanlayici = window.setInterval(() => void yukle(), 60000)
+    return () => window.clearInterval(zamanlayici)
+  }, [yukle])
+
+  useEffect(() => {
+    if (!acik) return
+
+    function disari(e: MouseEvent) {
+      if (kokRef.current && !kokRef.current.contains(e.target as Node)) {
+        setAcik(false)
+      }
+    }
+
+    function klavye(e: KeyboardEvent) {
+      if (e.key === 'Escape') setAcik(false)
+    }
+
+    document.addEventListener('mousedown', disari)
+    document.addEventListener('keydown', klavye)
+    return () => {
+      document.removeEventListener('mousedown', disari)
+      document.removeEventListener('keydown', klavye)
+    }
+  }, [acik])
+
+  async function panelAc() {
+    const sonraki = !acik
+    setAcik(sonraki)
+    if (sonraki) await yukle()
+  }
+
+  async function tekOkundu(id: string) {
+    try {
+      const guncel = await bildirimOkunduYap(id)
+      setListe((onceki) => onceki.map((b) => (b.Id === id ? guncel : b)))
+      setOkunmamis((n) => Math.max(0, n - (guncel.OkunduMu ? 1 : 0)))
+      await yukle()
+    } catch {
+      /* sessiz */
+    }
+  }
+
+  async function tumunuOkundu() {
+    try {
+      await bildirimTumuOkundu()
+      await yukle()
+    } catch (err) {
+      setHata(err instanceof Error ? err.message : 'İşlem başarısız.')
+    }
+  }
+
+  return (
+    <div className="ax-bildirim-panel" ref={kokRef}>
+      <button
+        type="button"
+        className={sinifBirlestir('ax-topbar__icon-btn', acik && 'ax-topbar__icon-btn--aktif')}
+        aria-label="Bildirimler"
+        aria-expanded={acik}
+        title="Bildirimler"
+        onClick={() => void panelAc()}
+      >
+        <IkonBildirim size={18} />
+        {okunmamis > 0 && (
+          <span className="ax-bildirim-badge">{okunmamis > 99 ? '99+' : okunmamis}</span>
+        )}
+      </button>
+
+      {acik && (
+        <div className="ax-bildirim-menu" role="dialog" aria-label="Bildirim listesi">
+          <div className="ax-bildirim-menu__baslik">
+            <strong>Bildirimler</strong>
+            <button
+              type="button"
+              className="ax-bildirim-menu__aksiyon"
+              disabled={okunmamis === 0 || yukleniyor}
+              onClick={() => void tumunuOkundu()}
+            >
+              Tümünü okundu yap
+            </button>
+          </div>
+
+          <div className="ax-bildirim-menu__liste">
+            {yukleniyor && liste.length === 0 ? (
+              <p className="ax-bildirim-menu__bos">Yükleniyor…</p>
+            ) : hata ? (
+              <p className="ax-bildirim-menu__bos">{hata}</p>
+            ) : liste.length === 0 ? (
+              <p className="ax-bildirim-menu__bos">Bildirim yok.</p>
+            ) : (
+              liste.map((b) => (
+                <button
+                  key={b.Id}
+                  type="button"
+                  className={sinifBirlestir(
+                    'ax-bildirim-oge',
+                    turSinifi(b.BildirimTuru),
+                    !b.OkunduMu && 'ax-bildirim-oge--okunmamis',
+                  )}
+                  onClick={() => {
+                    if (!b.OkunduMu) void tekOkundu(b.Id)
+                  }}
+                >
+                  <div className="ax-bildirim-oge__ust">
+                    <span className="ax-bildirim-oge__baslik">{b.Baslik}</span>
+                    <span className="ax-bildirim-oge__tarih">{tarihKisa(b.OlusturmaTarihi)}</span>
+                  </div>
+                  {b.Mesaj && <p className="ax-bildirim-oge__mesaj">{b.Mesaj}</p>}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default BildirimPaneli

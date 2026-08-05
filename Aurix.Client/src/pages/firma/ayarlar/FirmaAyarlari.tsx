@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import AdresForm from '../../../components/AdresForm'
+import DosyaYukleme from '../../../components/DosyaYukleme'
 import FirmaBilgiForm from '../../../components/FirmaBilgiForm'
 import SistemAyarForm from '../../../components/SistemAyarForm'
 import {
   Badge,
   Button,
   EmptyState,
-  FormField,
-  Input,
   Loading,
 } from '../../../components/ui'
 import type { FirmaOturumSube } from '../../../models/FirmaAyarlar'
@@ -321,39 +320,33 @@ function FirmaAyarlari() {
 
           {sekme === 'logo' && (
             <div className="ax-form-grid">
-              <FormField
-                label="Logo URL"
-                htmlFor="logoUrl"
-                aciklama="Firmanızın logo adresini girin."
-                className="ax-field--full"
-              >
-                <Input
-                  id="logoUrl"
-                  value={logoUrl}
-                  onChange={(e) => firmaBilgiDegistir('logoUrl', e.target.value)}
-                  placeholder="https://..."
+              <div className="ax-field--full">
+                <DosyaYukleme
+                  dosyaTuru="logo"
+                  kabulEdilen="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,.png,.jpg,.jpeg,.gif,.webp,.svg"
+                  etiket="Logo yükle"
+                  aciklama="Logoyu dosya yönetiminden yükleyin. Kayıt sonrası firma ayarlarına yazılır."
+                  onYuklendi={(dosya) => {
+                    setLogoUrl(dosya.ErisimUrl)
+                    setBasari('Logo yüklendi. Kaydet ile ayarlara uygulayın.')
+                    setHata('')
+                  }}
                 />
-              </FormField>
+              </div>
               {logoUrl && (
                 <div className="ax-field--full">
                   <p className="ax-text-muted">Önizleme</p>
                   <img
                     src={logoUrl}
                     alt="Firma logosu"
-                    style={{
-                      maxHeight: 72,
-                      maxWidth: 220,
-                      objectFit: 'contain',
-                      marginTop: 8,
-                      border: '1px solid var(--ax-color-border)',
-                      borderRadius: 6,
-                      padding: 8,
-                      background: '#fff',
-                    }}
+                    className="ax-logo-onizleme"
                     onError={(e) => {
                       ;(e.target as HTMLImageElement).style.display = 'none'
                     }}
                   />
+                  <p className="ax-field__hint" style={{ marginTop: 8 }}>
+                    {logoUrl}
+                  </p>
                 </div>
               )}
             </div>

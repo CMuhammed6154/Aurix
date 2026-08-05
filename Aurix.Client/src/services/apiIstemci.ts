@@ -11,7 +11,7 @@ export async function apiIstek(yol: string, init: RequestInit = {}): Promise<Res
       basliklar.set('Authorization', `Bearer ${oturum.AccessToken}`)
     }
 
-    if (init.body && !basliklar.has('Content-Type')) {
+    if (init.body && !(init.body instanceof FormData) && !basliklar.has('Content-Type')) {
       basliklar.set('Content-Type', 'application/json')
     }
 

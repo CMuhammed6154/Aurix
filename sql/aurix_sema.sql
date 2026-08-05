@@ -149,6 +149,69 @@ CREATE INDEX IF NOT EXISTS "IX_SistemLog_BasariliMi"
     ON "SistemLog" ("BasariliMi");
 
 
+CREATE TABLE IF NOT EXISTS "DosyaBilgileri"
+(
+    "Id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "FirmaId" INTEGER NOT NULL,
+    "DosyaAdi" VARCHAR(260) NOT NULL,
+    "OrjinalDosyaAdi" VARCHAR(260) NOT NULL,
+    "DosyaYolu" TEXT NOT NULL,
+    "DosyaUzantisi" VARCHAR(20) NOT NULL DEFAULT '',
+    "DosyaBoyutu" BIGINT NOT NULL DEFAULT 0,
+    "DosyaTuru" VARCHAR(50) NOT NULL,
+    "MimeType" VARCHAR(150) NOT NULL DEFAULT '',
+    "YukleyenKullaniciId" INTEGER NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    CONSTRAINT "FK_DosyaBilgileri_Firma" FOREIGN KEY ("FirmaId")
+        REFERENCES "Firma" ("Id") ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS "IX_DosyaBilgileri_FirmaId"
+    ON "DosyaBilgileri" ("FirmaId");
+
+CREATE INDEX IF NOT EXISTS "IX_DosyaBilgileri_DosyaTuru"
+    ON "DosyaBilgileri" ("DosyaTuru");
+
+CREATE INDEX IF NOT EXISTS "IX_DosyaBilgileri_AktifMi"
+    ON "DosyaBilgileri" ("AktifMi");
+
+CREATE INDEX IF NOT EXISTS "IX_DosyaBilgileri_OlusturmaTarihi"
+    ON "DosyaBilgileri" ("OlusturmaTarihi" DESC);
+
+
+CREATE TABLE IF NOT EXISTS "Bildirimler"
+(
+    "Id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "FirmaId" INTEGER NULL,
+    "KullaniciId" INTEGER NULL,
+    "Baslik" VARCHAR(200) NOT NULL,
+    "Mesaj" TEXT NOT NULL DEFAULT '',
+    "BildirimTuru" VARCHAR(30) NOT NULL DEFAULT 'Bilgi',
+    "OkunduMu" BOOLEAN NOT NULL DEFAULT FALSE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "OkunmaTarihi" TIMESTAMP NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    CONSTRAINT "FK_Bildirimler_Firma" FOREIGN KEY ("FirmaId")
+        REFERENCES "Firma" ("Id") ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS "IX_Bildirimler_FirmaId"
+    ON "Bildirimler" ("FirmaId");
+
+CREATE INDEX IF NOT EXISTS "IX_Bildirimler_KullaniciId"
+    ON "Bildirimler" ("KullaniciId");
+
+CREATE INDEX IF NOT EXISTS "IX_Bildirimler_OkunduMu"
+    ON "Bildirimler" ("OkunduMu");
+
+CREATE INDEX IF NOT EXISTS "IX_Bildirimler_AktifMi"
+    ON "Bildirimler" ("AktifMi");
+
+CREATE INDEX IF NOT EXISTS "IX_Bildirimler_OlusturmaTarihi"
+    ON "Bildirimler" ("OlusturmaTarihi" DESC);
+
+
 CREATE TABLE IF NOT EXISTS "FirmaSube"
 (
     "Id" SERIAL PRIMARY KEY,

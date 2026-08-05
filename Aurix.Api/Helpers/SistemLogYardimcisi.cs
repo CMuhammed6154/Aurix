@@ -50,6 +50,16 @@ public static class SistemLogYardimcisi
             return "Ayar";
         }
 
+        if (kod.Contains("Dosya", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Dosya";
+        }
+
+        if (kod.Contains("Bildirim", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Bildirim";
+        }
+
         return "Sistem";
     }
 

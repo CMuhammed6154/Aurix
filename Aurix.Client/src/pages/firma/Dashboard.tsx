@@ -9,12 +9,28 @@ import {
   EmptyState,
   StatCard,
 } from '../../components/ui'
+import type { Bildirim } from '../../models/Bildirim'
+import { bildirimleriGetir } from '../../services/BildirimService'
 import { kullanicilariGetir } from '../../services/KullaniciService'
 import { SayfaKodlari, sayfaGorebilirMi } from '../../utils/yetkiYardimcisi'
+
+function tarihKisa(deger: string): string {
+  try {
+    return new Intl.DateTimeFormat('tr-TR', {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(deger))
+  } catch {
+    return deger
+  }
+}
 
 function Dashboard() {
   const { oturum, aktifSube } = useAuth()
   const [kullaniciSayisi, setKullaniciSayisi] = useState<number | null>(null)
+  const [duyurular, setDuyurular] = useState<Bildirim[]>([])
 
   const yoneticiMi =
     oturum?.Roller.some(
@@ -24,9 +40,17 @@ function Dashboard() {
     yoneticiMi || sayfaGorebilirMi(oturum?.Yetkiler, SayfaKodlari.AYARLAR)
 
   useEffect(() => {
-    if (!ayarlarGorebilir) return
     let iptal = false
+
     async function yukle() {
+      try {
+        const bildirim = await bildirimleriGetir()
+        if (!iptal) setDuyurular(bildirim.Ogeler.slice(0, 5))
+      } catch {
+        if (!iptal) setDuyurular([])
+      }
+
+      if (!ayarlarGorebilir) return
       try {
         const liste = await kullanicilariGetir()
         if (!iptal) setKullaniciSayisi(liste.length)
@@ -34,6 +58,7 @@ function Dashboard() {
         if (!iptal) setKullaniciSayisi(null)
       }
     }
+
     void yukle()
     return () => {
       iptal = true
@@ -131,20 +156,48 @@ function Dashboard() {
             <h2 className="ax-text-h3">Duyurular</h2>
           </CardHeader>
           <CardBody>
-            <EmptyState
-              baslik="Duyuru yok"
-              aciklama="Sistem duyuruları burada listelenecektir."
-              aksiyon={
-                ayarlarGorebilir ? (
-                  <Link
-                    to="/firma/ayarlar/firma"
-                    className="ax-btn ax-btn--secondary ax-btn--sm"
-                  >
-                    Ayarlara Git
-                  </Link>
-                ) : undefined
-              }
-            />
+            {duyurular.length === 0 ? (
+              <EmptyState
+                baslik="Duyuru yok"
+                aciklama="Firma içi paylaşılan duyurular burada görünür."
+                aksiyon={
+                  ayarlarGorebilir ? (
+                    <Link
+                      to="/firma/duyurular"
+                      className="ax-btn ax-btn--secondary ax-btn--sm"
+                    >
+                      Duyuru paylaş
+                    </Link>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <div className="ax-bildirim-yonetim-liste" style={{ border: 'none' }}>
+                {duyurular.map((b) => (
+                  <div key={b.Id} className="ax-bildirim-yonetim-oge" style={{ paddingLeft: 0, paddingRight: 0 }}>
+                    <div className="ax-bildirim-yonetim-oge__ust">
+                      <strong>{b.Baslik}</strong>
+                      <span className="ax-bildirim-yonetim-oge__meta" style={{ marginTop: 0 }}>
+                        {tarihKisa(b.OlusturmaTarihi)}
+                      </span>
+                    </div>
+                    {b.Mesaj && (
+                      <p className="ax-bildirim-yonetim-oge__mesaj">{b.Mesaj}</p>
+                    )}
+                  </div>
+                ))}
+                {ayarlarGorebilir && (
+                  <div style={{ marginTop: 12 }}>
+                    <Link
+                      to="/firma/duyurular"
+                      className="ax-btn ax-btn--secondary ax-btn--sm"
+                    >
+                      Tüm duyurular
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
           </CardBody>
         </Card>
       </section>

@@ -10,11 +10,13 @@ import {
   type SidebarMenuOgesi,
 } from '../components/layout'
 import { Avatar, Button } from '../components/ui'
+import BildirimPaneli from '../components/BildirimPaneli'
 import { loginYoluOlustur } from '../utils/altAlanAdi'
 import { SayfaKodlari, sayfaGorebilirMi } from '../utils/yetkiYardimcisi'
 
 const sayfaBasliklari: Record<string, string> = {
   '/firma/dashboard': 'Dashboard',
+  '/firma/duyurular': 'Duyurular',
   '/firma/ayarlar/firma': 'Firma Bilgisi',
   '/firma/ayarlar/kullanicilar': 'Kullanıcılar',
   '/firma/ayarlar/roller': 'Roller',
@@ -61,6 +63,11 @@ function FirmaLayout() {
 
     if (ayarlarGorebilir) {
       ogeler.push({
+        yol: '/firma/duyurular',
+        etiket: 'Duyurular',
+        ikon: <IkonBildirim />,
+      })
+      ogeler.push({
         yol: '/firma/ayarlar/firma',
         etiket: 'Ayarlar',
         ikon: <IkonAyar />,
@@ -96,14 +103,7 @@ function FirmaLayout() {
       }
       topbarAksiyonlari={
         <>
-          <button
-            type="button"
-            className="ax-topbar__icon-btn"
-            aria-label="Bildirimler"
-            title="Bildirimler"
-          >
-            <IkonBildirim size={18} />
-          </button>
+          <BildirimPaneli />
 
           {aktifSube && (
             <div className="ax-topbar__sube">
