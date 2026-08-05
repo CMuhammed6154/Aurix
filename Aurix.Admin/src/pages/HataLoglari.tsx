@@ -3,9 +3,11 @@ import Bildirim from '../components/Bildirim'
 import {
   Badge,
   Button,
+  DatePicker,
   Dialog,
   Dropdown,
   EmptyState,
+  FormField,
   Input,
   Loading,
   Select,
@@ -24,7 +26,7 @@ import {
 import { tarihSaatGoster } from '../utils/tarihYardimcisi'
 
 const DURUMLAR = [
-  { value: '', label: 'Durum: Tümü' },
+  { value: '', label: 'Tümü' },
   { value: 'Yeni', label: 'Yeni' },
   { value: 'Incelendi', label: 'İncelendi' },
   { value: 'Cozuldu', label: 'Çözüldü' },
@@ -155,10 +157,112 @@ function HataLoglari() {
     },
   ]
 
+  const aktifKriterSayisi = [
+    filtre.BaslangicTarihi,
+    filtre.BitisTarihi,
+    filtre.FirmaId,
+    filtre.Durum,
+    filtre.HataKodu,
+  ].filter((v) => v != null && String(v).trim() !== '').length
+
   return (
     <div className="ax-page">
       <Bildirim tip="hata" mesaj={hata} />
       <Bildirim tip="basari" mesaj={basari} />
+
+      <section className="ax-filtre-panel" aria-labelledby="hata-filtre-baslik">
+        <div className="ax-filtre-panel__header">
+          <div>
+            <h2 id="hata-filtre-baslik" className="ax-filtre-panel__title">
+              Arama kriterleri
+            </h2>
+          </div>
+          {aktifKriterSayisi > 0 ? (
+            <span className="ax-filtre-panel__badge">
+              {aktifKriterSayisi} aktif filtre
+            </span>
+          ) : null}
+        </div>
+
+        <div className="ax-filtre-panel__grid">
+          <FormField label="Başlangıç tarihi" htmlFor="hata-baslangic">
+            <DatePicker
+              id="hata-baslangic"
+              value={filtre.BaslangicTarihi ?? ''}
+              onChange={(e) =>
+                setFiltre((f) => ({ ...f, BaslangicTarihi: e.target.value }))
+              }
+            />
+          </FormField>
+          <FormField label="Bitiş tarihi" htmlFor="hata-bitis">
+            <DatePicker
+              id="hata-bitis"
+              value={filtre.BitisTarihi ?? ''}
+              onChange={(e) =>
+                setFiltre((f) => ({ ...f, BitisTarihi: e.target.value }))
+              }
+            />
+          </FormField>
+          <FormField label="Firma" htmlFor="hata-firma">
+            <Select
+              id="hata-firma"
+              value={String(filtre.FirmaId ?? '')}
+              onChange={(e) =>
+                setFiltre((f) => ({ ...f, FirmaId: e.target.value }))
+              }
+              placeholder="Tümü"
+              aranabilirMi
+              options={[
+                { value: '', label: 'Tümü' },
+                ...firmalar.map((f) => ({
+                  value: String(f.Id),
+                  label: f.FirmaAdi,
+                })),
+              ]}
+            />
+          </FormField>
+          <FormField label="Durum" htmlFor="hata-durum">
+            <Select
+              id="hata-durum"
+              value={filtre.Durum ?? ''}
+              onChange={(e) =>
+                setFiltre((f) => ({ ...f, Durum: e.target.value }))
+              }
+              options={DURUMLAR}
+            />
+          </FormField>
+          <FormField label="Hata kodu" htmlFor="hata-kodu">
+            <Input
+              id="hata-kodu"
+              type="search"
+              placeholder="Örn. ERR_500"
+              value={filtre.HataKodu ?? ''}
+              onChange={(e) =>
+                setFiltre((f) => ({ ...f, HataKodu: e.target.value }))
+              }
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void yukle(filtre)
+              }}
+            />
+          </FormField>
+        </div>
+
+        <div className="ax-filtre-panel__actions">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setFiltre(bosFiltre)
+              void yukle(bosFiltre)
+            }}
+          >
+            Temizle
+          </Button>
+          <Button type="button" onClick={() => void yukle(filtre)}>
+            Sorgula
+          </Button>
+        </div>
+      </section>
 
       <Table
         baslik="Hata Logları"
@@ -197,84 +301,6 @@ function HataLoglari() {
             ]}
           />
         )}
-        filtreAlani={
-          <div className="ax-filtre-satir ax-filtre-satir--hata">
-            <label className="ax-filtre-oge">
-              <span className="ax-filtre-oge__label">Başlangıç</span>
-              <Input
-                type="date"
-                value={filtre.BaslangicTarihi ?? ''}
-                onChange={(e) =>
-                  setFiltre((f) => ({ ...f, BaslangicTarihi: e.target.value }))
-                }
-              />
-            </label>
-            <label className="ax-filtre-oge">
-              <span className="ax-filtre-oge__label">Bitiş</span>
-              <Input
-                type="date"
-                value={filtre.BitisTarihi ?? ''}
-                onChange={(e) =>
-                  setFiltre((f) => ({ ...f, BitisTarihi: e.target.value }))
-                }
-              />
-            </label>
-            <label className="ax-filtre-oge">
-              <span className="ax-filtre-oge__label">Firma</span>
-              <Select
-                value={String(filtre.FirmaId ?? '')}
-                onChange={(e) => setFiltre((f) => ({ ...f, FirmaId: e.target.value }))}
-                placeholder="Tümü"
-                aranabilirMi
-                options={[
-                  { value: '', label: 'Tümü' },
-                  ...firmalar.map((f) => ({
-                    value: String(f.Id),
-                    label: f.FirmaAdi,
-                  })),
-                ]}
-              />
-            </label>
-            <label className="ax-filtre-oge">
-              <span className="ax-filtre-oge__label">Durum</span>
-              <Select
-                value={filtre.Durum ?? ''}
-                onChange={(e) => setFiltre((f) => ({ ...f, Durum: e.target.value }))}
-                options={DURUMLAR}
-              />
-            </label>
-            <label className="ax-filtre-oge">
-              <span className="ax-filtre-oge__label">Hata kodu</span>
-              <Input
-                type="search"
-                placeholder="ERR_500"
-                value={filtre.HataKodu ?? ''}
-                onChange={(e) => setFiltre((f) => ({ ...f, HataKodu: e.target.value }))}
-              />
-            </label>
-            <div className="ax-filtre-oge ax-filtre-oge--aksiyon">
-              <span className="ax-filtre-oge__label" aria-hidden>
-                &nbsp;
-              </span>
-              <div className="ax-filtre-oge__aksiyonlar">
-                <Button type="button" size="sm" onClick={() => void yukle(filtre)}>
-                  Ara
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    setFiltre(bosFiltre)
-                    void yukle(bosFiltre)
-                  }}
-                >
-                  Temizle
-                </Button>
-              </div>
-            </div>
-          </div>
-        }
         bosBaslik="Hata kaydı yok"
         bosAciklama="Filtreleri değiştirin veya henüz yakalanmış hata bulunmuyor."
       />

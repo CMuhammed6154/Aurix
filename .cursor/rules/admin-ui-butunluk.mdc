@@ -1,0 +1,43 @@
+---
+description: Aurix Admin UI bütünlüğü — liste/filtre/işlem tasarım standardı
+alwaysApply: true
+---
+
+# Admin UI bütünlüğü
+
+Admin ekranlarında yeni veya revize edilen sayfalar **mevcut kurumsal deseni** izler. Plan dışı farklı UI uydurma; roadmap ve bu kurallar dışına çıkma.
+
+## Liste sayfaları
+
+- Kök: `ax-page`
+- Liste: `Table` (`baslik`, `kolonlar`, `satirAksiyon`)
+- Durum: `Badge`
+- Bildirim: `Bildirim` bileşeni
+
+## Satır işlemleri
+
+- `Dropdown` + `ikonMu` (⋯) — Firmalar / Lisanslar / Hata Logları ile aynı
+- Menü portal ile tetikleyiciye yapışık; grid kaydırmaz
+- Açık metin “İşlemler ▾” veya satırda çoklu düz buton kullanma
+
+## Arama / filtre kriterleri
+
+Hata Logları / Sistem Logları deseni:
+
+- Tablo **üstünde** `ax-filtre-panel` (toolbar içine sıkıştırma)
+- Başlık: **Arama kriterleri** (açıklama paragrafı ekleme)
+- Alanlar: `FormField` + `DatePicker` / `Select` / `Input`
+- Aksiyonlar: sağda **Temizle** (secondary) + **Sorgula** (primary)
+- Aktif filtre varsa `ax-filtre-panel__badge` (`N aktif filtre`)
+- Eski `sayfa` / `form-kutu` / `filtre-paneli` / ham `<table>` kullanma
+
+## Form / detay
+
+- Formlar: `ax-form-card` + `FormField` + ui Input/Select/Textarea/DatePicker
+- Modal detay: `Dialog`
+
+## Yapma
+
+- Sayfa başına yeni filtre/layout stili icat etme
+- Mor/glow/AI-jenerik tema; mevcut navy–gold token dışına çıkma
+- Roadmap dışı modül veya mock veri
