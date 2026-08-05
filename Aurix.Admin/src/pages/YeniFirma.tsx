@@ -334,7 +334,7 @@ function YeniFirma() {
                   htmlFor="yoneticiSifre"
                   zorunluMu
                   hata={alanHatalari.yoneticiSifre}
-                  aciklama="En az 3 karakter."
+                  aciklama="En az 8 karakter; büyük harf, küçük harf ve rakam."
                   className="ax-field--full"
                 >
                   <Input
