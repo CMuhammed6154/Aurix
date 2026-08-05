@@ -4,21 +4,34 @@ import { sinifBirlestir } from '../../utils/sinifBirlestir'
 type CardProps = {
   children: ReactNode
   className?: string
+  /** Görsel ton */
+  ton?: 'default' | 'muted' | 'outline'
 }
 
-function Card({ children, className }: CardProps) {
-  return <div className={sinifBirlestir('ax-card', className)}>{children}</div>
+function Card({ children, className, ton = 'default' }: CardProps) {
+  return (
+    <div
+      className={sinifBirlestir(
+        'ax-card',
+        ton === 'muted' && 'ax-card--muted',
+        ton === 'outline' && 'ax-card--outline',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  )
 }
 
-function CardHeader({ children, className }: CardProps) {
+function CardHeader({ children, className }: Omit<CardProps, 'ton'>) {
   return <div className={sinifBirlestir('ax-card__header', className)}>{children}</div>
 }
 
-function CardBody({ children, className }: CardProps) {
+function CardBody({ children, className }: Omit<CardProps, 'ton'>) {
   return <div className={sinifBirlestir('ax-card__body', className)}>{children}</div>
 }
 
-function CardFooter({ children, className }: CardProps) {
+function CardFooter({ children, className }: Omit<CardProps, 'ton'>) {
   return <div className={sinifBirlestir('ax-card__footer', className)}>{children}</div>
 }
 

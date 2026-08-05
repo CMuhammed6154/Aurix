@@ -54,7 +54,7 @@ function Dashboard() {
         </div>
       </div>
 
-      <section className="ax-stat-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+      <section className="ax-stat-grid">
         <StatCard
           baslik="Firma Bilgisi"
           deger={oturum?.FirmaAdi ?? '—'}

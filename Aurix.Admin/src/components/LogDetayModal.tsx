@@ -1,5 +1,6 @@
 import type { SistemLog } from '../models/SistemLog'
 import { tarihSaatGoster } from '../utils/tarihYardimcisi'
+import { Badge, Button, Dialog } from './ui'
 
 type Props = {
   log: SistemLog | null
@@ -7,21 +8,20 @@ type Props = {
 }
 
 function LogDetayModal({ log, onKapat }: Props) {
-  if (!log) {
-    return null
-  }
-
   return (
-    <div className="modal-arka" role="dialog" aria-modal="true" onClick={onKapat}>
-      <div className="modal-kutu" onClick={(e) => e.stopPropagation()}>
-        <div className="ust-araclar">
-          <h3>Log Detayı</h3>
-          <button type="button" className="ikincil-dugme" onClick={onKapat}>
-            Kapat
-          </button>
-        </div>
-
-        <dl className="bilgi-listesi">
+    <Dialog
+      acik={!!log}
+      onKapat={onKapat}
+      baslik="Log Detayı"
+      boyut="md"
+      aksiyonlar={
+        <Button variant="secondary" onClick={onKapat}>
+          Kapat
+        </Button>
+      }
+    >
+      {log && (
+        <dl className="ax-bilgi-listesi">
           <div>
             <dt>İşlem</dt>
             <dd>{log.Islem}</dd>
@@ -52,15 +52,19 @@ function LogDetayModal({ log, onKapat }: Props) {
           </div>
           <div>
             <dt>Başarılı mı</dt>
-            <dd>{log.BasariliMi ? 'Evet' : 'Hayır'}</dd>
+            <dd>
+              <Badge variant={log.BasariliMi ? 'success' : 'danger'}>
+                {log.BasariliMi ? 'Evet' : 'Hayır'}
+              </Badge>
+            </dd>
           </div>
           <div>
             <dt>Tarih</dt>
             <dd>{tarihSaatGoster(log.OlusturmaTarihi)}</dd>
           </div>
         </dl>
-      </div>
-    </div>
+      )}
+    </Dialog>
   )
 }
 

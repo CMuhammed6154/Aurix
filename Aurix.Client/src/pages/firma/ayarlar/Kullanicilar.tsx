@@ -232,6 +232,7 @@ function KullanicilarSayfasi() {
     {
       id: 'sube',
       baslik: 'Şube',
+      gizle: 'sm',
       hucre: (k) =>
         k.Subeler.length > 0 ? (
           <span className="ax-kullanici-sube">
@@ -308,7 +309,7 @@ function KullanicilarSayfasi() {
       {hata && <div className="hata">{hata}</div>}
       {basari && <div className="basari">{basari}</div>}
 
-      <section className="ax-stat-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+      <section className="ax-stat-grid ax-stat-grid--3">
         <StatCard
           baslik="Toplam Kullanıcı"
           deger={liste.length}

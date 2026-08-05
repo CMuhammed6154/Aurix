@@ -10,6 +10,8 @@ export type TableColumn<T> = {
   siralanabilirMi?: boolean
   hizala?: 'left' | 'right' | 'center'
   genislik?: string
+  /** md: ≤1200px gizle | sm: ≤800px gizle */
+  gizle?: 'md' | 'sm'
   hucre: (satir: T) => ReactNode
 }
 
@@ -25,6 +27,9 @@ type Props<T> = {
   baslik?: string
   filtreAlani?: ReactNode
   ustAksiyon?: ReactNode
+  /** Satır sonu işlem alanı (otomatik "İşlem" kolonu) */
+  satirAksiyon?: (satir: T) => ReactNode
+  islemBaslik?: string
   siralama?: SortDurumu
   onSiralamaDegisti?: (sonraki: SortDurumu) => void
   sayfa?: number
@@ -44,6 +49,8 @@ function Table<T>({
   baslik,
   filtreAlani,
   ustAksiyon,
+  satirAksiyon,
+  islemBaslik = 'İşlem',
   siralama,
   onSiralamaDegisti,
   sayfa = 1,
@@ -55,6 +62,20 @@ function Table<T>({
   bosAciklama = 'Filtreleri değiştirerek tekrar deneyin.',
   className,
 }: Props<T>) {
+  const tumKolonlar: TableColumn<T>[] = satirAksiyon
+    ? [
+        ...kolonlar,
+        {
+          id: '__islem',
+          baslik: islemBaslik,
+          hizala: 'right',
+          hucre: (satir) => (
+            <div className="ax-table__actions">{satirAksiyon(satir)}</div>
+          ),
+        },
+      ]
+    : kolonlar
+
   const toplam = toplamKayit ?? veriler.length
   const toplamSayfa = Math.max(1, Math.ceil(toplam / sayfaBoyutu))
   const baslangic = toplam === 0 ? 0 : (sayfa - 1) * sayfaBoyutu + 1
@@ -85,14 +106,14 @@ function Table<T>({
 
       <div className="ax-table-wrap">
         {yukleniyorMu ? (
-          <Loading blokMu metin="Tablo yükleniyor…" />
+          <Loading variant="table" metin="Tablo yükleniyor…" />
         ) : veriler.length === 0 ? (
           <EmptyState baslik={bosBaslik} aciklama={bosAciklama} />
         ) : (
           <table className="ax-table">
             <thead>
               <tr>
-                {kolonlar.map((kolon) => {
+                {tumKolonlar.map((kolon) => {
                   const aktif = siralama?.kolonId === kolon.id
                   return (
                     <th
@@ -103,6 +124,8 @@ function Table<T>({
                       }}
                       className={sinifBirlestir(
                         kolon.siralanabilirMi && 'ax-table__sortable',
+                        kolon.gizle === 'md' && 'ax-col-gizle-md',
+                        kolon.gizle === 'sm' && 'ax-col-gizle-sm',
                       )}
                       onClick={() =>
                         kolon.siralanabilirMi && siralaTikla(kolon.id)
@@ -134,8 +157,15 @@ function Table<T>({
             <tbody>
               {veriler.map((satir) => (
                 <tr key={anahtar(satir)}>
-                  {kolonlar.map((kolon) => (
-                    <td key={kolon.id} style={{ textAlign: kolon.hizala }}>
+                  {tumKolonlar.map((kolon) => (
+                    <td
+                      key={kolon.id}
+                      style={{ textAlign: kolon.hizala }}
+                      className={sinifBirlestir(
+                        kolon.gizle === 'md' && 'ax-col-gizle-md',
+                        kolon.gizle === 'sm' && 'ax-col-gizle-sm',
+                      )}
+                    >
                       {kolon.hucre(satir)}
                     </td>
                   ))}

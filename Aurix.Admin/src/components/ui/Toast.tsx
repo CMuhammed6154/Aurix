@@ -27,7 +27,49 @@ type ToastContextDegeri = {
 
 const ToastContext = createContext<ToastContextDegeri | null>(null)
 
+const tipEtiket: Record<ToastTipi, string> = {
+  success: 'Başarılı',
+  error: 'Hata',
+  warning: 'Uyarı',
+  info: 'Bilgi',
+}
+
 let sayac = 0
+
+function ToastIcerik({
+  tip,
+  mesaj,
+  onKapat,
+}: {
+  tip: ToastTipi
+  mesaj: string
+  onKapat?: () => void
+}) {
+  return (
+    <div className={sinifBirlestir('ax-toast', `ax-toast--${tip}`)} role="status">
+      <span className="ax-toast__ikon" aria-hidden>
+        {tip === 'success' && '✓'}
+        {tip === 'error' && '!'}
+        {tip === 'warning' && '⚠'}
+        {tip === 'info' && 'i'}
+      </span>
+      <div className="ax-toast__govde">
+        <p className="ax-toast__baslik">{tipEtiket[tip]}</p>
+        <p className="ax-toast__message">{mesaj}</p>
+      </div>
+      {onKapat && (
+        <button
+          type="button"
+          className="ax-toast__close"
+          aria-label="Kapat"
+          onClick={onKapat}
+        >
+          ×
+        </button>
+      )}
+    </div>
+  )
+}
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [liste, setListe] = useState<ToastOge[]>([])
@@ -63,21 +105,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         createPortal(
           <div className="ax-toast-viewport" aria-live="polite">
             {liste.map((t) => (
-              <div
+              <ToastIcerik
                 key={t.id}
-                className={sinifBirlestir('ax-toast', `ax-toast--${t.tip}`)}
-                role="status"
-              >
-                <p className="ax-toast__message">{t.mesaj}</p>
-                <button
-                  type="button"
-                  className="ax-toast__close"
-                  aria-label="Kapat"
-                  onClick={() => kaldir(t.id)}
-                >
-                  ×
-                </button>
-              </div>
+                tip={t.tip}
+                mesaj={t.mesaj}
+                onKapat={() => kaldir(t.id)}
+              />
             ))}
           </div>,
           document.body,
@@ -94,7 +127,7 @@ export function useToast(): ToastContextDegeri {
   return ctx
 }
 
-/** Bağımsız tek toast satırı (provider dışında gösterim için) */
+/** Bağımsız tek toast satırı (sayfa içi Bildirim yerine) */
 function Toast({
   tip,
   mesaj,
@@ -105,21 +138,7 @@ function Toast({
   onKapat?: () => void
 }) {
   if (!mesaj) return null
-  return (
-    <div className={sinifBirlestir('ax-toast', `ax-toast--${tip}`)} role="status">
-      <p className="ax-toast__message">{mesaj}</p>
-      {onKapat && (
-        <button
-          type="button"
-          className="ax-toast__close"
-          aria-label="Kapat"
-          onClick={onKapat}
-        >
-          ×
-        </button>
-      )}
-    </div>
-  )
+  return <ToastIcerik tip={tip} mesaj={mesaj} onKapat={onKapat} />
 }
 
 export default Toast

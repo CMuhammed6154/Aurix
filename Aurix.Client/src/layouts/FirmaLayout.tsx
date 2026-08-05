@@ -106,14 +106,13 @@ function FirmaLayout() {
           </button>
 
           {aktifSube && (
-            <div className="ax-topbar__search" style={{ position: 'relative' }}>
+            <div className="ax-topbar__sube">
               {cokluSube ? (
                 <select
                   aria-label="Aktif şube"
                   value={aktifSube.SubeId}
                   onChange={(e) => aktifSubeSec(Number(e.target.value))}
-                  className="ax-select"
-                  style={{ minHeight: 32, minWidth: 140, paddingRight: 28 }}
+                  className="ax-select ax-topbar__sube-select"
                 >
                   {oturum?.Subeler.map((sube) => (
                     <option key={sube.SubeId} value={sube.SubeId}>
@@ -122,9 +121,7 @@ function FirmaLayout() {
                   ))}
                 </select>
               ) : (
-                <span className="ax-text-muted" style={{ fontSize: '0.875rem' }}>
-                  {aktifSube.SubeAdi}
-                </span>
+                <span className="ax-topbar__sube-adi">{aktifSube.SubeAdi}</span>
               )}
             </div>
           )}
@@ -134,12 +131,19 @@ function FirmaLayout() {
             title={oturum?.Email ?? oturum?.KullaniciAdi ?? ''}
           >
             <Avatar ad={oturum?.AdSoyad || oturum?.KullaniciAdi || 'Kullanıcı'} size="sm" />
-            <span>{oturum?.AdSoyad || oturum?.KullaniciAdi || 'Profil'}</span>
+            <span className="ax-topbar__aksiyon-metin">
+              {oturum?.AdSoyad || oturum?.KullaniciAdi || 'Profil'}
+            </span>
           </div>
 
-          <Button variant="secondary" size="sm" onClick={() => void cikis()}>
-            <IkonCikis size={16} />
-            Çıkış
+          <Button
+            variant="secondary"
+            size="sm"
+            ikonSol={<IkonCikis size={16} />}
+            onClick={() => void cikis()}
+            aria-label="Çıkış"
+          >
+            <span className="ax-topbar__aksiyon-metin">Çıkış</span>
           </Button>
         </>
       }

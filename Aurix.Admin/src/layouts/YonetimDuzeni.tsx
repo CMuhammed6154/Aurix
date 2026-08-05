@@ -106,12 +106,19 @@ function YonetimDuzeni() {
 
           <div className="ax-topbar__profil" title={oturum?.Email ?? ''}>
             <Avatar ad={oturum?.AdSoyad ?? 'Yönetici'} size="sm" />
-            <span>{oturum?.AdSoyad ?? 'Profil'}</span>
+            <span className="ax-topbar__aksiyon-metin">
+              {oturum?.AdSoyad ?? 'Profil'}
+            </span>
           </div>
 
-          <Button variant="secondary" size="sm" onClick={() => void cikis()}>
-            <IkonCikis size={16} />
-            Çıkış
+          <Button
+            variant="secondary"
+            size="sm"
+            ikonSol={<IkonCikis size={16} />}
+            onClick={() => void cikis()}
+            aria-label="Çıkış"
+          >
+            <span className="ax-topbar__aksiyon-metin">Çıkış</span>
           </Button>
         </>
       }

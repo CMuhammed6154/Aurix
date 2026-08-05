@@ -120,6 +120,7 @@ function Firmalar() {
     {
       id: 'db',
       baslik: 'Veritabanı',
+      gizle: 'md',
       hucre: (f) => f.VeritabaniAdi,
     },
     {
@@ -134,11 +135,13 @@ function Firmalar() {
     {
       id: 'lisans',
       baslik: 'Lisans',
+      gizle: 'md',
       hucre: () => <span className="ax-text-muted">Detayda</span>,
     },
     {
       id: 'tarih',
       baslik: 'Oluşturma Tarihi',
+      gizle: 'sm',
       hucre: (f) => tarihSaatGoster(f.OlusturmaTarihi),
     },
     {
@@ -149,6 +152,7 @@ function Firmalar() {
         <Dropdown
           ariaLabel={`${f.FirmaAdi} işlemleri`}
           tetikleyici="İşlemler ▾"
+          ikonMu
           ogeler={[
             {
               id: 'giris',
@@ -202,14 +206,13 @@ function Firmalar() {
         toplamKayit={filtrelenmis.length}
         onSayfaDegisti={setSayfa}
         filtreAlani={
-          <>
+          <div className="ax-filtre-satir">
             <Input
               type="search"
               placeholder="Firma, alt alan veya veritabanı ara…"
               value={arama}
               onChange={(e) => setArama(e.target.value)}
               aria-label="Firma Ara"
-              style={{ minWidth: 220 }}
             />
             <Select
               value={durumFiltresi}
@@ -220,9 +223,8 @@ function Firmalar() {
                 { value: 'aktif', label: 'Aktif' },
                 { value: 'pasif', label: 'Pasif' },
               ]}
-              style={{ minWidth: 140 }}
             />
-          </>
+          </div>
         }
         ustAksiyon={
           <Link to="/yonetim/firmalar/yeni" className="ax-btn ax-btn--primary">

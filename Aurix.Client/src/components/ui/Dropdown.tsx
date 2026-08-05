@@ -17,12 +17,13 @@ export type DropdownItem = {
 }
 
 type Props = {
+  /** Tetikleyici içeriği (varsayılan: ⋯) */
   tetikleyici?: ReactNode
   ogeler: DropdownItem[]
   hizalama?: 'left' | 'right'
   className?: string
   ariaLabel?: string
-  /** Sessiz ikon tetikleyici (⋯) — tablo satırları için */
+  /** Sessiz ikon tetikleyici — tablo satır işlemleri için */
   ikonMu?: boolean
 }
 

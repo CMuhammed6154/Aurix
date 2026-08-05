@@ -5,6 +5,7 @@ import Topbar from './Topbar'
 import ContentArea from './ContentArea'
 
 const DARALT_ANAHTAR = 'aurix-firma-sidebar-daralt'
+const MOBIL_BP = 800
 
 type Props = {
   menu: SidebarMenuOgesi[]
@@ -50,6 +51,25 @@ function AppShell({
     document.addEventListener('keydown', klavye)
     return () => document.removeEventListener('keydown', klavye)
   }, [])
+
+  useEffect(() => {
+    function boyut() {
+      if (window.innerWidth > MOBIL_BP) {
+        setMobilAcikMi(false)
+      }
+    }
+    window.addEventListener('resize', boyut)
+    return () => window.removeEventListener('resize', boyut)
+  }, [])
+
+  useEffect(() => {
+    if (!mobilAcikMi) return
+    const onceki = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = onceki
+    }
+  }, [mobilAcikMi])
 
   return (
     <div

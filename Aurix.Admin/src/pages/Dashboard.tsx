@@ -66,7 +66,7 @@ function Dashboard() {
 
       {!yukleniyor && (
         <>
-          <section className="ax-stat-grid">
+          <section className="ax-stat-grid ax-stat-grid--5">
             <StatCard
               baslik="Toplam Firma"
               deger={veri.ToplamFirma}

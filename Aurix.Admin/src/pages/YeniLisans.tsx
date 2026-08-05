@@ -162,6 +162,7 @@ function YeniLisans() {
               onChange={(e) => setFirmaId(e.target.value)}
               hataMi={!!alanHatalari.firmaId}
               placeholder="Firma seçin"
+              aranabilirMi
               options={firmalar.map((f) => ({
                 value: String(f.Id),
                 label: f.FirmaAdi,

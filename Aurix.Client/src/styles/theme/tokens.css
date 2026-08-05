@@ -95,6 +95,10 @@
   --ax-topbar-height: 64px;
   --ax-control-height: 40px;
   --ax-control-height-sm: 32px;
+  /* Breakpoint’ler (CSS medya sorgularında kullanılır):
+     lg ≥1201 | md ≤1200 (laptop/tablet) | sm ≤800 (küçük / hamburger) */
+  --ax-bp-md: 1200px;
+  --ax-bp-sm: 800px;
   --ax-z-dropdown: 30;
   --ax-z-modal: 50;
   --ax-z-toast: 60;

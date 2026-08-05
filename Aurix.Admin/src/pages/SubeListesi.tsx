@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import Bildirim from '../components/Bildirim'
 import {
   Badge,
@@ -7,6 +7,7 @@ import {
   Card,
   CardBody,
   CardHeader,
+  Dropdown,
   EmptyState,
   Loading,
 } from '../components/ui'
@@ -135,27 +136,29 @@ function SubeListesi({ firmaId }: Props) {
                     <td>{tarihGoster(sube.OlusturmaTarihi)}</td>
                     <td>
                       <div className="ax-table__actions">
-                        <Link
-                          to={`${taban}/${sube.Id}`}
-                          className="ax-btn ax-btn--secondary ax-btn--sm"
-                        >
-                          Detay
-                        </Link>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => navigate(`${taban}/${sube.Id}/duzenle`)}
-                        >
-                          Düzenle
-                        </Button>
-                        <Button
-                          variant={sube.AktifMi ? 'danger' : 'success'}
-                          size="sm"
-                          onClick={() => void durumDegistir(sube)}
-                          disabled={islemde}
-                        >
-                          {sube.AktifMi ? 'Pasif Yap' : 'Aktif Yap'}
-                        </Button>
+                        <Dropdown
+                          ariaLabel={`${sube.SubeAdi} işlemleri`}
+                          ikonMu
+                          ogeler={[
+                            {
+                              id: 'detay',
+                              label: 'Detay',
+                              onClick: () => navigate(`${taban}/${sube.Id}`),
+                            },
+                            {
+                              id: 'duzenle',
+                              label: 'Düzenle',
+                              onClick: () => navigate(`${taban}/${sube.Id}/duzenle`),
+                            },
+                            {
+                              id: 'durum',
+                              label: sube.AktifMi ? 'Pasif Yap' : 'Aktif Yap',
+                              dangerMi: sube.AktifMi,
+                              disabledMi: islemde,
+                              onClick: () => void durumDegistir(sube),
+                            },
+                          ]}
+                        />
                       </div>
                     </td>
                   </tr>

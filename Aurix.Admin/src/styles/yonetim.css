@@ -226,6 +226,15 @@ a.ikincil-dugme {
   border: 1px solid var(--kenar);
 }
 
+.tablo-sarici {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tablo-sarici table {
+  min-width: 560px;
+}
+
 .ozet-kart {
   padding: 18px 20px;
   border-top: 3px solid var(--vurgu);

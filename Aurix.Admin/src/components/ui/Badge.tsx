@@ -13,6 +13,8 @@ type Props = {
   children: ReactNode
   variant?: BadgeVariant
   className?: string
+  /** Sol nokta göstergesi */
+  noktaMi?: boolean
 }
 
 const variantSinif: Record<BadgeVariant, string> = {
@@ -24,9 +26,57 @@ const variantSinif: Record<BadgeVariant, string> = {
   gold: 'ax-badge--gold',
 }
 
-function Badge({ children, variant = 'neutral', className }: Props) {
+/**
+ * Durum metninden rozet varyantı.
+ * Örnek: Aktif → success, Pasif → neutral, Bekliyor → warning, Hata → danger
+ */
+export function durumRozetVaryanti(durum: string): BadgeVariant {
+  const d = durum.toLocaleLowerCase('tr-TR')
+  if (
+    d.includes('aktif') ||
+    d.includes('başar') ||
+    d.includes('basar') ||
+    d.includes('tamam')
+  ) {
+    return 'success'
+  }
+  if (d.includes('bekle') || d.includes('askı') || d.includes('aski')) {
+    return 'warning'
+  }
+  if (
+    d.includes('hata') ||
+    d.includes('iptal') ||
+    d.includes('red') ||
+    d.includes('süresi') ||
+    d.includes('suresi')
+  ) {
+    return 'danger'
+  }
+  if (d.includes('pasif') || d.includes('kapalı') || d.includes('kapali')) {
+    return 'neutral'
+  }
+  if (d.includes('bilgi') || d.includes('yeni')) {
+    return 'info'
+  }
+  return 'neutral'
+}
+
+function Badge({
+  children,
+  variant = 'neutral',
+  className,
+  noktaMi = false,
+}: Props) {
   return (
-    <span className={sinifBirlestir('ax-badge', variantSinif[variant], className)}>
+    <span
+      className={sinifBirlestir(
+        'ax-badge',
+        variantSinif[variant],
+        noktaMi && 'ax-badge--nokta',
+        className,
+      )}
+    >
+      {noktaMi && <span className="ax-badge__nokta" aria-hidden />}
       {children}
     </span>
   )

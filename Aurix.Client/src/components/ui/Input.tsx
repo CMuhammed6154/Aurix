@@ -1,20 +1,65 @@
-import { forwardRef, type InputHTMLAttributes } from 'react'
+import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react'
 import { sinifBirlestir } from '../../utils/sinifBirlestir'
+
+/** Desteklenen input türleri (native type ile geçer) */
+export type InputType =
+  | 'text'
+  | 'number'
+  | 'email'
+  | 'password'
+  | 'search'
+  | 'tel'
+  | 'url'
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   hataMi?: boolean
+  ikonSol?: ReactNode
+  ikonSag?: ReactNode
 }
 
 const Input = forwardRef<HTMLInputElement, Props>(function Input(
-  { hataMi = false, className, ...rest },
+  { hataMi = false, className, ikonSol, ikonSag, type = 'text', ...rest },
   ref,
 ) {
-  return (
+  const input = (
     <input
       ref={ref}
-      className={sinifBirlestir('ax-input', hataMi && 'ax-input--error', className)}
+      type={type}
+      className={sinifBirlestir(
+        'ax-input',
+        hataMi && 'ax-input--error',
+        Boolean(ikonSol) && 'ax-input--ikon-sol',
+        Boolean(ikonSag) && 'ax-input--ikon-sag',
+        className,
+      )}
       {...rest}
     />
+  )
+
+  if (!ikonSol && !ikonSag) {
+    return input
+  }
+
+  return (
+    <div
+      className={sinifBirlestir(
+        'ax-input-wrap',
+        hataMi && 'ax-input-wrap--error',
+        rest.disabled && 'ax-input-wrap--disabled',
+      )}
+    >
+      {ikonSol && (
+        <span className="ax-input-wrap__ikon ax-input-wrap__ikon--sol" aria-hidden>
+          {ikonSol}
+        </span>
+      )}
+      {input}
+      {ikonSag && (
+        <span className="ax-input-wrap__ikon ax-input-wrap__ikon--sag" aria-hidden>
+          {ikonSag}
+        </span>
+      )}
+    </div>
   )
 })
 
