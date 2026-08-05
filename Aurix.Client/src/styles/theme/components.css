@@ -145,6 +145,7 @@
 .ax-field {
   display: grid;
   gap: var(--ax-space-2);
+  align-content: start;
 }
 
 .ax-field__label {
@@ -1169,6 +1170,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ax-space-4) var(--ax-space-5);
+  align-items: start;
 }
 
 .ax-form-grid .ax-field--full {

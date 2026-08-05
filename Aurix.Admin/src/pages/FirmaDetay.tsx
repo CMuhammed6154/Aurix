@@ -9,6 +9,7 @@ import {
   Card,
   CardBody,
   CardHeader,
+  Dropdown,
   EmptyState,
   Loading,
 } from '../components/ui'
@@ -17,17 +18,17 @@ import type { SistemLog } from '../models/SistemLog'
 import SubeListesi from './SubeListesi'
 import { CLIENT_TABAN_ADRESI } from '../services/apiAyarlari'
 import { firmaAktifYap, firmaDetayGetir, firmaPasifYap } from '../services/FirmaServisi'
+import { lisansPasifYap } from '../services/LisansServisi'
 import { firmaLoglariGetir } from '../services/LogService'
 import { sinifBirlestir } from '../utils/sinifBirlestir'
 import { tarihGoster, tarihSaatGoster } from '../utils/tarihYardimcisi'
 
-type Sekme = 'genel' | 'lisans' | 'subeler' | 'kullanicilar' | 'gecmis'
+type Sekme = 'genel' | 'lisans' | 'subeler' | 'gecmis'
 
 const SEKMELER: { id: Sekme; etiket: string }[] = [
   { id: 'genel', etiket: 'Genel Bilgi' },
   { id: 'lisans', etiket: 'Lisans' },
   { id: 'subeler', etiket: 'Şubeler' },
-  { id: 'kullanicilar', etiket: 'Kullanıcılar' },
   { id: 'gecmis', etiket: 'İşlem Geçmişi' },
 ]
 
@@ -36,7 +37,6 @@ function sekmeGecerliMi(deger: string | null): deger is Sekme {
     deger === 'genel' ||
     deger === 'lisans' ||
     deger === 'subeler' ||
-    deger === 'kullanicilar' ||
     deger === 'gecmis'
   )
 }
@@ -120,6 +120,21 @@ function FirmaDetay() {
   async function detayiYenile() {
     const yenilenen = await firmaDetayGetir(firmaId)
     setFirma(yenilenen)
+  }
+
+  async function lisansPasifEt(lisansId: number) {
+    try {
+      setHata('')
+      setBasari('')
+      setIslemde(true)
+      await lisansPasifYap(lisansId)
+      await detayiYenile()
+      setBasari('Lisans pasif yapıldı.')
+    } catch {
+      setHata('Lisans pasif yapılamadı.')
+    } finally {
+      setIslemde(false)
+    }
   }
 
   async function pasifYap() {
@@ -309,6 +324,15 @@ function FirmaDetay() {
         <Card>
           <CardHeader>
             <h2 className="ax-text-h3">Lisans Kayıtları</h2>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() =>
+                navigate(`/yonetim/lisanslar/yeni?firmaId=${firma.Id}`)
+              }
+            >
+              Lisans Ekle
+            </Button>
           </CardHeader>
           <CardBody>
             {firma.Lisanslar.length === 0 ? (
@@ -316,9 +340,15 @@ function FirmaDetay() {
                 baslik="Lisans kaydı yok"
                 aciklama="Bu firmaya henüz lisans tanımlanmamış."
                 aksiyon={
-                  <Link to="/yonetim/lisanslar/yeni" className="ax-btn ax-btn--primary ax-btn--sm">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() =>
+                      navigate(`/yonetim/lisanslar/yeni?firmaId=${firma.Id}`)
+                    }
+                  >
                     Lisans Ekle
-                  </Link>
+                  </Button>
                 }
               />
             ) : (
@@ -331,6 +361,7 @@ function FirmaDetay() {
                       <th>Bitiş</th>
                       <th>Max Şube</th>
                       <th>Durum</th>
+                      <th>İşlemler</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -345,6 +376,31 @@ function FirmaDetay() {
                             {lisans.AktifMi ? 'Aktif' : 'Pasif'}
                           </Badge>
                         </td>
+                        <td>
+                          <div className="ax-table__actions">
+                            <Dropdown
+                              ariaLabel={`${lisans.PaketAdi} lisans işlemleri`}
+                              ikonMu
+                              ogeler={[
+                                {
+                                  id: 'duzenle',
+                                  label: 'Düzenle',
+                                  onClick: () =>
+                                    navigate(
+                                      `/yonetim/lisanslar/duzenle/${lisans.Id}?donusFirma=${firma.Id}`,
+                                    ),
+                                },
+                                {
+                                  id: 'pasif',
+                                  label: 'Pasif Yap',
+                                  dangerMi: true,
+                                  disabledMi: !lisans.AktifMi || islemde,
+                                  onClick: () => void lisansPasifEt(lisans.Id),
+                                },
+                              ]}
+                            />
+                          </div>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -356,27 +412,6 @@ function FirmaDetay() {
       )}
 
       {sekme === 'subeler' && <SubeListesi firmaId={firma.Id} />}
-
-      {sekme === 'kullanicilar' && (
-        <Card>
-          <CardBody>
-            <EmptyState
-              baslik="Kullanıcı yönetimi firma panelinde"
-              aciklama="Firma kullanıcıları ilgili firmanın kendi panelinden yönetilir. Admin panelinden ayrı bir kullanıcı API’si bulunmuyor."
-              aksiyon={
-                <a
-                  className="ax-btn ax-btn--primary ax-btn--sm"
-                  href={`${CLIENT_TABAN_ADRESI}/login?altAlanAdi=${encodeURIComponent(firma.AltAlanAdi)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Firma Paneline Git
-                </a>
-              }
-            />
-          </CardBody>
-        </Card>
-      )}
 
       {sekme === 'gecmis' && (
         <Card>

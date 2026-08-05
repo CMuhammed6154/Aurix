@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   Button,
   FormField,
@@ -16,12 +16,24 @@ import { lisansGetir, lisansGuncelle, lisansOlustur } from '../services/LisansSe
 function YeniLisans() {
   const navigate = useNavigate()
   const { id } = useParams()
+  const [searchParams] = useSearchParams()
   const duzenlemeId = id ? Number(id) : null
   const duzenlemeModu = duzenlemeId !== null && !Number.isNaN(duzenlemeId)
 
+  const oncedenSeciliFirmaId = searchParams.get('firmaId')
+  const donusFirmaId =
+    searchParams.get('donusFirma') ?? oncedenSeciliFirmaId ?? null
+  const donusYolu = useMemo(
+    () =>
+      donusFirmaId
+        ? `/yonetim/firmalar/detay/${donusFirmaId}?sekme=lisans`
+        : '/yonetim/lisanslar',
+    [donusFirmaId],
+  )
+
   const [firmalar, setFirmalar] = useState<Firma[]>([])
   const [paketler, setPaketler] = useState<LisansPaketi[]>([])
-  const [firmaId, setFirmaId] = useState('')
+  const [firmaId, setFirmaId] = useState(oncedenSeciliFirmaId ?? '')
   const [lisansPaketiId, setLisansPaketiId] = useState('')
   const [baslangicTarihi, setBaslangicTarihi] = useState('')
   const [bitisTarihi, setBitisTarihi] = useState('')
@@ -31,6 +43,7 @@ function YeniLisans() {
   const [alanHatalari, setAlanHatalari] = useState<Record<string, string>>({})
 
   const secilenPaket = paketler.find((p) => p.Id === lisansPaketiId) ?? null
+  const firmaKilitliMi = Boolean(oncedenSeciliFirmaId) && !duzenlemeModu
 
   useEffect(() => {
     let iptal = false
@@ -45,6 +58,7 @@ function YeniLisans() {
           setFirmalar(firmaVeri)
           setPaketler(paketVeri)
           if (!duzenlemeModu) {
+            if (oncedenSeciliFirmaId) setFirmaId(oncedenSeciliFirmaId)
             const standart = paketVeri.find((p) => p.PaketAdi === 'Standart' && p.AktifMi)
             setLisansPaketiId(standart?.Id ?? paketVeri.find((p) => p.AktifMi)?.Id ?? '')
           }
@@ -58,7 +72,7 @@ function YeniLisans() {
     return () => {
       iptal = true
     }
-  }, [duzenlemeModu])
+  }, [duzenlemeModu, oncedenSeciliFirmaId])
 
   useEffect(() => {
     if (duzenlemeId === null || Number.isNaN(duzenlemeId)) return
@@ -125,7 +139,7 @@ function YeniLisans() {
         })
       }
 
-      navigate('/yonetim/lisanslar')
+      navigate(donusYolu)
     } catch (err) {
       setHata(
         err instanceof Error
@@ -163,6 +177,7 @@ function YeniLisans() {
               hataMi={!!alanHatalari.firmaId}
               placeholder="Firma seçin"
               aranabilirMi
+              disabled={firmaKilitliMi}
               options={firmalar.map((f) => ({
                 value: String(f.Id),
                 label: f.FirmaAdi,
@@ -243,7 +258,7 @@ function YeniLisans() {
           <Button type="submit" variant="primary" loading={kaydediliyor}>
             Kaydet
           </Button>
-          <Link to="/yonetim/lisanslar" className="ax-btn ax-btn--secondary">
+          <Link to={donusYolu} className="ax-btn ax-btn--secondary">
             İptal
           </Link>
         </div>
