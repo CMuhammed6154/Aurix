@@ -10,6 +10,12 @@ type FirmaApiYaniti = {
   sifreliBaglantiBilgisi: string | null
   aktifMi: boolean
   olusturmaTarihi: string
+  lisansPaketAdi?: string | null
+  LisansPaketAdi?: string | null
+  lisansBitisTarihi?: string | null
+  LisansBitisTarihi?: string | null
+  lisansAktifMi?: boolean | null
+  LisansAktifMi?: boolean | null
 }
 
 type FirmaDetayApiYaniti = {
@@ -59,6 +65,9 @@ function firmayaCevir(kayit: FirmaApiYaniti): Firma {
     SifreliBaglantiBilgisi: kayit.sifreliBaglantiBilgisi,
     AktifMi: kayit.aktifMi,
     OlusturmaTarihi: kayit.olusturmaTarihi,
+    LisansPaketAdi: kayit.lisansPaketAdi ?? kayit.LisansPaketAdi ?? null,
+    LisansBitisTarihi: kayit.lisansBitisTarihi ?? kayit.LisansBitisTarihi ?? null,
+    LisansAktifMi: kayit.lisansAktifMi ?? kayit.LisansAktifMi ?? null,
   }
 }
 

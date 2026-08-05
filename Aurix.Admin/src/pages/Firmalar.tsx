@@ -12,7 +12,7 @@ import {
 import type { Firma } from '../models/Firma'
 import { CLIENT_TABAN_ADRESI } from '../services/apiAyarlari'
 import { firmaAktifYap, firmaPasifYap, firmalariGetir } from '../services/FirmaServisi'
-import { tarihSaatGoster } from '../utils/tarihYardimcisi'
+import { tarihGoster, tarihSaatGoster } from '../utils/tarihYardimcisi'
 
 function firmaGirisAdresi(altAlanAdi: string): string {
   return `${CLIENT_TABAN_ADRESI}/login?altAlanAdi=${encodeURIComponent(altAlanAdi)}`
@@ -126,6 +126,7 @@ function Firmalar() {
     {
       id: 'durum',
       baslik: 'Durum',
+      genislik: '100px',
       hucre: (f) => (
         <Badge variant={f.AktifMi ? 'success' : 'neutral'}>
           {f.AktifMi ? 'Aktif' : 'Pasif'}
@@ -136,57 +137,29 @@ function Firmalar() {
       id: 'lisans',
       baslik: 'Lisans',
       gizle: 'md',
-      hucre: () => <span className="ax-text-muted">Detayda</span>,
+      hucre: (f) => {
+        if (!f.LisansPaketAdi) {
+          return <span className="ax-text-muted">Yok</span>
+        }
+
+        return (
+          <div className="ax-lisans-ozet">
+            <strong>{f.LisansPaketAdi}</strong>
+            <span className="ax-text-muted">
+              {f.LisansBitisTarihi
+                ? `Bitiş: ${tarihGoster(f.LisansBitisTarihi)}`
+                : '—'}
+              {f.LisansAktifMi === false ? ' · Süresi dolmuş' : ''}
+            </span>
+          </div>
+        )
+      },
     },
     {
       id: 'tarih',
       baslik: 'Oluşturma Tarihi',
       gizle: 'sm',
       hucre: (f) => tarihSaatGoster(f.OlusturmaTarihi),
-    },
-    {
-      id: 'islem',
-      baslik: 'İşlem',
-      hizala: 'right',
-      hucre: (f) => (
-        <Dropdown
-          ariaLabel={`${f.FirmaAdi} işlemleri`}
-          tetikleyici="İşlemler ▾"
-          ikonMu
-          ogeler={[
-            {
-              id: 'giris',
-              label: 'Firma Girişi',
-              onClick: () => {
-                window.open(firmaGirisAdresi(f.AltAlanAdi), '_blank', 'noopener,noreferrer')
-              },
-            },
-            {
-              id: 'detay',
-              label: 'Detay',
-              onClick: () => navigate(`/yonetim/firmalar/detay/${f.Id}`),
-            },
-            {
-              id: 'duzenle',
-              label: 'Düzenle',
-              onClick: () => navigate(`/yonetim/firmalar/duzenle/${f.Id}`),
-            },
-            { id: 'sep', label: '', ayiriciMi: true },
-            f.AktifMi
-              ? {
-                  id: 'pasif',
-                  label: 'Pasif Yap',
-                  dangerMi: true,
-                  onClick: () => void pasifYap(f.Id),
-                }
-              : {
-                  id: 'aktif',
-                  label: 'Aktif Yap',
-                  onClick: () => void aktifYap(f.Id),
-                },
-          ]}
-        />
-      ),
     },
   ]
 
@@ -205,6 +178,44 @@ function Firmalar() {
         sayfaBoyutu={SAYFA_BOYUTU}
         toplamKayit={filtrelenmis.length}
         onSayfaDegisti={setSayfa}
+        satirAksiyon={(f) => (
+          <Dropdown
+            ariaLabel={`${f.FirmaAdi} işlemleri`}
+            ikonMu
+            ogeler={[
+              {
+                id: 'giris',
+                label: 'Firma Girişi',
+                onClick: () => {
+                  window.open(firmaGirisAdresi(f.AltAlanAdi), '_blank', 'noopener,noreferrer')
+                },
+              },
+              {
+                id: 'detay',
+                label: 'Detay',
+                onClick: () => navigate(`/yonetim/firmalar/detay/${f.Id}`),
+              },
+              {
+                id: 'duzenle',
+                label: 'Düzenle',
+                onClick: () => navigate(`/yonetim/firmalar/duzenle/${f.Id}`),
+              },
+              { id: 'sep', label: '', ayiriciMi: true },
+              f.AktifMi
+                ? {
+                    id: 'pasif',
+                    label: 'Pasif Yap',
+                    dangerMi: true,
+                    onClick: () => void pasifYap(f.Id),
+                  }
+                : {
+                    id: 'aktif',
+                    label: 'Aktif Yap',
+                    onClick: () => void aktifYap(f.Id),
+                  },
+            ]}
+          />
+        )}
         filtreAlani={
           <div className="ax-filtre-satir">
             <Input

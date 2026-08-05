@@ -69,6 +69,7 @@ function Table<T>({
           id: '__islem',
           baslik: islemBaslik,
           hizala: 'right',
+          genislik: '72px',
           hucre: (satir) => (
             <div className="ax-table__actions">{satirAksiyon(satir)}</div>
           ),

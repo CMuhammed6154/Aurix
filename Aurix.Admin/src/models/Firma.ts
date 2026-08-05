@@ -6,6 +6,9 @@ export type Firma = {
   SifreliBaglantiBilgisi: string | null
   AktifMi: boolean
   OlusturmaTarihi: string
+  LisansPaketAdi: string | null
+  LisansBitisTarihi: string | null
+  LisansAktifMi: boolean | null
 }
 
 export type FirmaOlusturIstek = {

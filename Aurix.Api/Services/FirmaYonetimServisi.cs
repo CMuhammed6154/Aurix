@@ -20,7 +20,44 @@ public class FirmaYonetimServisi : IFirmaYonetimServisi
     public async Task<List<FirmaDto>> ListeleAsync()
     {
         var firmalar = await _firmaRepository.ListeleAsync();
-        return firmalar.Select(DtoyaCevir).ToList();
+        if (firmalar.Count == 0)
+        {
+            return [];
+        }
+
+        var firmaIds = firmalar.Select(f => f.Id).ToList();
+        var bugun = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        var lisanslar = await _db.Lisans
+            .AsNoTracking()
+            .Include(l => l.LisansPaketi)
+            .Where(l => firmaIds.Contains(l.FirmaId))
+            .ToListAsync();
+
+        var lisansMap = lisanslar
+            .GroupBy(l => l.FirmaId)
+            .ToDictionary(
+                g => g.Key,
+                g => g
+                    .OrderByDescending(l => l.AktifMi && l.BaslangicTarihi <= bugun && l.BitisTarihi >= bugun)
+                    .ThenByDescending(l => l.AktifMi)
+                    .ThenByDescending(l => l.BitisTarihi)
+                    .First());
+
+        return firmalar.Select(f =>
+        {
+            var dto = DtoyaCevir(f);
+            if (lisansMap.TryGetValue(f.Id, out var lisans))
+            {
+                dto.LisansPaketAdi = lisans.LisansPaketi?.PaketAdi;
+                dto.LisansBitisTarihi = lisans.BitisTarihi;
+                dto.LisansAktifMi = lisans.AktifMi &&
+                    lisans.BaslangicTarihi <= bugun &&
+                    lisans.BitisTarihi >= bugun;
+            }
+
+            return dto;
+        }).ToList();
     }
 
     public async Task<FirmaDto?> GetirAsync(int id)

@@ -10,4 +10,8 @@ public class FirmaDto
     public string? SifreliBaglantiBilgisi { get; set; }
     public bool AktifMi { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
+    /// <summary>Aktif (veya en güncel) lisans paketi adı</summary>
+    public string? LisansPaketAdi { get; set; }
+    public DateOnly? LisansBitisTarihi { get; set; }
+    public bool? LisansAktifMi { get; set; }
 }
