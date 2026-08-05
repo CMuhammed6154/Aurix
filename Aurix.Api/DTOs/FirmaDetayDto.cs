@@ -7,7 +7,7 @@ public class FirmaDetayDto
     public string FirmaAdi { get; set; } = string.Empty;
     public string AltAlanAdi { get; set; } = string.Empty;
     public string VeritabaniAdi { get; set; } = string.Empty;
-    public bool BaglantiBilgisiVarMi { get; set; }
+    public bool BaglantiVarMi { get; set; }
     public bool AktifMi { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
     public List<FirmaLisansOzetDto> Lisanslar { get; set; } = new();

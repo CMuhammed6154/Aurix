@@ -1,4 +1,6 @@
 using Aurix.Api.Data;
+using Aurix.Api.DTOs;
+using Aurix.Api.Helpers;
 using Aurix.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,6 +8,7 @@ namespace Aurix.Api.Repositories;
 
 public interface ILisansPaketiRepository
 {
+    Task<SayfalamaYanit<LisansPaketi>> ListeleSayfaliAsync(bool sadeceAktif, int sayfa, int sayfaBoyutu);
     Task<List<LisansPaketi>> ListeleAsync(bool sadeceAktif = false);
     Task<LisansPaketi?> GetirAsync(Guid id);
     Task<bool> PaketAdiVarMiAsync(string paketAdi, Guid? haricId = null);
@@ -24,6 +27,18 @@ public class LisansPaketiRepository : ILisansPaketiRepository
         _db = db;
     }
 
+    public async Task<SayfalamaYanit<LisansPaketi>> ListeleSayfaliAsync(bool sadeceAktif, int sayfa, int sayfaBoyutu)
+    {
+        var sorgu = _db.LisansPaketi.AsNoTracking().AsQueryable();
+        if (sadeceAktif)
+        {
+            sorgu = sorgu.Where(p => p.AktifMi);
+        }
+
+        return await SayfalamaYardimcisi.SorgulaAsync(sorgu.OrderBy(p => p.PaketAdi), sayfa, sayfaBoyutu);
+    }
+
+    /// <summary>İç kullanım (firma oluşturma vb.); HTTP listeleri ListeleSayfaliAsync kullanır.</summary>
     public async Task<List<LisansPaketi>> ListeleAsync(bool sadeceAktif = false)
     {
         var sorgu = _db.LisansPaketi.AsNoTracking().AsQueryable();

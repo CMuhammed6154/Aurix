@@ -1,3 +1,4 @@
+using Aurix.Api.Authorization;
 using Aurix.Api.DTOs;
 using Aurix.Api.Helpers;
 using Aurix.Api.Services;
@@ -31,14 +32,9 @@ public class BildirimController : ControllerBase
 
     /// <summary>Admin: gönderilen tüm duyuruları listeler.</summary>
     [HttpGet("yonetim")]
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [Authorize(Policy = "SistemYoneticisi")]
     public async Task<ActionResult<BildirimListeDto>> YonetimListele()
     {
-        if (KimlikYardimcisi.FirmaIdAl(User).HasValue)
-        {
-            return Forbid();
-        }
-
         var liste = await _bildirimService.YonetimListeleAsync();
         return Ok(liste);
     }
@@ -78,24 +74,30 @@ public class BildirimController : ControllerBase
     {
         var (firmaId, kullaniciId) = KimlikCozumle();
 
-        // Firma kullanıcısı: yönetici veya ayarlar yetkisi; yalnızca kendi firmasına (firma geneli)
+        // Firma: yalnızca kendi tenant'ı + Ayarlar.Guncelle / yönetici
         if (firmaId.HasValue)
         {
-            var yoneticiMi = KimlikYardimcisi.RolVarMi(User, "Admin", "Yönetici", "Firma Sahibi");
-            var ayarYetkisi =
-                KimlikYardimcisi.YetkiVarMi(User, "AYARLAR_DUZENLE") ||
-                KimlikYardimcisi.YetkiVarMi(User, "AYARLAR_GORUNTULE");
+            var yoneticiMi = YetkiSeviyeleri.FirmaYoneticisiMi(User);
+            var ayarYetkisi = KimlikYardimcisi.YetkiVarMi(User, YetkiKodlari.Ayarlar.Guncelle);
 
             if (!yoneticiMi && !ayarYetkisi)
             {
-                return StatusCode(
-                    StatusCodes.Status403Forbidden,
-                    new { mesaj = "Firma içi duyuru paylaşmak için yetkiniz yok." });
+                YetkiYanitYardimcisi.YetkiReddiLogla(
+                    HttpContext,
+                    "Kullanıcı yetkisiz bildirim oluşturma denemesi yaptı.");
+                return YetkiYanitYardimcisi.ForbidSonucu(httpContext: HttpContext);
             }
 
             dto.FirmaId = firmaId;
             dto.KullaniciId = null;
             dto.TumFirmalaraMi = false;
+        }
+        else if (!KimlikYardimcisi.SistemYoneticisiIdAl(User).HasValue)
+        {
+            YetkiYanitYardimcisi.YetkiReddiLogla(
+                HttpContext,
+                "Geçersiz kimlik ile bildirim oluşturma denemesi.");
+            return YetkiYanitYardimcisi.ForbidSonucu(httpContext: HttpContext);
         }
         else if (dto.TumFirmalaraMi)
         {

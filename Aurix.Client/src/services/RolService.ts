@@ -1,5 +1,7 @@
-import type { FirmaRol, FirmaRolSayfaYetki } from '../models/FirmaAyarlar'
-import { apiHataOku, apiIstek } from './apiIstemci'
+﻿import type { FirmaRol, FirmaRolSayfaYetki } from '../models/FirmaAyarlar'
+import { apiIstek } from './apiIstemci'
+import { apiGovdeOku, apiHataOku } from './apiGovde'
+import { sayfalamaOku, sayfalamaQuery } from './sayfalama'
 
 type RolApi = {
   id: number
@@ -42,11 +44,12 @@ function sayfaYetkiCevir(y: RolSayfaYetkiApi): FirmaRolSayfaYetki {
 }
 
 export async function rolleriGetir(): Promise<FirmaRol[]> {
-  const yanit = await apiIstek('/api/rol')
+  const yanit = await apiIstek(`/api/rol?${sayfalamaQuery({ sayfa: 1, sayfaBoyutu: 100 })}`)
   if (!yanit.ok) {
     throw new Error(await apiHataOku(yanit, 'Roller alınamadı.'))
   }
-  return ((await yanit.json()) as RolApi[]).map(rolCevir)
+  const ham = await apiGovdeOku(yanit)
+  return sayfalamaOku<RolApi>(ham as never).veriler.map(rolCevir)
 }
 
 export async function rolOlustur(istek: {
@@ -65,7 +68,7 @@ export async function rolOlustur(istek: {
   if (!yanit.ok) {
     throw new Error(await apiHataOku(yanit, 'Rol oluşturulamadı.'))
   }
-  return rolCevir((await yanit.json()) as RolApi)
+  return rolCevir((await apiGovdeOku<RolApi>(yanit)))
 }
 
 export async function rolGuncelle(
@@ -83,7 +86,7 @@ export async function rolGuncelle(
   if (!yanit.ok) {
     throw new Error(await apiHataOku(yanit, 'Rol güncellenemedi.'))
   }
-  return rolCevir((await yanit.json()) as RolApi)
+  return rolCevir((await apiGovdeOku<RolApi>(yanit)))
 }
 
 export async function rolSil(id: number): Promise<void> {
@@ -98,7 +101,7 @@ export async function rolSayfaYetkileriniGetir(rolId: number): Promise<FirmaRolS
   if (!yanit.ok) {
     throw new Error(await apiHataOku(yanit, 'Rol yetkileri alınamadı.'))
   }
-  return ((await yanit.json()) as RolSayfaYetkiApi[]).map(sayfaYetkiCevir)
+  return ((await apiGovdeOku<RolSayfaYetkiApi[]>(yanit))).map(sayfaYetkiCevir)
 }
 
 export async function rolSayfaYetkileriniKaydet(
@@ -118,5 +121,5 @@ export async function rolSayfaYetkileriniKaydet(
   if (!yanit.ok) {
     throw new Error(await apiHataOku(yanit, 'Rol yetkileri kaydedilemedi.'))
   }
-  return ((await yanit.json()) as RolSayfaYetkiApi[]).map(sayfaYetkiCevir)
+  return ((await apiGovdeOku<RolSayfaYetkiApi[]>(yanit))).map(sayfaYetkiCevir)
 }

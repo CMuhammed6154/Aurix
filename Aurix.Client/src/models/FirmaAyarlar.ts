@@ -55,5 +55,27 @@ export type FirmaRolSayfaYetki = {
 export type FirmaOturumSube = {
   SubeId: number
   SubeAdi: string
+  SubeKodu?: string
+  YetkiliKisi?: string
+  Telefon?: string
+  Email?: string
+  Adres?: string
+  Il?: string
+  Ilce?: string
+  PostaKodu?: string
+  VergiDairesi?: string
+  VergiNo?: string
   AktifMi: boolean
+}
+
+export type FirmaSubeGuncelleIstek = {
+  YetkiliKisi?: string
+  Telefon?: string
+  Email?: string
+  Adres?: string
+  Il?: string
+  Ilce?: string
+  PostaKodu?: string
+  VergiDairesi?: string
+  VergiNo?: string
 }

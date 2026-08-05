@@ -14,10 +14,17 @@ public class SistemYoneticisiYonetimServisi : ISistemYoneticisiYonetimServisi
         _repository = repository;
     }
 
-    public async Task<List<SistemYoneticisiDto>> ListeleAsync()
+    public async Task<SayfalamaYanit<SistemYoneticisiDto>> ListeleAsync(int sayfa = 1, int sayfaBoyutu = 20)
     {
-        var liste = await _repository.ListeleAsync();
-        return liste.Select(DtoyaCevir).ToList();
+        var sayfaSonuc = await _repository.ListeleSayfaliAsync(sayfa, sayfaBoyutu);
+        return new SayfalamaYanit<SistemYoneticisiDto>
+        {
+            ToplamKayit = sayfaSonuc.ToplamKayit,
+            Sayfa = sayfaSonuc.Sayfa,
+            SayfaBoyutu = sayfaSonuc.SayfaBoyutu,
+            ToplamSayfa = sayfaSonuc.ToplamSayfa,
+            Veriler = sayfaSonuc.Veriler.Select(DtoyaCevir).ToList()
+        };
     }
 
     public async Task<SistemYoneticisiDto?> GetirAsync(int id)
@@ -29,6 +36,12 @@ public class SistemYoneticisiYonetimServisi : ISistemYoneticisiYonetimServisi
     public async Task<(SistemYoneticisiDto? Kayit, string? Hata)> OlusturAsync(SistemYoneticisiOlusturDto dto)
     {
         var email = dto.Email.Trim();
+        var sifreHata = SifreYardimcisi.PolitikaKontrolEt(dto.Sifre);
+        if (sifreHata is not null)
+        {
+            return (null, sifreHata);
+        }
+
         if (await _repository.EmailKullaniliyorMuAsync(email))
         {
             return (null, "Bu e-posta adresi zaten kayıtlı.");
@@ -68,6 +81,12 @@ public class SistemYoneticisiYonetimServisi : ISistemYoneticisiYonetimServisi
 
         if (!string.IsNullOrWhiteSpace(dto.Sifre))
         {
+            var sifreHata = SifreYardimcisi.PolitikaKontrolEt(dto.Sifre);
+            if (sifreHata is not null)
+            {
+                return (null, sifreHata);
+            }
+
             yonetici.SifreHash = SifreYardimcisi.Hashle(dto.Sifre);
         }
 

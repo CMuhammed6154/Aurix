@@ -1,5 +1,6 @@
 using Aurix.Api.Data;
 using Aurix.Api.DTOs;
+using Aurix.Api.Helpers;
 using Aurix.Api.Models;
 using Aurix.Api.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -17,24 +18,55 @@ public class FirmaYonetimServisi : IFirmaYonetimServisi
         _db = db;
     }
 
-    public async Task<List<FirmaDto>> ListeleAsync()
+    public async Task<SayfalamaYanit<FirmaDto>> ListeleAsync(
+        int sayfa = 1,
+        int sayfaBoyutu = 20,
+        string? arama = null,
+        bool? aktifMi = null)
     {
-        var firmalar = await _firmaRepository.ListeleAsync();
+        var (s, b) = SayfalamaYardimcisi.NormalizeEt(sayfa, sayfaBoyutu);
+        var sorgu = _db.Firma.AsNoTracking().AsQueryable();
+
+        if (aktifMi.HasValue)
+        {
+            sorgu = sorgu.Where(f => f.AktifMi == aktifMi.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(arama))
+        {
+            var q = arama.Trim().ToLower();
+            sorgu = sorgu.Where(f =>
+                f.FirmaAdi.ToLower().Contains(q) ||
+                f.AltAlanAdi.ToLower().Contains(q) ||
+                f.VeritabaniAdi.ToLower().Contains(q));
+        }
+
+        sorgu = sorgu.OrderByDescending(f => f.OlusturmaTarihi);
+        var toplam = await sorgu.CountAsync();
+        var firmalar = await sorgu.Skip((s - 1) * b).Take(b).ToListAsync();
         if (firmalar.Count == 0)
         {
-            return [];
+            return SayfalamaYardimcisi.Olustur(Array.Empty<FirmaDto>(), toplam, s, b);
         }
 
         var firmaIds = firmalar.Select(f => f.Id).ToList();
         var bugun = DateOnly.FromDateTime(DateTime.UtcNow);
 
-        var lisanslar = await _db.Lisans
+        // Yalnızca sayfadaki firmalar için lisans — N+1 yok, gereksiz Include yok
+        var lisansOzet = await _db.Lisans
             .AsNoTracking()
-            .Include(l => l.LisansPaketi)
             .Where(l => firmaIds.Contains(l.FirmaId))
+            .Select(l => new
+            {
+                l.FirmaId,
+                l.AktifMi,
+                l.BaslangicTarihi,
+                l.BitisTarihi,
+                PaketAdi = l.LisansPaketi != null ? l.LisansPaketi.PaketAdi : null
+            })
             .ToListAsync();
 
-        var lisansMap = lisanslar
+        var lisansMap = lisansOzet
             .GroupBy(l => l.FirmaId)
             .ToDictionary(
                 g => g.Key,
@@ -44,12 +76,12 @@ public class FirmaYonetimServisi : IFirmaYonetimServisi
                     .ThenByDescending(l => l.BitisTarihi)
                     .First());
 
-        return firmalar.Select(f =>
+        var dtolar = firmalar.Select(f =>
         {
             var dto = DtoyaCevir(f);
             if (lisansMap.TryGetValue(f.Id, out var lisans))
             {
-                dto.LisansPaketAdi = lisans.LisansPaketi?.PaketAdi;
+                dto.LisansPaketAdi = lisans.PaketAdi;
                 dto.LisansBitisTarihi = lisans.BitisTarihi;
                 dto.LisansAktifMi = lisans.AktifMi &&
                     lisans.BaslangicTarihi <= bugun &&
@@ -58,6 +90,8 @@ public class FirmaYonetimServisi : IFirmaYonetimServisi
 
             return dto;
         }).ToList();
+
+        return SayfalamaYardimcisi.Olustur(dtolar, toplam, s, b);
     }
 
     public async Task<FirmaDto?> GetirAsync(int id)
@@ -123,7 +157,7 @@ public class FirmaYonetimServisi : IFirmaYonetimServisi
             FirmaAdi = firma.FirmaAdi,
             AltAlanAdi = firma.AltAlanAdi,
             VeritabaniAdi = firma.VeritabaniAdi,
-            BaglantiBilgisiVarMi = !string.IsNullOrWhiteSpace(firma.SifreliBaglantiBilgisi),
+            BaglantiVarMi = !string.IsNullOrWhiteSpace(firma.SifreliBaglantiBilgisi),
             AktifMi = firma.AktifMi,
             OlusturmaTarihi = firma.OlusturmaTarihi,
             Lisanslar = lisanslar,
@@ -142,11 +176,7 @@ public class FirmaYonetimServisi : IFirmaYonetimServisi
         firma.FirmaAdi = dto.FirmaAdi.Trim();
         firma.AltAlanAdi = dto.AltAlanAdi.Trim();
         firma.VeritabaniAdi = dto.VeritabaniAdi.Trim();
-        if (dto.SifreliBaglantiBilgisi is not null)
-        {
-            firma.SifreliBaglantiBilgisi = dto.SifreliBaglantiBilgisi;
-        }
-
+        // SifreliBaglantiBilgisi istemciden yazılmaz; yalnızca backend yönetir.
         firma.AktifMi = dto.AktifMi;
 
         await _firmaRepository.GuncelleAsync(firma);
@@ -188,7 +218,7 @@ public class FirmaYonetimServisi : IFirmaYonetimServisi
             FirmaAdi = firma.FirmaAdi,
             AltAlanAdi = firma.AltAlanAdi,
             VeritabaniAdi = firma.VeritabaniAdi,
-            SifreliBaglantiBilgisi = firma.SifreliBaglantiBilgisi,
+            BaglantiVarMi = !string.IsNullOrWhiteSpace(firma.SifreliBaglantiBilgisi),
             AktifMi = firma.AktifMi,
             OlusturmaTarihi = firma.OlusturmaTarihi
         };

@@ -1,5 +1,6 @@
 using Aurix.Api.Data;
 using Aurix.Api.DTOs;
+using Aurix.Api.Helpers;
 using Aurix.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,6 +8,7 @@ namespace Aurix.Api.Repositories;
 
 public interface IYedekKayitRepository
 {
+    Task<SayfalamaYanit<YedekKayit>> ListeleSayfaliAsync(YedekFiltreDto filtre);
     Task<List<YedekKayit>> ListeleAsync(YedekFiltreDto filtre);
     Task<YedekKayit?> GetirAsync(Guid id);
     Task<YedekKayit> EkleAsync(YedekKayit kayit);
@@ -23,14 +25,33 @@ public class YedekKayitRepository : IYedekKayitRepository
         _db = db;
     }
 
+    public async Task<SayfalamaYanit<YedekKayit>> ListeleSayfaliAsync(YedekFiltreDto filtre)
+    {
+        var (s, b) = SayfalamaYardimcisi.NormalizeEt(filtre.Sayfa, filtre.SayfaBoyutu);
+        var sorgu = Filtrele(_db.YedekKayitlari.AsNoTracking().Include(y => y.Firma), filtre)
+            .OrderByDescending(y => y.OlusturmaTarihi);
+
+        var toplam = await sorgu.CountAsync();
+        var veriler = await sorgu
+            .Skip((s - 1) * b)
+            .Take(b)
+            .ToListAsync();
+
+        return SayfalamaYardimcisi.Olustur(veriler, toplam, s, b);
+    }
+
     public async Task<List<YedekKayit>> ListeleAsync(YedekFiltreDto filtre)
     {
-        var adet = Math.Clamp(filtre.Adet <= 0 ? 100 : filtre.Adet, 1, 500);
-        var sorgu = _db.YedekKayitlari
-            .AsNoTracking()
+        var adet = Math.Clamp(filtre.Adet <= 0 ? 20 : filtre.Adet, 1, SayfalamaYardimcisi.MaksimumSayfaBoyutu);
+        return await Filtrele(_db.YedekKayitlari.AsNoTracking(), filtre)
             .Include(y => y.Firma)
-            .AsQueryable();
+            .OrderByDescending(y => y.OlusturmaTarihi)
+            .Take(adet)
+            .ToListAsync();
+    }
 
+    private static IQueryable<YedekKayit> Filtrele(IQueryable<YedekKayit> sorgu, YedekFiltreDto filtre)
+    {
         if (filtre.MerkezYedekleriMi)
         {
             sorgu = sorgu.Where(y => y.FirmaId == null);
@@ -46,10 +67,7 @@ public class YedekKayitRepository : IYedekKayitRepository
             sorgu = sorgu.Where(y => y.Durum == durum);
         }
 
-        return await sorgu
-            .OrderByDescending(y => y.OlusturmaTarihi)
-            .Take(adet)
-            .ToListAsync();
+        return sorgu;
     }
 
     public Task<YedekKayit?> GetirAsync(Guid id) =>

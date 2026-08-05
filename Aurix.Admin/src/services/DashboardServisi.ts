@@ -1,5 +1,6 @@
-import type { Dashboard } from '../models/Dashboard'
+﻿import type { Dashboard } from '../models/Dashboard'
 import { apiIstek } from './apiIstemci'
+import { apiGovdeOku } from './apiGovde'
 
 type DashboardApiYaniti = {
   toplamFirma: number
@@ -35,7 +36,7 @@ export async function dashboardGetir(): Promise<Dashboard> {
     throw new Error('Dashboard verileri alınamadı.')
   }
 
-  const veri = (await yanit.json()) as DashboardApiYaniti
+  const veri = (await apiGovdeOku<DashboardApiYaniti>(yanit))
 
   return {
     ToplamFirma: veri.toplamFirma,

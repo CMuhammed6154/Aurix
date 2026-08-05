@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Bildirim from '../components/Bildirim'
 import {
@@ -11,7 +11,7 @@ import {
 } from '../components/ui'
 import type { Firma } from '../models/Firma'
 import { CLIENT_TABAN_ADRESI } from '../services/apiAyarlari'
-import { firmaAktifYap, firmaPasifYap, firmalariGetir } from '../services/FirmaServisi'
+import { firmaAktifYap, firmaPasifYap, firmalariSayfaliGetir } from '../services/FirmaServisi'
 import { tarihGoster, tarihSaatGoster } from '../utils/tarihYardimcisi'
 
 function firmaGirisAdresi(altAlanAdi: string): string {
@@ -20,35 +20,25 @@ function firmaGirisAdresi(altAlanAdi: string): string {
 
 type DurumFiltresi = 'tumu' | 'aktif' | 'pasif'
 
-const SAYFA_BOYUTU = 10
+const SAYFA_BOYUTU = 20
 
 function Firmalar() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [firmalar, setFirmalar] = useState<Firma[]>([])
+  const [toplamKayit, setToplamKayit] = useState(0)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState('')
   const [basari, setBasari] = useState('')
   const [arama, setArama] = useState(searchParams.get('q') ?? '')
+  const [aramaGecikmeli, setAramaGecikmeli] = useState(arama)
   const [durumFiltresi, setDurumFiltresi] = useState<DurumFiltresi>('tumu')
   const [sayfa, setSayfa] = useState(1)
 
-  const listeyiYukle = useCallback(async () => {
-    try {
-      setYukleniyor(true)
-      setHata('')
-      const veri = await firmalariGetir()
-      setFirmalar(veri)
-    } catch {
-      setHata('Firmalar yüklenemedi. API çalışıyor mu kontrol edin.')
-    } finally {
-      setYukleniyor(false)
-    }
-  }, [])
-
   useEffect(() => {
-    void listeyiYukle()
-  }, [listeyiYukle])
+    const t = window.setTimeout(() => setAramaGecikmeli(arama), 300)
+    return () => window.clearTimeout(t)
+  }, [arama])
 
   useEffect(() => {
     const q = searchParams.get('q')
@@ -57,7 +47,61 @@ function Firmalar() {
 
   useEffect(() => {
     setSayfa(1)
-  }, [arama, durumFiltresi])
+  }, [aramaGecikmeli, durumFiltresi])
+
+  const listeyiYukle = useCallback(async () => {
+    try {
+      setYukleniyor(true)
+      setHata('')
+      const aktifMi =
+        durumFiltresi === 'aktif' ? true : durumFiltresi === 'pasif' ? false : undefined
+      const sonuc = await firmalariSayfaliGetir({
+        sayfa,
+        sayfaBoyutu: SAYFA_BOYUTU,
+        arama: aramaGecikmeli.trim() || undefined,
+        aktifMi,
+      })
+      setFirmalar(sonuc.veriler)
+      setToplamKayit(sonuc.toplamKayit)
+    } catch {
+      setHata('Firmalar yüklenemedi. API çalışıyor mu kontrol edin.')
+    } finally {
+      setYukleniyor(false)
+    }
+  }, [sayfa, aramaGecikmeli, durumFiltresi])
+
+  useEffect(() => {
+    let iptal = false
+    void (async () => {
+      try {
+        setYukleniyor(true)
+        setHata('')
+        const aktifMi =
+          durumFiltresi === 'aktif' ? true : durumFiltresi === 'pasif' ? false : undefined
+        const sonuc = await firmalariSayfaliGetir({
+          sayfa,
+          sayfaBoyutu: SAYFA_BOYUTU,
+          arama: aramaGecikmeli.trim() || undefined,
+          aktifMi,
+        })
+        if (!iptal) {
+          setFirmalar(sonuc.veriler)
+          setToplamKayit(sonuc.toplamKayit)
+        }
+      } catch {
+        if (!iptal) {
+          setHata('Firmalar yüklenemedi. API çalışıyor mu kontrol edin.')
+        }
+      } finally {
+        if (!iptal) {
+          setYukleniyor(false)
+        }
+      }
+    })()
+    return () => {
+      iptal = true
+    }
+  }, [sayfa, aramaGecikmeli, durumFiltresi])
 
   async function pasifYap(id: number) {
     try {
@@ -82,29 +126,6 @@ function Firmalar() {
       setHata('Firma aktif yapılamadı.')
     }
   }
-
-  const filtrelenmis = useMemo(() => {
-    return firmalar.filter((firma) => {
-      const aramaMetni = arama.trim().toLowerCase()
-      const aramaUyuyor =
-        aramaMetni === '' ||
-        firma.FirmaAdi.toLowerCase().includes(aramaMetni) ||
-        firma.AltAlanAdi.toLowerCase().includes(aramaMetni) ||
-        firma.VeritabaniAdi.toLowerCase().includes(aramaMetni)
-
-      const durumUyuyor =
-        durumFiltresi === 'tumu' ||
-        (durumFiltresi === 'aktif' && firma.AktifMi) ||
-        (durumFiltresi === 'pasif' && !firma.AktifMi)
-
-      return aramaUyuyor && durumUyuyor
-    })
-  }, [firmalar, arama, durumFiltresi])
-
-  const sayfali = useMemo(() => {
-    const bas = (sayfa - 1) * SAYFA_BOYUTU
-    return filtrelenmis.slice(bas, bas + SAYFA_BOYUTU)
-  }, [filtrelenmis, sayfa])
 
   const kolonlar: TableColumn<Firma>[] = [
     {
@@ -171,12 +192,12 @@ function Firmalar() {
       <Table
         baslik="Firma Listesi"
         kolonlar={kolonlar}
-        veriler={sayfali}
+        veriler={firmalar}
         anahtar={(f) => f.Id}
         yukleniyorMu={yukleniyor}
         sayfa={sayfa}
         sayfaBoyutu={SAYFA_BOYUTU}
-        toplamKayit={filtrelenmis.length}
+        toplamKayit={toplamKayit}
         onSayfaDegisti={setSayfa}
         satirAksiyon={(f) => (
           <Dropdown

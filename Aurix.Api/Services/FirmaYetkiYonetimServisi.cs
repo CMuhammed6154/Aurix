@@ -14,6 +14,11 @@ public interface IFirmaYetkiYonetimServisi
 public interface IFirmaOturumSubeServisi
 {
     Task<List<FirmaOturumSubeDto>> AktifSubeleriListeleAsync(ClaimsPrincipal kullanici);
+    Task<List<FirmaOturumSubeDto>> TumSubeleriListeleAsync(ClaimsPrincipal kullanici);
+    Task<(FirmaSubeDto? Sube, string? Hata)> GuncelleAsync(
+        ClaimsPrincipal kullanici,
+        int subeId,
+        FirmaSubeFirmaGuncelleDto dto);
 }
 
 public class FirmaYetkiYonetimServisi : IFirmaYetkiYonetimServisi
@@ -57,29 +62,137 @@ public class FirmaYetkiYonetimServisi : IFirmaYetkiYonetimServisi
 public class FirmaOturumSubeServisi : IFirmaOturumSubeServisi
 {
     private readonly IFirmaOturumBaglantiServisi _oturumBaglanti;
+    private readonly IFirmaSubeYonetimServisi _subeYonetim;
     private readonly AurixMerkezDbContext _db;
+    private readonly IFirmaSubeSenkronServisi _senkron;
 
     public FirmaOturumSubeServisi(
         IFirmaOturumBaglantiServisi oturumBaglanti,
-        AurixMerkezDbContext db)
+        IFirmaSubeYonetimServisi subeYonetim,
+        AurixMerkezDbContext db,
+        IFirmaSubeSenkronServisi senkron)
     {
         _oturumBaglanti = oturumBaglanti;
+        _subeYonetim = subeYonetim;
         _db = db;
+        _senkron = senkron;
     }
 
     public async Task<List<FirmaOturumSubeDto>> AktifSubeleriListeleAsync(ClaimsPrincipal kullanici)
     {
+        return await SubeleriOkuAsync(kullanici, sadeceAktif: true);
+    }
+
+    public async Task<List<FirmaOturumSubeDto>> TumSubeleriListeleAsync(ClaimsPrincipal kullanici)
+    {
+        return await SubeleriOkuAsync(kullanici, sadeceAktif: false);
+    }
+
+    public async Task<(FirmaSubeDto? Sube, string? Hata)> GuncelleAsync(
+        ClaimsPrincipal kullanici,
+        int subeId,
+        FirmaSubeFirmaGuncelleDto dto)
+    {
         var firmaId = await _oturumBaglanti.FirmaIdAlAsync(kullanici);
-        return await _db.FirmaSube
-            .AsNoTracking()
-            .Where(s => s.FirmaId == firmaId && s.AktifMi)
-            .OrderBy(s => s.SubeAdi)
-            .Select(s => new FirmaOturumSubeDto
+        return await _subeYonetim.FirmaTarafindanGuncelleAsync(firmaId, subeId, dto);
+    }
+
+    private async Task<List<FirmaOturumSubeDto>> SubeleriOkuAsync(ClaimsPrincipal kullanici, bool sadeceAktif)
+    {
+        var firmaId = await _oturumBaglanti.FirmaIdAlAsync(kullanici);
+        await using var baglanti = await _oturumBaglanti.AcAsync(kullanici);
+
+        // Operasyonel kaynak: firma DB Subeler (tenant izolasyonu bağlantı ile garanti)
+        try
+        {
+            var liste = await SubelerdenOkuAsync(baglanti, sadeceAktif);
+            if (liste.Count > 0)
             {
-                SubeId = s.Id,
-                SubeAdi = s.SubeAdi,
-                AktifMi = s.AktifMi
-            })
+                return liste;
+            }
+        }
+        catch (PostgresException)
+        {
+            // Subeler yoksa merkez mirror'dan doldurup senkron dene
+        }
+
+        var merkez = await _db.FirmaSube
+            .AsNoTracking()
+            .Where(s => s.FirmaId == firmaId && (!sadeceAktif || s.AktifMi))
+            .OrderBy(s => s.SubeAdi)
             .ToListAsync();
+
+        var firma = await _db.Firma.AsNoTracking().FirstOrDefaultAsync(f => f.Id == firmaId);
+        if (firma is not null && merkez.Count > 0)
+        {
+            await _senkron.FirmaTumunuSenkronizeEtAsync(firma, merkez);
+            try
+            {
+                return await SubelerdenOkuAsync(baglanti, sadeceAktif);
+            }
+            catch (PostgresException)
+            {
+                // fallback aşağıda
+            }
+        }
+
+        return merkez.Select(s => new FirmaOturumSubeDto
+        {
+            SubeId = s.Id,
+            SubeAdi = s.SubeAdi,
+            SubeKodu = s.SubeKodu,
+            YetkiliKisi = s.YetkiliKisi,
+            Telefon = s.Telefon,
+            Email = s.Email,
+            Adres = s.Adres,
+            Il = s.Il,
+            Ilce = s.Ilce,
+            PostaKodu = s.PostaKodu,
+            VergiDairesi = s.VergiDairesi,
+            VergiNo = s.VergiNo,
+            AktifMi = s.AktifMi
+        }).ToList();
+    }
+
+    private static async Task<List<FirmaOturumSubeDto>> SubelerdenOkuAsync(
+        NpgsqlConnection baglanti,
+        bool sadeceAktif)
+    {
+        var sql = """
+            SELECT "Id", "SubeAdi", "SubeKodu", "YetkiliKisi", "Telefon", "Email",
+                   "Adres", "Il", "Ilce", "PostaKodu", "VergiDairesi", "VergiNo", "AktifMi"
+            FROM "Subeler"
+            """;
+        if (sadeceAktif)
+        {
+            sql += """ WHERE "AktifMi" = TRUE """;
+        }
+
+        sql += """ ORDER BY "SubeAdi" """;
+
+        var liste = new List<FirmaOturumSubeDto>();
+        await using var komut = new NpgsqlCommand(sql, baglanti);
+        await using var okuyucu = await komut.ExecuteReaderAsync();
+        while (await okuyucu.ReadAsync())
+        {
+            liste.Add(new FirmaOturumSubeDto
+            {
+                SubeId = okuyucu.GetInt32(0),
+                SubeAdi = okuyucu.GetString(1),
+                SubeKodu = okuyucu.IsDBNull(2) ? string.Empty : okuyucu.GetString(2),
+                YetkiliKisi = okuyucu.IsDBNull(3) ? string.Empty : okuyucu.GetString(3),
+                Telefon = okuyucu.IsDBNull(4) ? string.Empty : okuyucu.GetString(4),
+                Email = okuyucu.IsDBNull(5) ? string.Empty : okuyucu.GetString(5),
+                Adres = okuyucu.IsDBNull(6) ? string.Empty : okuyucu.GetString(6),
+                Il = okuyucu.IsDBNull(7) ? string.Empty : okuyucu.GetString(7),
+                Ilce = okuyucu.IsDBNull(8) ? string.Empty : okuyucu.GetString(8),
+                PostaKodu = okuyucu.IsDBNull(9) ? string.Empty : okuyucu.GetString(9),
+                VergiDairesi = okuyucu.IsDBNull(10) ? string.Empty : okuyucu.GetString(10),
+                VergiNo = okuyucu.IsDBNull(11) ? string.Empty : okuyucu.GetString(11),
+                AktifMi = okuyucu.GetBoolean(12)
+            });
+        }
+
+        return liste;
     }
 }

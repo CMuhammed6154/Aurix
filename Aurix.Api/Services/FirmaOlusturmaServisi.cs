@@ -57,6 +57,12 @@ public class FirmaOlusturmaServisi : IFirmaOlusturmaServisi
             return (null, "İlk yönetici AdSoyad, Email ve Sifre zorunludur.");
         }
 
+        var sifreHata = SifreYardimcisi.PolitikaKontrolEt(yoneticiSifre);
+        if (sifreHata is not null)
+        {
+            return (null, sifreHata);
+        }
+
         var veritabaniAdi = $"aurix_{altAlanAdi}";
         if (veritabaniAdi.Length > 63)
         {
@@ -142,7 +148,10 @@ public class FirmaOlusturmaServisi : IFirmaOlusturmaServisi
                 yoneticiAdSoyad,
                 yoneticiEmail,
                 yoneticiSifre,
-                sube.Id);
+                sube.Id,
+                sube.Guid,
+                sube.SubeAdi,
+                sube.SubeKodu);
 
             firma.SifreliBaglantiBilgisi = BaglantiSifrelemeYardimcisi.Sifrele(baglantiDizesi);
             await _db.SaveChangesAsync();
@@ -154,7 +163,7 @@ public class FirmaOlusturmaServisi : IFirmaOlusturmaServisi
                 FirmaAdi = firma.FirmaAdi,
                 AltAlanAdi = firma.AltAlanAdi,
                 VeritabaniAdi = firma.VeritabaniAdi,
-                SifreliBaglantiBilgisi = firma.SifreliBaglantiBilgisi,
+                BaglantiVarMi = !string.IsNullOrWhiteSpace(firma.SifreliBaglantiBilgisi),
                 AktifMi = firma.AktifMi,
                 OlusturmaTarihi = firma.OlusturmaTarihi
             }, null);

@@ -1,9 +1,13 @@
+using Aurix.Api.Authorization;
 using Aurix.Api.Helpers;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace Aurix.Api.Filters;
 
+/// <summary>
+/// Firma JWT + izin (Yetki) kontrolü.
+/// Firma yöneticisi rolleri (Admin / Yönetici / Firma Sahibi) izin kontrolünü geçer.
+/// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
 public sealed class FirmaYetkiGerekliAttribute : Attribute, IAuthorizationFilter
 {
@@ -19,7 +23,16 @@ public sealed class FirmaYetkiGerekliAttribute : Attribute, IAuthorizationFilter
         var kullanici = context.HttpContext.User;
         if (kullanici.Identity?.IsAuthenticated != true)
         {
-            context.Result = new UnauthorizedResult();
+            context.Result = YetkiYanitYardimcisi.UnauthorizedSonucu(httpContext: context.HttpContext);
+            return;
+        }
+
+        if (!KimlikYardimcisi.FirmaIdAl(kullanici).HasValue)
+        {
+            YetkiYanitYardimcisi.YetkiReddiLogla(
+                context.HttpContext,
+                "Firma JWT olmadan firma endpointine erişim denendi.");
+            context.Result = YetkiYanitYardimcisi.ForbidSonucu(httpContext: context.HttpContext);
             return;
         }
 
@@ -33,19 +46,20 @@ public sealed class FirmaYetkiGerekliAttribute : Attribute, IAuthorizationFilter
             return;
         }
 
-        // Ayarlar yönetimi: Admin / Yönetici (eski: Firma Sahibi)
-        if (KimlikYardimcisi.RolVarMi(kullanici, "Admin", "Yönetici", "Firma Sahibi"))
+        if (YetkiSeviyeleri.FirmaYoneticisiMi(kullanici))
         {
             return;
         }
 
-        context.Result = new ObjectResult(new { Mesaj = "Bu işlem için yetkiniz yok." })
-        {
-            StatusCode = StatusCodes.Status403Forbidden
-        };
+        var gereken = string.Join(", ", _yetkiKodlari);
+        YetkiYanitYardimcisi.YetkiReddiLogla(
+            context.HttpContext,
+            $"Kullanıcı yetkisiz işlem denemesi yaptı. Gereken: {gereken}");
+        context.Result = YetkiYanitYardimcisi.ForbidSonucu(httpContext: context.HttpContext);
     }
 }
 
+/// <summary>Firma yöneticisi seviyesi (Admin / Yönetici / Firma Sahibi) zorunlu.</summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public sealed class FirmaYonetimGerekliAttribute : Attribute, IAuthorizationFilter
 {
@@ -54,16 +68,29 @@ public sealed class FirmaYonetimGerekliAttribute : Attribute, IAuthorizationFilt
         var kullanici = context.HttpContext.User;
         if (kullanici.Identity?.IsAuthenticated != true)
         {
-            context.Result = new UnauthorizedResult();
+            context.Result = YetkiYanitYardimcisi.UnauthorizedSonucu(httpContext: context.HttpContext);
             return;
         }
 
-        if (!KimlikYardimcisi.RolVarMi(kullanici, "Admin", "Yönetici", "Firma Sahibi"))
+        if (!KimlikYardimcisi.FirmaIdAl(kullanici).HasValue)
         {
-            context.Result = new ObjectResult(new { Mesaj = "Bu işlem için yönetici yetkisi gerekir." })
-            {
-                StatusCode = StatusCodes.Status403Forbidden
-            };
+            YetkiYanitYardimcisi.YetkiReddiLogla(
+                context.HttpContext,
+                "Firma JWT olmadan yönetim endpointine erişim denendi.");
+            context.Result = YetkiYanitYardimcisi.ForbidSonucu(httpContext: context.HttpContext);
+            return;
         }
+
+        if (YetkiSeviyeleri.FirmaYoneticisiMi(kullanici))
+        {
+            return;
+        }
+
+        YetkiYanitYardimcisi.YetkiReddiLogla(
+            context.HttpContext,
+            "Kullanıcı yönetici yetkisi gerektiren işleme erişmeye çalıştı.");
+        context.Result = YetkiYanitYardimcisi.ForbidSonucu(
+            "Bu işlem için yönetici yetkisi gerekir.",
+            context.HttpContext);
     }
 }

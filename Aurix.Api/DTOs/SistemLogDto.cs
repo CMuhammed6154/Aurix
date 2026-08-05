@@ -25,7 +25,10 @@ public class SistemLogFiltreDto
     public int? KullaniciId { get; set; }
     public string? KullaniciAdi { get; set; }
     public bool? BasariliMi { get; set; }
-    public int Adet { get; set; } = 200;
+    /// <summary>İç kullanım (dashboard vb.); liste API'sinde Sayfa/SayfaBoyutu tercih edilir.</summary>
+    public int Adet { get; set; } = 20;
+    public int Sayfa { get; set; } = 1;
+    public int SayfaBoyutu { get; set; } = 20;
 }
 
 public class SistemLogEkleDto

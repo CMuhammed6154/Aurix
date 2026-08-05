@@ -1,5 +1,7 @@
-import type { SistemLog, SistemLogFiltre } from '../models/SistemLog'
+﻿import type { SistemLog, SistemLogFiltre } from '../models/SistemLog'
 import { apiIstek } from './apiIstemci'
+import { apiGovdeOku } from './apiGovde'
+import { sayfalamaOku, sayfalamaQuery } from './sayfalama'
 
 type SistemLogApi = {
   id: string
@@ -33,39 +35,32 @@ function cevir(l: SistemLogApi): SistemLog {
   }
 }
 
-function filtreQuery(filtre: SistemLogFiltre, adet = 200): string {
-  const params = new URLSearchParams()
-  params.set('adet', String(adet))
-  if (filtre.BaslangicTarihi) {
-    params.set('baslangicTarihi', filtre.BaslangicTarihi)
-  }
-  if (filtre.BitisTarihi) {
-    params.set('bitisTarihi', filtre.BitisTarihi)
-  }
-  if (filtre.FirmaId !== undefined && filtre.FirmaId !== '') {
-    params.set('firmaId', String(filtre.FirmaId))
-  }
-  if (filtre.Modul?.trim()) {
-    params.set('modul', filtre.Modul.trim())
-  }
-  if (filtre.KullaniciAdi?.trim()) {
-    params.set('kullaniciAdi', filtre.KullaniciAdi.trim())
-  }
-  if (filtre.BasariliMi === 'true' || filtre.BasariliMi === 'false') {
-    params.set('basariliMi', filtre.BasariliMi)
-  }
-  return params.toString()
+function filtreQuery(filtre: SistemLogFiltre, sayfa = 1, sayfaBoyutu = 100): string {
+  return sayfalamaQuery({
+    sayfa,
+    sayfaBoyutu,
+    baslangicTarihi: filtre.BaslangicTarihi,
+    bitisTarihi: filtre.BitisTarihi,
+    firmaId: filtre.FirmaId !== undefined && filtre.FirmaId !== '' ? filtre.FirmaId : undefined,
+    modul: filtre.Modul?.trim(),
+    kullaniciAdi: filtre.KullaniciAdi?.trim(),
+    basariliMi:
+      filtre.BasariliMi === 'true' || filtre.BasariliMi === 'false'
+        ? filtre.BasariliMi
+        : undefined,
+  })
 }
 
 export async function sistemLoglariGetir(
   filtre: SistemLogFiltre = {},
-  adet = 200,
+  sayfaBoyutu = 100,
 ): Promise<SistemLog[]> {
-  const yanit = await apiIstek(`/api/sistem-loglari?${filtreQuery(filtre, adet)}`)
+  const yanit = await apiIstek(`/api/sistem-loglari?${filtreQuery(filtre, 1, sayfaBoyutu)}`)
   if (!yanit.ok) {
     throw new Error('Sistem logları alınamadı.')
   }
-  return ((await yanit.json()) as SistemLogApi[]).map(cevir)
+  const ham = await apiGovdeOku(yanit)
+  return sayfalamaOku<SistemLogApi>(ham as never).veriler.map(cevir)
 }
 
 export async function sistemLogDetayGetir(id: string): Promise<SistemLog> {
@@ -73,13 +68,16 @@ export async function sistemLogDetayGetir(id: string): Promise<SistemLog> {
   if (!yanit.ok) {
     throw new Error('Log detayı alınamadı.')
   }
-  return cevir((await yanit.json()) as SistemLogApi)
+  return cevir((await apiGovdeOku<SistemLogApi>(yanit)))
 }
 
-export async function firmaLoglariGetir(firmaId: number, adet = 200): Promise<SistemLog[]> {
-  const yanit = await apiIstek(`/api/sistem-loglari/firma/${firmaId}?adet=${adet}`)
+export async function firmaLoglariGetir(firmaId: number, sayfaBoyutu = 100): Promise<SistemLog[]> {
+  const yanit = await apiIstek(
+    `/api/sistem-loglari/firma/${firmaId}?${sayfalamaQuery({ sayfa: 1, sayfaBoyutu })}`,
+  )
   if (!yanit.ok) {
     throw new Error('Firma logları alınamadı.')
   }
-  return ((await yanit.json()) as SistemLogApi[]).map(cevir)
+  const ham = await apiGovdeOku(yanit)
+  return sayfalamaOku<SistemLogApi>(ham as never).veriler.map(cevir)
 }

@@ -9,7 +9,10 @@ namespace Aurix.Api.Services;
 
 public interface IFirmaKullaniciYonetimServisi
 {
-    Task<List<FirmaKullaniciDto>> ListeleAsync(ClaimsPrincipal kullanici);
+    Task<SayfalamaYanit<FirmaKullaniciDto>> ListeleAsync(
+        ClaimsPrincipal kullanici,
+        int sayfa = 1,
+        int sayfaBoyutu = 20);
     Task<FirmaKullaniciDto?> GetirAsync(ClaimsPrincipal kullanici, int id);
     Task<(FirmaKullaniciDto? Kayit, string? Hata)> OlusturAsync(ClaimsPrincipal kullanici, FirmaKullaniciOlusturDto dto);
     Task<(FirmaKullaniciDto? Kayit, string? Hata)> GuncelleAsync(ClaimsPrincipal kullanici, int id, FirmaKullaniciGuncelleDto dto);
@@ -30,20 +33,33 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
         _db = db;
     }
 
-    public async Task<List<FirmaKullaniciDto>> ListeleAsync(ClaimsPrincipal kullanici)
+    public async Task<SayfalamaYanit<FirmaKullaniciDto>> ListeleAsync(
+        ClaimsPrincipal kullanici,
+        int sayfa = 1,
+        int sayfaBoyutu = 20)
     {
+        var (s, b) = SayfalamaYardimcisi.NormalizeEt(sayfa, sayfaBoyutu);
         var firmaId = await _oturumBaglanti.FirmaIdAlAsync(kullanici);
         await using var baglanti = await _oturumBaglanti.AcAsync(kullanici);
-        var liste = new List<FirmaKullaniciDto>();
 
+        int toplam;
+        await using (var sayim = new NpgsqlCommand("""SELECT COUNT(*) FROM "Kullanici" """, baglanti))
+        {
+            toplam = Convert.ToInt32(await sayim.ExecuteScalarAsync());
+        }
+
+        var liste = new List<FirmaKullaniciDto>();
         await using (var komut = new NpgsqlCommand(
             """
             SELECT "Id", "AdSoyad", "Email", "AktifMi", "OlusturmaTarihi"
             FROM "Kullanici"
             ORDER BY "AdSoyad"
+            LIMIT @limit OFFSET @offset
             """, baglanti))
-        await using (var okuyucu = await komut.ExecuteReaderAsync())
         {
+            komut.Parameters.AddWithValue("limit", b);
+            komut.Parameters.AddWithValue("offset", (s - 1) * b);
+            await using var okuyucu = await komut.ExecuteReaderAsync();
             while (await okuyucu.ReadAsync())
             {
                 liste.Add(new FirmaKullaniciDto
@@ -57,13 +73,13 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
             }
         }
 
-        foreach (var kayit in liste)
+        if (liste.Count > 0)
         {
-            await RolleriDoldurAsync(baglanti, kayit);
-            await SubeleriDoldurAsync(baglanti, firmaId, kayit);
+            await RolleriTopluDoldurAsync(baglanti, liste);
+            await SubeleriTopluDoldurAsync(baglanti, firmaId, liste);
         }
 
-        return liste;
+        return SayfalamaYardimcisi.Olustur(liste, toplam, s, b);
     }
 
     public async Task<FirmaKullaniciDto?> GetirAsync(ClaimsPrincipal kullanici, int id)
@@ -92,13 +108,13 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
         }
 
         var firmaId = await _oturumBaglanti.FirmaIdAlAsync(kullanici);
-        var subeHata = await SubeleriDogrulaAsync(firmaId, dto.SubeIdleri);
+        await using var baglanti = await _oturumBaglanti.AcAsync(kullanici);
+        var subeHata = await SubeleriDogrulaAsync(baglanti, firmaId, dto.SubeIdleri);
         if (subeHata is not null)
         {
             return (null, subeHata);
         }
 
-        await using var baglanti = await _oturumBaglanti.AcAsync(kullanici);
         if (await EmailVarMiAsync(baglanti, dto.Email.Trim(), null))
         {
             return (null, "Bu e-posta adresi zaten kullanılıyor.");
@@ -110,12 +126,13 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
             return (null, rolHata);
         }
 
+        var varsayilanSubeId = dto.SubeIdleri.Distinct().First();
         await using var transaction = await baglanti.BeginTransactionAsync();
         int kullaniciId;
         await using (var komut = new NpgsqlCommand(
             """
-            INSERT INTO "Kullanici" ("Guid", "AdSoyad", "Email", "SifreHash", "AktifMi", "OlusturmaTarihi")
-            VALUES (@guid, @adSoyad, @email, @sifreHash, @aktifMi, NOW())
+            INSERT INTO "Kullanici" ("Guid", "AdSoyad", "Email", "SifreHash", "AktifMi", "VarsayilanSubeId", "OlusturmaTarihi")
+            VALUES (@guid, @adSoyad, @email, @sifreHash, @aktifMi, @varsayilanSubeId, NOW())
             RETURNING "Id"
             """, baglanti, transaction))
         {
@@ -124,6 +141,7 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
             komut.Parameters.AddWithValue("email", dto.Email.Trim());
             komut.Parameters.AddWithValue("sifreHash", SifreYardimcisi.Hashle(dto.Sifre));
             komut.Parameters.AddWithValue("aktifMi", dto.AktifMi);
+            komut.Parameters.AddWithValue("varsayilanSubeId", varsayilanSubeId);
             kullaniciId = Convert.ToInt32(await komut.ExecuteScalarAsync());
         }
 
@@ -147,13 +165,13 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
         }
 
         var firmaId = await _oturumBaglanti.FirmaIdAlAsync(kullanici);
-        var subeHata = await SubeleriDogrulaAsync(firmaId, dto.SubeIdleri);
+        await using var baglanti = await _oturumBaglanti.AcAsync(kullanici);
+        var subeHata = await SubeleriDogrulaAsync(baglanti, firmaId, dto.SubeIdleri);
         if (subeHata is not null)
         {
             return (null, subeHata);
         }
 
-        await using var baglanti = await _oturumBaglanti.AcAsync(kullanici);
         if (await KullaniciGetirAsync(baglanti, id) is null)
         {
             return (null, null);
@@ -170,11 +188,18 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
             return (null, rolHata);
         }
 
+        var varsayilanSubeId = dto.SubeIdleri.Distinct().First();
         await using var transaction = await baglanti.BeginTransactionAsync();
         await using (var komut = new NpgsqlCommand(
             """
             UPDATE "Kullanici"
-            SET "AdSoyad" = @adSoyad, "Email" = @email, "AktifMi" = @aktifMi
+            SET "AdSoyad" = @adSoyad,
+                "Email" = @email,
+                "AktifMi" = @aktifMi,
+                "VarsayilanSubeId" = CASE
+                    WHEN "VarsayilanSubeId" = ANY(@subeIds) THEN "VarsayilanSubeId"
+                    ELSE @varsayilanSubeId
+                END
             WHERE "Id" = @id
             """, baglanti, transaction))
         {
@@ -182,6 +207,8 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
             komut.Parameters.AddWithValue("adSoyad", dto.AdSoyad.Trim());
             komut.Parameters.AddWithValue("email", dto.Email.Trim());
             komut.Parameters.AddWithValue("aktifMi", dto.AktifMi);
+            komut.Parameters.AddWithValue("varsayilanSubeId", varsayilanSubeId);
+            komut.Parameters.AddWithValue("subeIds", dto.SubeIdleri.Distinct().ToArray());
             await komut.ExecuteNonQueryAsync();
         }
 
@@ -211,9 +238,10 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
         int id,
         FirmaKullaniciSifreDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.YeniSifre) || dto.YeniSifre.Trim().Length < 3)
+        var sifreHata = SifreYardimcisi.PolitikaKontrolEt(dto.YeniSifre);
+        if (sifreHata is not null)
         {
-            return (null, "Yeni şifre en az 3 karakter olmalıdır.");
+            return (null, sifreHata);
         }
 
         await using var baglanti = await _oturumBaglanti.AcAsync(kullanici);
@@ -276,28 +304,55 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
             return "Kullanıcı en az bir şubeye bağlı olmalıdır.";
         }
 
-        if (sifreZorunlu && (string.IsNullOrWhiteSpace(sifre) || sifre.Trim().Length < 3))
+        if (sifreZorunlu)
         {
-            return "Şifre en az 3 karakter olmalıdır.";
+            var sifreHata = SifreYardimcisi.PolitikaKontrolEt(sifre);
+            if (sifreHata is not null)
+            {
+                return sifreHata;
+            }
         }
 
         return null;
     }
 
-    private async Task<string?> SubeleriDogrulaAsync(int firmaId, List<int> subeIdleri)
+    private async Task<string?> SubeleriDogrulaAsync(
+        NpgsqlConnection baglanti,
+        int firmaId,
+        List<int> subeIdleri)
     {
-        var aktifSubeler = await _db.FirmaSube
-            .AsNoTracking()
-            .Where(s => s.FirmaId == firmaId && s.AktifMi && subeIdleri.Contains(s.Id))
-            .Select(s => s.Id)
-            .ToListAsync();
-
-        if (aktifSubeler.Count != subeIdleri.Distinct().Count())
+        var benzersiz = subeIdleri.Distinct().ToArray();
+        try
         {
-            return "Seçilen şubelerden biri geçersiz veya pasif.";
-        }
+            await using var komut = new NpgsqlCommand(
+                """
+                SELECT COUNT(*) FROM "Subeler"
+                WHERE "Id" = ANY(@ids) AND "AktifMi" = TRUE
+                """, baglanti);
+            komut.Parameters.AddWithValue("ids", benzersiz);
+            var sayi = Convert.ToInt32(await komut.ExecuteScalarAsync());
+            if (sayi != benzersiz.Length)
+            {
+                return "Seçilen şubelerden biri geçersiz veya pasif.";
+            }
 
-        return null;
+            return null;
+        }
+        catch (PostgresException)
+        {
+            var aktifSubeler = await _db.FirmaSube
+                .AsNoTracking()
+                .Where(s => s.FirmaId == firmaId && s.AktifMi && benzersiz.Contains(s.Id))
+                .Select(s => s.Id)
+                .ToListAsync();
+
+            if (aktifSubeler.Count != benzersiz.Length)
+            {
+                return "Seçilen şubelerden biri geçersiz veya pasif.";
+            }
+
+            return null;
+        }
     }
 
     private static async Task<string?> RolleriDogrulaAsync(NpgsqlConnection baglanti, List<int> rolIdleri)
@@ -366,49 +421,115 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
 
     private static async Task RolleriDoldurAsync(NpgsqlConnection baglanti, FirmaKullaniciDto kayit)
     {
+        await RolleriTopluDoldurAsync(baglanti, [kayit]);
+    }
+
+    private static async Task RolleriTopluDoldurAsync(NpgsqlConnection baglanti, List<FirmaKullaniciDto> liste)
+    {
+        var ids = liste.Select(k => k.Id).ToArray();
+        var map = liste.ToDictionary(k => k.Id);
         await using var komut = new NpgsqlCommand(
             """
-            SELECT r."Id", r."RolAdi"
+            SELECT kr."KullaniciId", r."Id", r."RolAdi"
             FROM "KullaniciRol" kr
             INNER JOIN "Rol" r ON r."Id" = kr."RolId"
-            WHERE kr."KullaniciId" = @id
+            WHERE kr."KullaniciId" = ANY(@ids)
             ORDER BY r."RolAdi"
             """, baglanti);
-        komut.Parameters.AddWithValue("id", kayit.Id);
+        komut.Parameters.AddWithValue("ids", ids);
         await using var okuyucu = await komut.ExecuteReaderAsync();
         while (await okuyucu.ReadAsync())
         {
-            kayit.RolIdleri.Add(okuyucu.GetInt32(0));
-            kayit.Roller.Add(okuyucu.GetString(1));
+            var kullaniciId = okuyucu.GetInt32(0);
+            if (!map.TryGetValue(kullaniciId, out var kayit))
+            {
+                continue;
+            }
+
+            kayit.RolIdleri.Add(okuyucu.GetInt32(1));
+            kayit.Roller.Add(okuyucu.GetString(2));
         }
     }
 
     private async Task SubeleriDoldurAsync(NpgsqlConnection baglanti, int firmaId, FirmaKullaniciDto kayit)
     {
-        var subeIdleri = new List<int>();
+        await SubeleriTopluDoldurAsync(baglanti, firmaId, [kayit]);
+    }
+
+    private async Task SubeleriTopluDoldurAsync(
+        NpgsqlConnection baglanti,
+        int firmaId,
+        List<FirmaKullaniciDto> liste)
+    {
+        var ids = liste.Select(k => k.Id).ToArray();
+        var map = liste.ToDictionary(k => k.Id);
+        var kullaniciSube = new List<(int KullaniciId, int SubeId)>();
+
         await using (var komut = new NpgsqlCommand(
-            """SELECT "SubeId" FROM "KullaniciSube" WHERE "KullaniciId" = @id""", baglanti))
+            """
+            SELECT "KullaniciId", "SubeId"
+            FROM "KullaniciSube"
+            WHERE "KullaniciId" = ANY(@ids)
+            """, baglanti))
         {
-            komut.Parameters.AddWithValue("id", kayit.Id);
+            komut.Parameters.AddWithValue("ids", ids);
             await using var okuyucu = await komut.ExecuteReaderAsync();
             while (await okuyucu.ReadAsync())
             {
-                subeIdleri.Add(okuyucu.GetInt32(0));
+                kullaniciSube.Add((okuyucu.GetInt32(0), okuyucu.GetInt32(1)));
             }
         }
 
-        if (subeIdleri.Count == 0)
+        if (kullaniciSube.Count == 0)
         {
             return;
         }
 
-        var subeler = await _db.FirmaSube
-            .AsNoTracking()
-            .Where(s => s.FirmaId == firmaId && subeIdleri.Contains(s.Id))
-            .Select(s => new FirmaKullaniciSubeDto { SubeId = s.Id, SubeAdi = s.SubeAdi })
-            .ToListAsync();
+        var subeIdleri = kullaniciSube.Select(x => x.SubeId).Distinct().ToArray();
+        var subeAdlari = new Dictionary<int, string>();
 
-        kayit.Subeler = subeler;
+        try
+        {
+            await using var komut = new NpgsqlCommand(
+                """
+                SELECT "Id", "SubeAdi"
+                FROM "Subeler"
+                WHERE "Id" = ANY(@ids)
+                """, baglanti);
+            komut.Parameters.AddWithValue("ids", subeIdleri);
+            await using var okuyucu = await komut.ExecuteReaderAsync();
+            while (await okuyucu.ReadAsync())
+            {
+                subeAdlari[okuyucu.GetInt32(0)] = okuyucu.GetString(1);
+            }
+        }
+        catch (PostgresException)
+        {
+            // fallback merkez
+        }
+
+        if (subeAdlari.Count == 0)
+        {
+            var merkez = await _db.FirmaSube
+                .AsNoTracking()
+                .Where(s => s.FirmaId == firmaId && subeIdleri.Contains(s.Id))
+                .Select(s => new { s.Id, s.SubeAdi })
+                .ToListAsync();
+            foreach (var s in merkez)
+            {
+                subeAdlari[s.Id] = s.SubeAdi;
+            }
+        }
+
+        foreach (var (kullaniciId, subeId) in kullaniciSube.OrderBy(x => subeAdlari.GetValueOrDefault(x.SubeId)))
+        {
+            if (!map.TryGetValue(kullaniciId, out var kayit) || !subeAdlari.TryGetValue(subeId, out var ad))
+            {
+                continue;
+            }
+
+            kayit.Subeler.Add(new FirmaKullaniciSubeDto { SubeId = subeId, SubeAdi = ad });
+        }
     }
 
     private static async Task RolleriYazAsync(

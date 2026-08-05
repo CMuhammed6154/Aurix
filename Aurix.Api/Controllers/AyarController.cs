@@ -1,12 +1,14 @@
 using Aurix.Api.DTOs;
 using Aurix.Api.Helpers;
 using Aurix.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Aurix.Api.Controllers;
 
 [ApiController]
 [Route("api/ayar")]
+[Authorize(Policy = "SistemYoneticisi")]
 public class AyarController : ControllerBase
 {
     private readonly ISistemAyarYonetimServisi _servis;

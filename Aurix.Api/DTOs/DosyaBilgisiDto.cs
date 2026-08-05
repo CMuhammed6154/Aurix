@@ -14,7 +14,7 @@ public class DosyaBilgisiDto
     public int? YukleyenKullaniciId { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
     public bool AktifMi { get; set; }
-    /// <summary>Statik veya API üzerinden erişim URL'si</summary>
+    /// <summary>Yetkili API indirme yolu: /api/dosyalar/{id}/indir</summary>
     public string ErisimUrl { get; set; } = string.Empty;
 }
 
@@ -23,10 +23,11 @@ public static class DosyaTurleri
     public const string Logo = "logo";
     public const string Dokuman = "dokuman";
     public const string Resim = "resim";
+    /// <summary>Yedekleme modülü ayrıdır; dosya API üzerinden yüklenmez.</summary>
     public const string Yedek = "yedek";
 
     public static readonly HashSet<string> Tum = new(StringComparer.OrdinalIgnoreCase)
     {
-        Logo, Dokuman, Resim, Yedek
+        Logo, Dokuman, Resim
     };
 }

@@ -1,12 +1,14 @@
 using Aurix.Api.DTOs;
 using Aurix.Api.Helpers;
 using Aurix.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Aurix.Api.Controllers;
 
 [ApiController]
 [Route("api/lisans-paketleri")]
+[Authorize(Policy = "SistemYoneticisi")]
 public class LisansPaketiController : ControllerBase
 {
     private readonly ILisansPaketiYonetimServisi _servis;
@@ -19,9 +21,12 @@ public class LisansPaketiController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<LisansPaketiDto>>> Listele([FromQuery] bool sadeceAktif = false)
+    public async Task<ActionResult> Listele(
+        [FromQuery] bool sadeceAktif = false,
+        [FromQuery] int sayfa = 1,
+        [FromQuery] int sayfaBoyutu = 20)
     {
-        return Ok(await _servis.ListeleAsync(sadeceAktif));
+        return Ok(await _servis.ListeleAsync(sadeceAktif, sayfa, sayfaBoyutu));
     }
 
     [HttpGet("moduller")]

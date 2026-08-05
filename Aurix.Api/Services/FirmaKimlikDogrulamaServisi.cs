@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Aurix.Api.Authorization;
 using Aurix.Api.Data;
 using Aurix.Api.DTOs;
 using Aurix.Api.Helpers;
@@ -44,7 +45,7 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
         var firma = await _firmaBulmaServisi.AltAlanAdinaGoreBulAsync(altAlanAdi);
         if (firma is null)
         {
-            return Hata(FirmaGirisHataKodlari.FirmaBulunamadi, "E-posta veya şifre hatalı, ya da firma bulunamadı.");
+            return Hata(FirmaGirisHataKodlari.KimlikHatali, "E-posta veya şifre hatalı.");
         }
 
         var firmaKontrol = await FirmaDurumKontrolEtAsync(firma);
@@ -55,7 +56,7 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
 
         if (string.IsNullOrWhiteSpace(firma.SifreliBaglantiBilgisi))
         {
-            return Hata(FirmaGirisHataKodlari.FirmaBulunamadi, "E-posta veya şifre hatalı, ya da firma bulunamadı.");
+            return Hata(FirmaGirisHataKodlari.KimlikHatali, "E-posta veya şifre hatalı.");
         }
 
         try
@@ -86,9 +87,18 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
                 sifreHash = okuyucu.GetString(2);
             }
 
-            if (!SifreYardimcisi.Dogrula(istek.Sifre, sifreHash))
+            if (!SifreYardimcisi.Dogrula(istek.Sifre, sifreHash, out var yenidenHashGerekli))
             {
                 return Hata(FirmaGirisHataKodlari.KimlikHatali, "E-posta veya şifre hatalı.");
+            }
+
+            if (yenidenHashGerekli)
+            {
+                await using var hashGuncelle = new NpgsqlCommand(
+                    """UPDATE "Kullanici" SET "SifreHash" = @hash WHERE "Id" = @id""", baglanti);
+                hashGuncelle.Parameters.AddWithValue("id", kullaniciId);
+                hashGuncelle.Parameters.AddWithValue("hash", SifreYardimcisi.Hashle(istek.Sifre));
+                await hashGuncelle.ExecuteNonQueryAsync();
             }
 
             return await OturumYanitiOlusturAsync(baglanti, firma, kullaniciId, adSoyad, email);
@@ -107,9 +117,13 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
         }
         catch (InvalidOperationException ex) when (
             ex.Message.Contains("bağlantı", StringComparison.OrdinalIgnoreCase) ||
-            ex.Message.Contains("AURIX_DB_ENCRYPTION_KEY", StringComparison.OrdinalIgnoreCase))
+            ex.Message.Contains("AURIX_DB_ENCRYPTION_KEY", StringComparison.OrdinalIgnoreCase) ||
+            ex.Message.Contains("Sifreleme:BaglantiAnahtari", StringComparison.OrdinalIgnoreCase) ||
+            ex.Message.Contains("şifreleme anahtarı", StringComparison.OrdinalIgnoreCase))
         {
-            return Hata(FirmaGirisHataKodlari.FirmaBulunamadi, ex.Message);
+            return Hata(
+                FirmaGirisHataKodlari.KimlikHatali,
+                "E-posta veya şifre hatalı.");
         }
     }
 
@@ -313,15 +327,10 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
             while (await okuyucu.ReadAsync())
             {
                 var sayfaKodu = okuyucu.GetString(0);
-                if (okuyucu.GetBoolean(1))
-                {
-                    yetkiler.Add($"{sayfaKodu}_GORUNTULE");
-                }
-
-                if (okuyucu.GetBoolean(2))
-                {
-                    yetkiler.Add($"{sayfaKodu}_DUZENLE");
-                }
+                yetkiler.AddRange(YetkiKodlari.SayfadanUret(
+                    sayfaKodu,
+                    okuyucu.GetBoolean(1),
+                    okuyucu.GetBoolean(2)));
             }
         }
         catch (PostgresException)
@@ -359,6 +368,40 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
         int firmaId,
         int kullaniciId)
     {
+        // Öncelik: firma DB Subeler + KullaniciSube (tenant izolasyonu)
+        try
+        {
+            var liste = new List<FirmaSubeOzetDto>();
+            await using var komut = new NpgsqlCommand(
+                """
+                SELECT s."Id", s."SubeAdi"
+                FROM "KullaniciSube" ks
+                INNER JOIN "Subeler" s ON s."Id" = ks."SubeId"
+                WHERE ks."KullaniciId" = @kullaniciId
+                  AND s."AktifMi" = TRUE
+                ORDER BY s."SubeAdi"
+                """, baglanti);
+            komut.Parameters.AddWithValue("kullaniciId", kullaniciId);
+            await using var okuyucu = await komut.ExecuteReaderAsync();
+            while (await okuyucu.ReadAsync())
+            {
+                liste.Add(new FirmaSubeOzetDto
+                {
+                    SubeId = okuyucu.GetInt32(0),
+                    SubeAdi = okuyucu.GetString(1)
+                });
+            }
+
+            if (liste.Count > 0)
+            {
+                return liste;
+            }
+        }
+        catch (PostgresException)
+        {
+            // Subeler/KullaniciSube yoksa merkez fallback
+        }
+
         var subeIdleri = new List<int>();
         try
         {

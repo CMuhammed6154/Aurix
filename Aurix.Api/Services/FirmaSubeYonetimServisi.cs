@@ -8,10 +8,15 @@ namespace Aurix.Api.Services;
 
 public interface IFirmaSubeYonetimServisi
 {
-    Task<List<FirmaSubeDto>> ListeleAsync(int? firmaId = null);
+    Task<SayfalamaYanit<FirmaSubeDto>> ListeleAsync(int? firmaId = null, int sayfa = 1, int sayfaBoyutu = 20);
     Task<FirmaSubeDto?> GetirAsync(int id);
+    Task<FirmaSubeLisansLimitDto> LisansLimitGetirAsync(int firmaId);
     Task<(FirmaSubeDto? Sube, string? Hata)> OlusturAsync(FirmaSubeOlusturDto dto);
     Task<(FirmaSubeDto? Sube, string? Hata)> GuncelleAsync(int id, FirmaSubeGuncelleDto dto);
+    Task<(FirmaSubeDto? Sube, string? Hata)> FirmaTarafindanGuncelleAsync(
+        int firmaId,
+        int subeId,
+        FirmaSubeFirmaGuncelleDto dto);
     Task<(FirmaSubeDto? Sube, string? Hata)> AktifYapAsync(int id);
     Task<(FirmaSubeDto? Sube, string? Hata)> PasifYapAsync(int id);
 }
@@ -20,23 +25,59 @@ public class FirmaSubeYonetimServisi : IFirmaSubeYonetimServisi
 {
     private readonly IFirmaSubeRepository _repository;
     private readonly AurixMerkezDbContext _db;
+    private readonly IFirmaSubeSenkronServisi _senkron;
 
-    public FirmaSubeYonetimServisi(IFirmaSubeRepository repository, AurixMerkezDbContext db)
+    public FirmaSubeYonetimServisi(
+        IFirmaSubeRepository repository,
+        AurixMerkezDbContext db,
+        IFirmaSubeSenkronServisi senkron)
     {
         _repository = repository;
         _db = db;
+        _senkron = senkron;
     }
 
-    public async Task<List<FirmaSubeDto>> ListeleAsync(int? firmaId = null)
+    public async Task<SayfalamaYanit<FirmaSubeDto>> ListeleAsync(
+        int? firmaId = null,
+        int sayfa = 1,
+        int sayfaBoyutu = 20)
     {
-        var kayitlar = await _repository.ListeleAsync(firmaId);
-        return kayitlar.Select(DtoyaCevir).ToList();
+        if (firmaId.HasValue && firmaId.Value > 0)
+        {
+            var senkronKayitlar = await _repository.ListeleAsync(firmaId);
+            await FirmaDbSenkronizeEtAsync(firmaId.Value, senkronKayitlar);
+        }
+
+        var sayfaSonuc = await _repository.ListeleSayfaliAsync(firmaId, sayfa, sayfaBoyutu);
+        return new SayfalamaYanit<FirmaSubeDto>
+        {
+            ToplamKayit = sayfaSonuc.ToplamKayit,
+            Sayfa = sayfaSonuc.Sayfa,
+            SayfaBoyutu = sayfaSonuc.SayfaBoyutu,
+            ToplamSayfa = sayfaSonuc.ToplamSayfa,
+            Veriler = sayfaSonuc.Veriler.Select(DtoyaCevir).ToList()
+        };
     }
 
     public async Task<FirmaSubeDto?> GetirAsync(int id)
     {
         var sube = await _repository.GetirAsync(id);
         return sube is null ? null : DtoyaCevir(sube);
+    }
+
+    public async Task<FirmaSubeLisansLimitDto> LisansLimitGetirAsync(int firmaId)
+    {
+        var maxSube = await MaksimumSubeSayisiAlAsync(firmaId);
+        var aktifSayi = await _repository.AktifSubeSayisiAsync(firmaId);
+        var kalan = Math.Max(0, maxSube - aktifSayi);
+        return new FirmaSubeLisansLimitDto
+        {
+            FirmaId = firmaId,
+            AktifSubeSayisi = aktifSayi,
+            MaksimumSubeSayisi = maxSube,
+            KalanSubeHakki = kalan,
+            YeniSubeAcilabilirMi = kalan > 0
+        };
     }
 
     public async Task<(FirmaSubeDto? Sube, string? Hata)> OlusturAsync(FirmaSubeOlusturDto dto)
@@ -58,6 +99,7 @@ public class FirmaSubeYonetimServisi : IFirmaSubeYonetimServisi
             return (null, "Bu şube kodu aynı firma içinde zaten kullanılıyor.");
         }
 
+        // Aktif şube oluşturulacaksa lisans MaxSubeSayisi kontrolü zorunlu
         if (dto.AktifMi)
         {
             var limitHata = await SubeLimitiKontrolEtAsync(dto.FirmaId);
@@ -87,6 +129,7 @@ public class FirmaSubeYonetimServisi : IFirmaSubeYonetimServisi
         };
 
         await _repository.EkleAsync(sube);
+        await FirmaDbYazAsync(sube);
         return (DtoyaCevir(sube), null);
     }
 
@@ -124,6 +167,35 @@ public class FirmaSubeYonetimServisi : IFirmaSubeYonetimServisi
         sube.GuncellemeTarihi = DateTime.UtcNow;
 
         await _repository.GuncelleAsync(sube);
+        await FirmaDbYazAsync(sube);
+        return (DtoyaCevir(sube), null);
+    }
+
+    public async Task<(FirmaSubeDto? Sube, string? Hata)> FirmaTarafindanGuncelleAsync(
+        int firmaId,
+        int subeId,
+        FirmaSubeFirmaGuncelleDto dto)
+    {
+        var sube = await _repository.GetirAsync(subeId);
+        if (sube is null || sube.FirmaId != firmaId)
+        {
+            return (null, null);
+        }
+
+        // Firma: oluşturamaz / pasif-aktif yapamaz / kod değiştiremez — yalnızca iletişim alanları
+        sube.YetkiliKisi = Temizle(dto.YetkiliKisi);
+        sube.Telefon = Temizle(dto.Telefon);
+        sube.Email = Temizle(dto.Email);
+        sube.Adres = Temizle(dto.Adres);
+        sube.Il = Temizle(dto.Il);
+        sube.Ilce = Temizle(dto.Ilce);
+        sube.PostaKodu = Temizle(dto.PostaKodu);
+        sube.VergiDairesi = Temizle(dto.VergiDairesi);
+        sube.VergiNo = Temizle(dto.VergiNo);
+        sube.GuncellemeTarihi = DateTime.UtcNow;
+
+        await _repository.GuncelleAsync(sube);
+        await FirmaDbYazAsync(sube);
         return (DtoyaCevir(sube), null);
     }
 
@@ -149,6 +221,7 @@ public class FirmaSubeYonetimServisi : IFirmaSubeYonetimServisi
         sube.AktifMi = true;
         sube.GuncellemeTarihi = DateTime.UtcNow;
         await _repository.GuncelleAsync(sube);
+        await FirmaDbYazAsync(sube);
         return (DtoyaCevir(sube), null);
     }
 
@@ -168,10 +241,47 @@ public class FirmaSubeYonetimServisi : IFirmaSubeYonetimServisi
         sube.AktifMi = false;
         sube.GuncellemeTarihi = DateTime.UtcNow;
         await _repository.GuncelleAsync(sube);
+        await FirmaDbYazAsync(sube);
         return (DtoyaCevir(sube), null);
     }
 
+    private async Task FirmaDbYazAsync(FirmaSube sube)
+    {
+        var firma = await _db.Firma.AsNoTracking().FirstOrDefaultAsync(f => f.Id == sube.FirmaId);
+        if (firma is null)
+        {
+            return;
+        }
+
+        await _senkron.FirmaDbyeYazAsync(firma, sube);
+    }
+
+    private async Task FirmaDbSenkronizeEtAsync(int firmaId, List<FirmaSube> kayitlar)
+    {
+        var firma = await _db.Firma.AsNoTracking().FirstOrDefaultAsync(f => f.Id == firmaId);
+        if (firma is null || kayitlar.Count == 0)
+        {
+            return;
+        }
+
+        await _senkron.FirmaTumunuSenkronizeEtAsync(firma, kayitlar);
+    }
+
     private async Task<string?> SubeLimitiKontrolEtAsync(int firmaId)
+    {
+        var maxSube = await MaksimumSubeSayisiAlAsync(firmaId);
+        var aktifSayi = await _repository.AktifSubeSayisiAsync(firmaId);
+        if (aktifSayi >= maxSube)
+        {
+            return
+                $"Şube limiti dolu. Aktif şube: {aktifSayi}, lisans maksimum: {maxSube}. " +
+                "Yeni aktif şube için Aurix Admin panelinden lisans yükseltin.";
+        }
+
+        return null;
+    }
+
+    private async Task<int> MaksimumSubeSayisiAlAsync(int firmaId)
     {
         var bugun = DateOnly.FromDateTime(DateTime.UtcNow.Date);
         var lisans = await _db.Lisans
@@ -185,14 +295,7 @@ public class FirmaSubeYonetimServisi : IFirmaSubeYonetimServisi
             .OrderByDescending(l => l.LisansPaketi!.MaksimumSubeSayisi)
             .FirstOrDefaultAsync();
 
-        var maxSube = lisans?.LisansPaketi?.MaksimumSubeSayisi ?? 1;
-        var aktifSayi = await _repository.AktifSubeSayisiAsync(firmaId);
-        if (aktifSayi >= maxSube)
-        {
-            return "Şube limitiniz dolmuştur. Lisansınızı yükseltiniz.";
-        }
-
-        return null;
+        return lisans?.LisansPaketi?.MaksimumSubeSayisi ?? 1;
     }
 
     private static string? AlanlariDogrula(string? subeAdi, string? subeKodu)

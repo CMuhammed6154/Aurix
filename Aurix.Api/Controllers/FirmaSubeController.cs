@@ -1,12 +1,18 @@
 using Aurix.Api.DTOs;
 using Aurix.Api.Helpers;
 using Aurix.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Aurix.Api.Controllers;
 
+/// <summary>
+/// Şube oluşturma / aktif-pasif yalnızca Aurix Admin (SistemYoneticisi) yetkisindedir.
+/// Firma kullanıcıları oluşturamaz; düzenleme için /api/firma-oturum/subeler kullanılır.
+/// </summary>
 [ApiController]
 [Route("api/subeler")]
+[Authorize(Policy = "SistemYoneticisi")]
 public class FirmaSubeController : ControllerBase
 {
     private readonly IFirmaSubeYonetimServisi _servis;
@@ -19,9 +25,23 @@ public class FirmaSubeController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<FirmaSubeDto>>> Listele([FromQuery] int? firmaId = null)
+    public async Task<ActionResult> Listele(
+        [FromQuery] int? firmaId = null,
+        [FromQuery] int sayfa = 1,
+        [FromQuery] int sayfaBoyutu = 20)
     {
-        return Ok(await _servis.ListeleAsync(firmaId));
+        return Ok(await _servis.ListeleAsync(firmaId, sayfa, sayfaBoyutu));
+    }
+
+    [HttpGet("lisans-limit")]
+    public async Task<ActionResult<FirmaSubeLisansLimitDto>> LisansLimit([FromQuery] int firmaId)
+    {
+        if (firmaId <= 0)
+        {
+            return BadRequest("firmaId zorunludur.");
+        }
+
+        return Ok(await _servis.LisansLimitGetirAsync(firmaId));
     }
 
     [HttpGet("{id:int}")]
@@ -37,7 +57,7 @@ public class FirmaSubeController : ControllerBase
         var (sube, hata) = await _servis.OlusturAsync(dto);
         if (hata is not null)
         {
-            return BadRequest(hata);
+            return BadRequest(new { mesaj = hata });
         }
 
         await _logServisi.EkleAsync(
@@ -55,7 +75,7 @@ public class FirmaSubeController : ControllerBase
         var (sube, hata) = await _servis.GuncelleAsync(id, dto);
         if (hata is not null)
         {
-            return BadRequest(hata);
+            return BadRequest(new { mesaj = hata });
         }
 
         if (sube is null)
@@ -78,7 +98,7 @@ public class FirmaSubeController : ControllerBase
         var (sube, hata) = await _servis.AktifYapAsync(id);
         if (hata is not null)
         {
-            return BadRequest(hata);
+            return BadRequest(new { mesaj = hata });
         }
 
         if (sube is null)
@@ -101,7 +121,7 @@ public class FirmaSubeController : ControllerBase
         var (sube, hata) = await _servis.PasifYapAsync(id);
         if (hata is not null)
         {
-            return BadRequest(hata);
+            return BadRequest(new { mesaj = hata });
         }
 
         if (sube is null)
@@ -118,11 +138,13 @@ public class FirmaSubeController : ControllerBase
         return Ok(sube);
     }
 
-    // Geriye dönük uyumluluk
     [HttpGet("/api/firma/{firmaId:int}/sube")]
-    public async Task<ActionResult<List<FirmaSubeDto>>> FirmaSubeleriniListele(int firmaId)
+    public async Task<ActionResult> FirmaSubeleriniListele(
+        int firmaId,
+        [FromQuery] int sayfa = 1,
+        [FromQuery] int sayfaBoyutu = 20)
     {
-        return Ok(await _servis.ListeleAsync(firmaId));
+        return Ok(await _servis.ListeleAsync(firmaId, sayfa, sayfaBoyutu));
     }
 
     [HttpPost("/api/firma/{firmaId:int}/sube")]

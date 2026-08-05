@@ -1,6 +1,8 @@
-import type { FirmaDetay } from '../models/FirmaDetay'
+﻿import type { FirmaDetay } from '../models/FirmaDetay'
 import type { Firma, FirmaGuncelleIstek, FirmaOlusturIstek } from '../models/Firma'
 import { apiIstek } from './apiIstemci'
+import { apiGovdeOku } from './apiGovde'
+import { sayfalamaOku, sayfalamaQuery, type SayfalamaParametre } from './sayfalama'
 
 type FirmaApiYaniti = {
   id?: number
@@ -11,8 +13,8 @@ type FirmaApiYaniti = {
   AltAlanAdi?: string
   veritabaniAdi?: string
   VeritabaniAdi?: string
-  sifreliBaglantiBilgisi?: string | null
-  SifreliBaglantiBilgisi?: string | null
+  baglantiVarMi?: boolean
+  BaglantiVarMi?: boolean
   aktifMi?: boolean
   AktifMi?: boolean
   olusturmaTarihi?: string
@@ -31,7 +33,7 @@ type FirmaDetayApiYaniti = {
   firmaAdi: string
   altAlanAdi: string
   veritabaniAdi: string
-  baglantiBilgisiVarMi: boolean
+  baglantiVarMi: boolean
   aktifMi: boolean
   olusturmaTarihi: string
   lisanslar: {
@@ -69,7 +71,7 @@ function firmayaCevir(kayit: FirmaApiYaniti): Firma {
     FirmaAdi: String(kayit.firmaAdi ?? kayit.FirmaAdi ?? ''),
     AltAlanAdi: String(kayit.altAlanAdi ?? kayit.AltAlanAdi ?? ''),
     VeritabaniAdi: String(kayit.veritabaniAdi ?? kayit.VeritabaniAdi ?? ''),
-    SifreliBaglantiBilgisi: kayit.sifreliBaglantiBilgisi ?? kayit.SifreliBaglantiBilgisi ?? null,
+    BaglantiVarMi: Boolean(kayit.baglantiVarMi ?? kayit.BaglantiVarMi ?? false),
     AktifMi: Boolean(kayit.aktifMi ?? kayit.AktifMi ?? false),
     OlusturmaTarihi: String(kayit.olusturmaTarihi ?? kayit.OlusturmaTarihi ?? ''),
     LisansPaketAdi: kayit.lisansPaketAdi ?? kayit.LisansPaketAdi ?? null,
@@ -84,17 +86,44 @@ async function yanitiOku(yanit: Response, hataMesaji: string): Promise<FirmaApiY
     throw new Error(metin || hataMesaji)
   }
 
-  return (await yanit.json()) as FirmaApiYaniti
+  return (await apiGovdeOku<FirmaApiYaniti>(yanit))
 }
 
-export async function firmalariGetir(): Promise<Firma[]> {
-  const yanit = await apiIstek('/api/firma')
+export type FirmaListeSonuc = {
+  veriler: Firma[]
+  toplamKayit: number
+  sayfa: number
+  sayfaBoyutu: number
+  toplamSayfa: number
+}
+
+export async function firmalariGetir(
+  filtre?: SayfalamaParametre & { arama?: string; aktifMi?: boolean },
+): Promise<Firma[]> {
+  const sonuc = await firmalariSayfaliGetir(filtre)
+  return sonuc.veriler
+}
+
+export async function firmalariSayfaliGetir(
+  filtre?: SayfalamaParametre & { arama?: string; aktifMi?: boolean },
+): Promise<FirmaListeSonuc> {
+  const q = sayfalamaQuery({
+    sayfa: filtre?.sayfa ?? 1,
+    sayfaBoyutu: filtre?.sayfaBoyutu ?? 100,
+    arama: filtre?.arama,
+    aktifMi: filtre?.aktifMi,
+  })
+  const yanit = await apiIstek(`/api/firma?${q}`)
   if (!yanit.ok) {
     throw new Error('Firmalar alınamadı.')
   }
 
-  const veri = (await yanit.json()) as FirmaApiYaniti[]
-  return veri.map(firmayaCevir)
+  const ham = await apiGovdeOku(yanit)
+  const sayfa = sayfalamaOku<FirmaApiYaniti>(ham as never)
+  return {
+    ...sayfa,
+    veriler: sayfa.veriler.map(firmayaCevir),
+  }
 }
 
 export async function firmaGetir(id: number): Promise<Firma> {
@@ -110,14 +139,14 @@ export async function firmaDetayGetir(id: number): Promise<FirmaDetay> {
     throw new Error(metin || 'Firma detayı alınamadı.')
   }
 
-  const kayit = (await yanit.json()) as FirmaDetayApiYaniti
+  const kayit = (await apiGovdeOku<FirmaDetayApiYaniti>(yanit))
   return {
     Id: kayit.id,
     Guid: kayit.guid,
     FirmaAdi: kayit.firmaAdi,
     AltAlanAdi: kayit.altAlanAdi,
     VeritabaniAdi: kayit.veritabaniAdi,
-    BaglantiBilgisiVarMi: kayit.baglantiBilgisiVarMi,
+    BaglantiVarMi: kayit.baglantiVarMi,
     AktifMi: kayit.aktifMi,
     OlusturmaTarihi: kayit.olusturmaTarihi,
     Lisanslar: (kayit.lisanslar ?? []).map((l) => ({

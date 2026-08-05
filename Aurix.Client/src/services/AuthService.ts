@@ -1,3 +1,4 @@
+﻿import { apiGovdeOku } from './apiGovde'
 import type { FirmaOturum, FirmaSubeOzet } from '../models/FirmaOturum'
 import { altAlanAdiKaydet } from '../utils/altAlanAdi'
 import { API_TABAN_ADRESI } from './apiAyarlari'
@@ -25,6 +26,7 @@ type AuthApiYaniti = {
 type HataYaniti = {
   mesaj?: string
   Mesaj?: string
+  hatalar?: string[]
 }
 
 function subeleriCevir(subeler: AuthApiYaniti['subeler']): FirmaSubeOzet[] {
@@ -46,6 +48,9 @@ async function hataOku(yanit: Response, varsayilan: string): Promise<string> {
         return hata
       }
       if (typeof hata === 'object' && hata) {
+        if (hata.hatalar?.length) {
+          return hata.hatalar.join(' ')
+        }
         return hata.mesaj || hata.Mesaj || varsayilan
       }
     } catch {
@@ -118,7 +123,7 @@ export async function login(
     throw new Error(await hataOku(yanit, 'E-posta veya şifre hatalı.'))
   }
 
-  const veri = (await yanit.json()) as AuthApiYaniti
+  const veri = (await apiGovdeOku<AuthApiYaniti>(yanit))
   return yanittanOturum(veri, altAlanAdi)
 }
 
@@ -139,7 +144,7 @@ export async function refreshTokenYenile(
     throw new Error(await hataOku(yanit, 'Oturum yenilenemedi.'))
   }
 
-  const veri = (await yanit.json()) as AuthApiYaniti
+  const veri = (await apiGovdeOku<AuthApiYaniti>(yanit))
   const onceki = oturumGetir({ suresiDolanlariAl: true })
   const oturum = yanittanOturum(veri, altAlanAdi, onceki)
   oturumKaydet(oturum)

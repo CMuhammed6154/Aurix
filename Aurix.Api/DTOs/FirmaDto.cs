@@ -1,5 +1,6 @@
 namespace Aurix.Api.DTOs;
 
+/// <summary>Firma API yanıtı — bağlantı ciphertext veya connection string içermez.</summary>
 public class FirmaDto
 {
     public int Id { get; set; }
@@ -7,10 +8,10 @@ public class FirmaDto
     public string FirmaAdi { get; set; } = string.Empty;
     public string AltAlanAdi { get; set; } = string.Empty;
     public string VeritabaniAdi { get; set; } = string.Empty;
-    public string? SifreliBaglantiBilgisi { get; set; }
+    /// <summary>Şifreli bağlantı kaydı var mı (içerik asla dönülmez).</summary>
+    public bool BaglantiVarMi { get; set; }
     public bool AktifMi { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
-    /// <summary>Aktif (veya en güncel) lisans paketi adı</summary>
     public string? LisansPaketAdi { get; set; }
     public DateOnly? LisansBitisTarihi { get; set; }
     public bool? LisansAktifMi { get; set; }

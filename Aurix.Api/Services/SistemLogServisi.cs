@@ -8,10 +8,11 @@ namespace Aurix.Api.Services;
 
 public interface ISistemLogServisi
 {
+    Task<SayfalamaYanit<SistemLogDto>> ListeleSayfaliAsync(SistemLogFiltreDto filtre);
     Task<List<SistemLogDto>> ListeleAsync(SistemLogFiltreDto filtre);
-    Task<List<SistemLogDto>> ListeleAsync(int adet = 100);
+    Task<List<SistemLogDto>> ListeleAsync(int adet = 20);
     Task<SistemLogDto?> GetirAsync(Guid id);
-    Task<List<SistemLogDto>> FirmaLoglariAsync(int firmaId, int adet = 200);
+    Task<SayfalamaYanit<SistemLogDto>> FirmaLoglariAsync(int firmaId, int sayfa = 1, int sayfaBoyutu = 20);
     Task EkleAsync(SistemLogEkleDto dto);
     Task EkleAsync(int? kullaniciId, string islem, string aciklama, int? firmaId = null, bool basariliMi = true);
 }
@@ -29,13 +30,16 @@ public class SistemLogServisi : ISistemLogServisi
         _httpContextAccessor = httpContextAccessor;
     }
 
+    public Task<SayfalamaYanit<SistemLogDto>> ListeleSayfaliAsync(SistemLogFiltreDto filtre) =>
+        _repository.ListeleSayfaliAsync(filtre);
+
     public async Task<List<SistemLogDto>> ListeleAsync(SistemLogFiltreDto filtre)
     {
         var kayitlar = await _repository.ListeleAsync(filtre);
         return kayitlar.Select(DtoyaCevir).ToList();
     }
 
-    public Task<List<SistemLogDto>> ListeleAsync(int adet = 100)
+    public Task<List<SistemLogDto>> ListeleAsync(int adet = 20)
     {
         return ListeleAsync(new SistemLogFiltreDto { Adet = adet });
     }
@@ -46,12 +50,13 @@ public class SistemLogServisi : ISistemLogServisi
         return kayit is null ? null : DtoyaCevir(kayit);
     }
 
-    public Task<List<SistemLogDto>> FirmaLoglariAsync(int firmaId, int adet = 200)
+    public Task<SayfalamaYanit<SistemLogDto>> FirmaLoglariAsync(int firmaId, int sayfa = 1, int sayfaBoyutu = 20)
     {
-        return ListeleAsync(new SistemLogFiltreDto
+        return ListeleSayfaliAsync(new SistemLogFiltreDto
         {
             FirmaId = firmaId,
-            Adet = adet
+            Sayfa = sayfa,
+            SayfaBoyutu = sayfaBoyutu
         });
     }
 
@@ -78,7 +83,9 @@ public class SistemLogServisi : ISistemLogServisi
             Modul = string.IsNullOrWhiteSpace(dto.Modul)
                 ? SistemLogYardimcisi.ModulAl(dto.Islem)
                 : dto.Modul.Trim(),
-            Aciklama = dto.Aciklama?.Trim() ?? string.Empty,
+            Aciklama = HassasVeriTemizleyici.Truncate(
+                HassasVeriTemizleyici.Temizle(dto.Aciklama?.Trim() ?? string.Empty),
+                2000),
             IpAdresi = string.IsNullOrWhiteSpace(dto.IpAdresi)
                 ? SistemLogYardimcisi.IpAdresiAl(context)
                 : dto.IpAdresi.Trim(),

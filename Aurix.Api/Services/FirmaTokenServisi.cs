@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Aurix.Api.DTOs;
+using Aurix.Api.Helpers;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Aurix.Api.Services;
@@ -45,41 +46,37 @@ public class FirmaTokenServisi : IFirmaTokenServisi
         var sonKullanma = DateTime.UtcNow.AddMinutes(sureDakika);
 
         var anahtar = new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(_configuration["Jwt:SecretKey"]
-                ?? throw new InvalidOperationException("Jwt:SecretKey bulunamadı.")));
+            Encoding.UTF8.GetBytes(GizliAyarOkuyucu.JwtFirmaSecretAl(_configuration)));
 
+        // Yalnızca yetkilendirme için gerekli claim'ler; FirmaAdi / şube adı yanıt gövdesinde.
+#pragma warning disable IDE0060 // firmaAdi imza uyumluluğu için tutulur
+        _ = firmaAdi;
+#pragma warning restore IDE0060
         var claims = new List<Claim>
         {
             new("KullaniciId", kullaniciId.ToString()),
             new("FirmaId", firmaId.ToString()),
-            new("FirmaAdi", firmaAdi),
             new("AdSoyad", adSoyad),
-            new("KullaniciAdi", adSoyad),
             new(ClaimTypes.Name, adSoyad),
             new(ClaimTypes.Email, email),
-            new("Email", email),
             new(JwtRegisteredClaimNames.Sub, kullaniciId.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 
-        foreach (var rol in roller)
+        foreach (var rol in roller.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             claims.Add(new Claim(ClaimTypes.Role, rol));
             claims.Add(new Claim("Rol", rol));
-            claims.Add(new Claim("Roller", rol));
         }
 
-        foreach (var yetki in yetkiler)
+        foreach (var yetki in yetkiler.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             claims.Add(new Claim("Yetki", yetki));
-            claims.Add(new Claim("Yetkiler", yetki));
         }
 
         foreach (var sube in subeler)
         {
             claims.Add(new Claim("SubeId", sube.SubeId.ToString()));
-            claims.Add(new Claim("Sube", $"{sube.SubeId}:{sube.SubeAdi}"));
-            claims.Add(new Claim("Subeler", $"{sube.SubeId}:{sube.SubeAdi}"));
         }
 
         var token = new JwtSecurityToken(

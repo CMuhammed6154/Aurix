@@ -1,3 +1,4 @@
+using Aurix.Api.Authorization;
 using Aurix.Api.DTOs;
 using Aurix.Api.Filters;
 using Aurix.Api.Helpers;
@@ -10,27 +11,24 @@ namespace Aurix.Api.Controllers;
 [ApiController]
 [Route("api/firma-ayarlari")]
 [Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
-[FirmaYonetimGerekli]
 public class FirmaAyarController : ControllerBase
 {
     private readonly IFirmaAyarYonetimServisi _servis;
     private readonly ISistemLogServisi _logServisi;
     private readonly IFirmaOturumBaglantiServisi _oturumBaglanti;
-    private readonly IBildirimService _bildirimService;
 
     public FirmaAyarController(
         IFirmaAyarYonetimServisi servis,
         ISistemLogServisi logServisi,
-        IFirmaOturumBaglantiServisi oturumBaglanti,
-        IBildirimService bildirimService)
+        IFirmaOturumBaglantiServisi oturumBaglanti)
     {
         _servis = servis;
         _logServisi = logServisi;
         _oturumBaglanti = oturumBaglanti;
-        _bildirimService = bildirimService;
     }
 
     [HttpGet]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Goruntule)]
     public async Task<ActionResult<FirmaAyarDto>> Getir()
     {
         var (ayar, hata) = await _servis.GetirAsync(User);
@@ -43,6 +41,7 @@ public class FirmaAyarController : ControllerBase
     }
 
     [HttpPut]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Guncelle)]
     public async Task<ActionResult<FirmaAyarDto>> Guncelle([FromBody] FirmaAyarGuncelleDto dto)
     {
         var (ayar, hata) = await _servis.GuncelleAsync(User, dto);
@@ -51,26 +50,12 @@ public class FirmaAyarController : ControllerBase
             return BadRequest(hata);
         }
 
-        if (ayar is null)
-        {
-            return NotFound();
-        }
-
         var firmaId = await _oturumBaglanti.FirmaIdAlAsync(User);
         await _logServisi.EkleAsync(
             KimlikYardimcisi.KullaniciIdAl(User),
             "FirmaAyarGuncelleme",
-            "Firma bilgileri güncellendi.",
+            "Firma ayarları güncellendi.",
             firmaId);
-
-        await _bildirimService.OlusturAsync(new BildirimOlusturDto
-        {
-            FirmaId = firmaId,
-            KullaniciId = null,
-            Baslik = "Firma ayarı güncellendi",
-            Mesaj = "Firma bilgileri güncellendi.",
-            BildirimTuru = BildirimTurleri.Bilgi
-        });
 
         return Ok(ayar);
     }

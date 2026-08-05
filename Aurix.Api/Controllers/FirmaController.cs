@@ -1,12 +1,14 @@
 using Aurix.Api.DTOs;
 using Aurix.Api.Helpers;
 using Aurix.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Aurix.Api.Controllers;
 
 [ApiController]
 [Route("api/firma")]
+[Authorize(Policy = "SistemYoneticisi")]
 public class FirmaController : ControllerBase
 {
     private readonly IFirmaYonetimServisi _firmaYonetimServisi;
@@ -24,10 +26,13 @@ public class FirmaController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<FirmaDto>>> Listele()
+    public async Task<ActionResult> Listele(
+        [FromQuery] int sayfa = 1,
+        [FromQuery] int sayfaBoyutu = 20,
+        [FromQuery] string? arama = null,
+        [FromQuery] bool? aktifMi = null)
     {
-        var firmalar = await _firmaYonetimServisi.ListeleAsync();
-        return Ok(firmalar);
+        return Ok(await _firmaYonetimServisi.ListeleAsync(sayfa, sayfaBoyutu, arama, aktifMi));
     }
 
     [HttpGet("{id:int}")]

@@ -1,5 +1,6 @@
 using Aurix.Api.DTOs;
 using Aurix.Api.FirmaDatabase;
+using Aurix.Api.Helpers;
 using Npgsql;
 using System.Security.Claims;
 
@@ -7,7 +8,10 @@ namespace Aurix.Api.Services;
 
 public interface IFirmaRolYonetimServisi
 {
-    Task<List<FirmaRolDto>> ListeleAsync(ClaimsPrincipal kullanici);
+    Task<SayfalamaYanit<FirmaRolDto>> ListeleAsync(
+        ClaimsPrincipal kullanici,
+        int sayfa = 1,
+        int sayfaBoyutu = 20);
     Task<FirmaRolDto?> GetirAsync(ClaimsPrincipal kullanici, int id);
     Task<(FirmaRolDto? Kayit, string? Hata)> OlusturAsync(ClaimsPrincipal kullanici, FirmaRolOlusturDto dto);
     Task<(FirmaRolDto? Kayit, string? Hata)> GuncelleAsync(ClaimsPrincipal kullanici, int id, FirmaRolGuncelleDto dto);
@@ -32,18 +36,31 @@ public class FirmaRolYonetimServisi : IFirmaRolYonetimServisi
     public List<string> VarsayilanRolAdlariniGetir() =>
         FirmaSemaOlusturucu.VarsayilanRolAdlari.ToList();
 
-    public async Task<List<FirmaRolDto>> ListeleAsync(ClaimsPrincipal kullanici)
+    public async Task<SayfalamaYanit<FirmaRolDto>> ListeleAsync(
+        ClaimsPrincipal kullanici,
+        int sayfa = 1,
+        int sayfaBoyutu = 20)
     {
+        var (s, b) = SayfalamaYardimcisi.NormalizeEt(sayfa, sayfaBoyutu);
         await using var baglanti = await _oturumBaglanti.AcAsync(kullanici);
-        var liste = new List<FirmaRolDto>();
 
+        int toplam;
+        await using (var sayim = new NpgsqlCommand("""SELECT COUNT(*) FROM "Rol" """, baglanti))
+        {
+            toplam = Convert.ToInt32(await sayim.ExecuteScalarAsync());
+        }
+
+        var liste = new List<FirmaRolDto>();
         await using var komut = new NpgsqlCommand(
             """
             SELECT r."Id", r."RolAdi", r."Aciklama", r."AktifMi", r."OlusturmaTarihi",
                    (SELECT COUNT(*) FROM "KullaniciRol" kr WHERE kr."RolId" = r."Id") AS "KullaniciSayisi"
             FROM "Rol" r
             ORDER BY r."RolAdi"
+            LIMIT @limit OFFSET @offset
             """, baglanti);
+        komut.Parameters.AddWithValue("limit", b);
+        komut.Parameters.AddWithValue("offset", (s - 1) * b);
         await using var okuyucu = await komut.ExecuteReaderAsync();
         while (await okuyucu.ReadAsync())
         {
@@ -58,7 +75,7 @@ public class FirmaRolYonetimServisi : IFirmaRolYonetimServisi
             });
         }
 
-        return liste;
+        return SayfalamaYardimcisi.Olustur(liste, toplam, s, b);
     }
 
     public async Task<FirmaRolDto?> GetirAsync(ClaimsPrincipal kullanici, int id)

@@ -3,7 +3,7 @@ export type Firma = {
   FirmaAdi: string
   AltAlanAdi: string
   VeritabaniAdi: string
-  SifreliBaglantiBilgisi: string | null
+  BaglantiVarMi: boolean
   AktifMi: boolean
   OlusturmaTarihi: string
   LisansPaketAdi: string | null
@@ -25,6 +25,5 @@ export type FirmaGuncelleIstek = {
   FirmaAdi: string
   AltAlanAdi: string
   VeritabaniAdi: string
-  SifreliBaglantiBilgisi?: string | null
   AktifMi: boolean
 }

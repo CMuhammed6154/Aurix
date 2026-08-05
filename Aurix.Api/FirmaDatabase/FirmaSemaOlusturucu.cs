@@ -34,6 +34,32 @@ public class FirmaSemaOlusturucu
 
         await using var komut = new NpgsqlCommand(
             """
+            CREATE TABLE "Subeler"
+            (
+                "Id" INTEGER PRIMARY KEY,
+                "Guid" UUID NOT NULL,
+                "SubeAdi" VARCHAR(200) NOT NULL,
+                "SubeKodu" VARCHAR(50) NOT NULL DEFAULT '',
+                "YetkiliKisi" VARCHAR(150) NOT NULL DEFAULT '',
+                "Telefon" VARCHAR(50) NOT NULL DEFAULT '',
+                "Email" VARCHAR(200) NOT NULL DEFAULT '',
+                "Adres" TEXT NOT NULL DEFAULT '',
+                "Il" VARCHAR(100) NOT NULL DEFAULT '',
+                "Ilce" VARCHAR(100) NOT NULL DEFAULT '',
+                "PostaKodu" VARCHAR(20) NOT NULL DEFAULT '',
+                "VergiDairesi" VARCHAR(150) NOT NULL DEFAULT '',
+                "VergiNo" VARCHAR(50) NOT NULL DEFAULT '',
+                "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+                "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+                "GuncellemeTarihi" TIMESTAMP NULL
+            );
+
+            CREATE INDEX "IX_Subeler_AktifMi" ON "Subeler" ("AktifMi");
+
+            CREATE UNIQUE INDEX "IX_Subeler_SubeKodu"
+                ON "Subeler" (LOWER(TRIM("SubeKodu")))
+                WHERE TRIM("SubeKodu") <> '';
+
             CREATE TABLE "Kullanici"
             (
                 "Id" SERIAL PRIMARY KEY,
@@ -42,10 +68,15 @@ public class FirmaSemaOlusturucu
                 "Email" VARCHAR(200) NOT NULL,
                 "SifreHash" TEXT NOT NULL,
                 "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
-                "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+                "VarsayilanSubeId" INTEGER NULL,
+                "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+                CONSTRAINT "FK_Kullanici_VarsayilanSube" FOREIGN KEY ("VarsayilanSubeId")
+                    REFERENCES "Subeler" ("Id") ON DELETE SET NULL
             );
 
             CREATE UNIQUE INDEX "IX_Kullanici_Email" ON "Kullanici" ("Email");
+            CREATE INDEX "IX_Kullanici_AktifMi" ON "Kullanici" ("AktifMi");
+            CREATE INDEX "IX_Kullanici_AdSoyad" ON "Kullanici" ("AdSoyad");
 
             CREATE TABLE "Rol"
             (
@@ -57,6 +88,7 @@ public class FirmaSemaOlusturucu
             );
 
             CREATE UNIQUE INDEX "IX_Rol_RolAdi" ON "Rol" ("RolAdi");
+            CREATE INDEX "IX_Rol_AktifMi" ON "Rol" ("AktifMi");
 
             CREATE TABLE "Sayfa"
             (
@@ -118,7 +150,9 @@ public class FirmaSemaOlusturucu
                 "KullaniciId" INTEGER NOT NULL,
                 "SubeId" INTEGER NOT NULL,
                 CONSTRAINT "FK_KullaniciSube_Kullanici" FOREIGN KEY ("KullaniciId")
-                    REFERENCES "Kullanici" ("Id"),
+                    REFERENCES "Kullanici" ("Id") ON DELETE CASCADE,
+                CONSTRAINT "FK_KullaniciSube_Sube" FOREIGN KEY ("SubeId")
+                    REFERENCES "Subeler" ("Id") ON DELETE CASCADE,
                 CONSTRAINT "UQ_KullaniciSube" UNIQUE ("KullaniciId", "SubeId")
             );
 
@@ -161,7 +195,9 @@ public class FirmaSemaOlusturucu
                 "ParaBirimi" VARCHAR(10) NOT NULL DEFAULT 'TRY',
                 "TarihFormati" VARCHAR(30) NOT NULL DEFAULT 'dd.MM.yyyy',
                 "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
-                "GuncellemeTarihi" TIMESTAMP NULL
+                "GuncellemeTarihi" TIMESTAMP NULL,
+                CONSTRAINT "FK_FirmaAyar_VarsayilanSube" FOREIGN KEY ("VarsayilanSubeId")
+                    REFERENCES "Subeler" ("Id") ON DELETE SET NULL
             );
 
             CREATE UNIQUE INDEX "IX_FirmaAyar_TekKayit" ON "FirmaAyar" ((1));
@@ -275,6 +311,38 @@ public class FirmaSemaOlusturucu
         return kullaniciId;
     }
 
+    public async Task SubeEkleAsync(
+        string baglantiDizesi,
+        int subeId,
+        Guid subeGuid,
+        string subeAdi,
+        string subeKodu)
+    {
+        await using var baglanti = new NpgsqlConnection(baglantiDizesi);
+        await baglanti.OpenAsync();
+
+        await using var komut = new NpgsqlCommand(
+            """
+            INSERT INTO "Subeler" (
+                "Id", "Guid", "SubeAdi", "SubeKodu", "YetkiliKisi", "Telefon", "Email",
+                "Adres", "Il", "Ilce", "PostaKodu", "VergiDairesi", "VergiNo",
+                "AktifMi", "OlusturmaTarihi")
+            VALUES (
+                @id, @guid, @subeAdi, @subeKodu, '', '', '',
+                '', '', '', '', '', '', TRUE, NOW())
+            ON CONFLICT ("Id") DO UPDATE SET
+                "SubeAdi" = EXCLUDED."SubeAdi",
+                "SubeKodu" = EXCLUDED."SubeKodu",
+                "AktifMi" = TRUE;
+            """, baglanti);
+
+        komut.Parameters.AddWithValue("id", subeId);
+        komut.Parameters.AddWithValue("guid", subeGuid == Guid.Empty ? Guid.NewGuid() : subeGuid);
+        komut.Parameters.AddWithValue("subeAdi", subeAdi);
+        komut.Parameters.AddWithValue("subeKodu", subeKodu);
+        await komut.ExecuteNonQueryAsync();
+    }
+
     public async Task KullaniciSubeyeBaglaAsync(string baglantiDizesi, int kullaniciId, int subeId)
     {
         await using var baglanti = new NpgsqlConnection(baglantiDizesi);
@@ -284,6 +352,9 @@ public class FirmaSemaOlusturucu
             """
             INSERT INTO "KullaniciSube" ("Guid", "KullaniciId", "SubeId")
             VALUES (@guid, @kullaniciId, @subeId)
+            ON CONFLICT ("KullaniciId", "SubeId") DO NOTHING;
+            UPDATE "Kullanici" SET "VarsayilanSubeId" = @subeId
+            WHERE "Id" = @kullaniciId AND "VarsayilanSubeId" IS NULL;
             """, baglanti);
 
         komut.Parameters.AddWithValue("guid", Guid.NewGuid());

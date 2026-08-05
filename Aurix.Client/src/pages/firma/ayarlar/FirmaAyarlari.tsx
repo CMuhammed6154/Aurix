@@ -12,8 +12,12 @@ import {
   Loading,
 } from '../../../components/ui'
 import type { FirmaOturumSube } from '../../../models/FirmaAyarlar'
+import { dosyaOnizlemeBlobUrlAl } from '../../../services/DosyaService'
 import { firmaAyarGetir, firmaAyarGuncelle } from '../../../services/FirmaAyarService'
-import { firmaSubeleriniGetir } from '../../../services/KullaniciService'
+import {
+  firmaSubeIletisimGuncelle,
+  firmaTumSubeleriGetir,
+} from '../../../services/KullaniciService'
 import { sinifBirlestir } from '../../../utils/sinifBirlestir'
 
 type Sekme = 'firma' | 'iletisim' | 'logo' | 'sistem' | 'subeler'
@@ -43,10 +47,23 @@ function FirmaAyarlari() {
       : 'firma'
   })
   const [subeler, setSubeler] = useState<FirmaOturumSube[]>([])
+  const [duzenlenenSubeId, setDuzenlenenSubeId] = useState<number | null>(null)
+  const [subeForm, setSubeForm] = useState({
+    YetkiliKisi: '',
+    Telefon: '',
+    Email: '',
+    Adres: '',
+    Il: '',
+    Ilce: '',
+    PostaKodu: '',
+    VergiDairesi: '',
+    VergiNo: '',
+  })
 
   const [firmaAdi, setFirmaAdi] = useState('')
   const [kisaAd, setKisaAd] = useState('')
   const [logoUrl, setLogoUrl] = useState('')
+  const [logoOnizlemeUrl, setLogoOnizlemeUrl] = useState('')
   const [vergiDairesi, setVergiDairesi] = useState('')
   const [vergiNo, setVergiNo] = useState('')
   const [telefon, setTelefon] = useState('')
@@ -62,6 +79,36 @@ function FirmaAyarlari() {
 
   useEffect(() => {
     let iptal = false
+    let olusturulanBlob: string | null = null
+
+    async function onizlemeYukle() {
+      if (!logoUrl.trim()) {
+        setLogoOnizlemeUrl('')
+        return
+      }
+
+      const blobUrl = await dosyaOnizlemeBlobUrlAl(logoUrl.trim())
+      if (iptal) {
+        if (blobUrl?.startsWith('blob:')) URL.revokeObjectURL(blobUrl)
+        return
+      }
+
+      if (blobUrl?.startsWith('blob:')) {
+        olusturulanBlob = blobUrl
+      }
+
+      setLogoOnizlemeUrl(blobUrl ?? '')
+    }
+
+    void onizlemeYukle()
+    return () => {
+      iptal = true
+      if (olusturulanBlob) URL.revokeObjectURL(olusturulanBlob)
+    }
+  }, [logoUrl])
+
+  useEffect(() => {
+    let iptal = false
 
     async function yukle() {
       try {
@@ -69,7 +116,7 @@ function FirmaAyarlari() {
         setHata('')
         const [ayar, subeListesi] = await Promise.all([
           firmaAyarGetir(),
-          firmaSubeleriniGetir(),
+          firmaTumSubeleriGetir(),
         ])
         if (iptal) return
 
@@ -242,18 +289,20 @@ function FirmaAyarlari() {
       {sekme === 'subeler' ? (
         <div className="ax-form-card">
           <p className="ax-text-muted" style={{ margin: 0 }}>
-            Şubeler bilgi amaçlı listelenir.
+            Yeni şube yalnızca Aurix Admin panelinden oluşturulur. Buradan şube iletişim
+            bilgilerini güncelleyebilirsiniz; aktif/pasif ve lisans limiti Admin yönetir.
           </p>
 
           {subeler.length === 0 ? (
             <EmptyState
               baslik="Şube bulunamadı"
-              aciklama="Bu firmaya henüz şube tanımlanmamış."
+              aciklama="Bu firmaya henüz şube tanımlanmamış. Aurix Admin ile iletişime geçin."
             />
           ) : (
             <section className="ax-sube-grid">
               {subeler.map((sube) => {
                 const varsayilanMi = varsayilanSubeId === sube.SubeId
+                const duzenleniyor = duzenlenenSubeId === sube.SubeId
                 return (
                   <article key={sube.SubeId} className="ax-sube-kart">
                     <div className="ax-page__header" style={{ marginBottom: 0 }}>
@@ -264,13 +313,108 @@ function FirmaAyarlari() {
                     </div>
                     <div className="ax-sube-kart__meta">
                       <div>
-                        Durum: <strong>{sube.AktifMi ? 'Kullanılabilir' : 'Pasif'}</strong>
+                        Kod: <strong>{sube.SubeKodu || '—'}</strong>
                       </div>
                       <div>
-                        Varsayılan şube:{' '}
-                        <strong>{varsayilanMi ? 'Evet' : 'Hayır'}</strong>
+                        Varsayılan: <strong>{varsayilanMi ? 'Evet' : 'Hayır'}</strong>
                       </div>
+                      {!duzenleniyor && (
+                        <>
+                          <div>Yetkili: {sube.YetkiliKisi || '—'}</div>
+                          <div>Telefon: {sube.Telefon || '—'}</div>
+                          <div>E-posta: {sube.Email || '—'}</div>
+                        </>
+                      )}
                     </div>
+
+                    {duzenleniyor ? (
+                      <form
+                        className="ax-form-grid"
+                        style={{ marginTop: 12 }}
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          void (async () => {
+                            try {
+                              setKaydediliyor(true)
+                              setHata('')
+                              await firmaSubeIletisimGuncelle(sube.SubeId, subeForm)
+                              setBasari('Şube bilgileri güncellendi.')
+                              setDuzenlenenSubeId(null)
+                              setSubeler(await firmaTumSubeleriGetir())
+                            } catch (err) {
+                              setHata(
+                                err instanceof Error ? err.message : 'Şube güncellenemedi.',
+                              )
+                            } finally {
+                              setKaydediliyor(false)
+                            }
+                          })()
+                        }}
+                      >
+                        {(
+                          [
+                            ['YetkiliKisi', 'Yetkili kişi'],
+                            ['Telefon', 'Telefon'],
+                            ['Email', 'E-posta'],
+                            ['Adres', 'Adres'],
+                            ['Il', 'İl'],
+                            ['Ilce', 'İlçe'],
+                            ['PostaKodu', 'Posta kodu'],
+                            ['VergiDairesi', 'Vergi dairesi'],
+                            ['VergiNo', 'Vergi no'],
+                          ] as const
+                        ).map(([alan, etiket]) => (
+                          <label key={alan} className="ax-field">
+                            <span className="ax-field__label">{etiket}</span>
+                            <input
+                              className="ax-input"
+                              value={subeForm[alan]}
+                              onChange={(e) =>
+                                setSubeForm((onceki) => ({ ...onceki, [alan]: e.target.value }))
+                              }
+                            />
+                          </label>
+                        ))}
+                        <div className="ax-form-actions ax-field--full">
+                          <Button type="submit" variant="primary" loading={kaydediliyor}>
+                            Kaydet
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => setDuzenlenenSubeId(null)}
+                          >
+                            İptal
+                          </Button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div className="ax-form-actions" style={{ marginTop: 12 }}>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setDuzenlenenSubeId(sube.SubeId)
+                            setSubeForm({
+                              YetkiliKisi: sube.YetkiliKisi ?? '',
+                              Telefon: sube.Telefon ?? '',
+                              Email: sube.Email ?? '',
+                              Adres: sube.Adres ?? '',
+                              Il: sube.Il ?? '',
+                              Ilce: sube.Ilce ?? '',
+                              PostaKodu: sube.PostaKodu ?? '',
+                              VergiDairesi: sube.VergiDairesi ?? '',
+                              VergiNo: sube.VergiNo ?? '',
+                            })
+                            setBasari('')
+                            setHata('')
+                          }}
+                        >
+                          Düzenle
+                        </Button>
+                      </div>
+                    )}
                   </article>
                 )
               })}
@@ -323,9 +467,9 @@ function FirmaAyarlari() {
               <div className="ax-field--full">
                 <DosyaYukleme
                   dosyaTuru="logo"
-                  kabulEdilen="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,.png,.jpg,.jpeg,.gif,.webp,.svg"
+                  kabulEdilen="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
                   etiket="Logo yükle"
-                  aciklama="Logoyu dosya yönetiminden yükleyin. Kayıt sonrası firma ayarlarına yazılır."
+                  aciklama="Logo en fazla 5 MB; jpg, jpeg, png veya webp. Erişim yalnızca yetkili API ile."
                   onYuklendi={(dosya) => {
                     setLogoUrl(dosya.ErisimUrl)
                     setBasari('Logo yüklendi. Kaydet ile ayarlara uygulayın.')
@@ -336,14 +480,20 @@ function FirmaAyarlari() {
               {logoUrl && (
                 <div className="ax-field--full">
                   <p className="ax-text-muted">Önizleme</p>
-                  <img
-                    src={logoUrl}
-                    alt="Firma logosu"
-                    className="ax-logo-onizleme"
-                    onError={(e) => {
-                      ;(e.target as HTMLImageElement).style.display = 'none'
-                    }}
-                  />
+                  {logoOnizlemeUrl ? (
+                    <img
+                      src={logoOnizlemeUrl}
+                      alt="Firma logosu"
+                      className="ax-logo-onizleme"
+                      onError={(e) => {
+                        ;(e.target as HTMLImageElement).style.display = 'none'
+                      }}
+                    />
+                  ) : (
+                    <p className="ax-field__hint">
+                      Önizleme yok (eski /uploads adresi veya yetkisiz erişim). Logoyu yeniden yükleyin.
+                    </p>
+                  )}
                   <p className="ax-field__hint" style={{ marginTop: 8 }}>
                     {logoUrl}
                   </p>
@@ -357,7 +507,7 @@ function FirmaAyarlari() {
               varsayilanSubeId={varsayilanSubeId}
               paraBirimi={paraBirimi}
               tarihFormati={tarihFormati}
-              subeler={subeler}
+              subeler={subeler.filter((s) => s.AktifMi)}
               onVarsayilanSubeId={setVarsayilanSubeId}
               onParaBirimi={setParaBirimi}
               onTarihFormati={setTarihFormati}

@@ -1,9 +1,11 @@
-import type {
+﻿import type {
   LisansPaketi,
   LisansPaketiGuncelleIstek,
   LisansPaketiOlusturIstek,
 } from '../models/LisansPaketi'
 import { apiIstek } from './apiIstemci'
+import { apiGovdeOku } from './apiGovde'
+import { sayfalamaOku, sayfalamaQuery } from './sayfalama'
 
 type LisansPaketiApi = {
   id: string
@@ -47,11 +49,14 @@ async function hataOku(yanit: Response, varsayilan: string): Promise<string> {
 }
 
 export async function lisansPaketleriniGetir(sadeceAktif = false): Promise<LisansPaketi[]> {
-  const yanit = await apiIstek(`/api/lisans-paketleri?sadeceAktif=${sadeceAktif}`)
+  const yanit = await apiIstek(
+    `/api/lisans-paketleri?${sayfalamaQuery({ sayfa: 1, sayfaBoyutu: 100, sadeceAktif })}`,
+  )
   if (!yanit.ok) {
     throw new Error(await hataOku(yanit, 'Lisans paketleri alınamadı.'))
   }
-  return ((await yanit.json()) as LisansPaketiApi[]).map(cevir)
+  const ham = await apiGovdeOku(yanit)
+  return sayfalamaOku<LisansPaketiApi>(ham as never).veriler.map(cevir)
 }
 
 export async function lisansPaketiGetir(id: string): Promise<LisansPaketi> {
@@ -59,7 +64,7 @@ export async function lisansPaketiGetir(id: string): Promise<LisansPaketi> {
   if (!yanit.ok) {
     throw new Error(await hataOku(yanit, 'Lisans paketi alınamadı.'))
   }
-  return cevir((await yanit.json()) as LisansPaketiApi)
+  return cevir((await apiGovdeOku<LisansPaketiApi>(yanit)))
 }
 
 export async function lisansPaketiOlustur(istek: LisansPaketiOlusturIstek): Promise<LisansPaketi> {
@@ -77,7 +82,7 @@ export async function lisansPaketiOlustur(istek: LisansPaketiOlusturIstek): Prom
   if (!yanit.ok) {
     throw new Error(await hataOku(yanit, 'Lisans paketi oluşturulamadı.'))
   }
-  return cevir((await yanit.json()) as LisansPaketiApi)
+  return cevir((await apiGovdeOku<LisansPaketiApi>(yanit)))
 }
 
 export async function lisansPaketiGuncelle(
@@ -98,7 +103,7 @@ export async function lisansPaketiGuncelle(
   if (!yanit.ok) {
     throw new Error(await hataOku(yanit, 'Lisans paketi güncellenemedi.'))
   }
-  return cevir((await yanit.json()) as LisansPaketiApi)
+  return cevir((await apiGovdeOku<LisansPaketiApi>(yanit)))
 }
 
 export async function lisansPaketiPasifYap(id: string): Promise<LisansPaketi> {
@@ -106,7 +111,7 @@ export async function lisansPaketiPasifYap(id: string): Promise<LisansPaketi> {
   if (!yanit.ok) {
     throw new Error(await hataOku(yanit, 'Lisans paketi pasif yapılamadı.'))
   }
-  return cevir((await yanit.json()) as LisansPaketiApi)
+  return cevir((await apiGovdeOku<LisansPaketiApi>(yanit)))
 }
 
 export async function lisansPaketiSil(id: string): Promise<void> {

@@ -2,6 +2,8 @@ import { API_TABAN_ADRESI } from './apiAyarlari'
 import { otomatikTokenYenile } from './AuthService'
 import { oturumGetir, oturumTemizle } from './oturumDeposu'
 
+export { apiGovdeOku, apiHataOku, apiZarfCoz } from './apiGovde'
+
 export async function apiIstek(yol: string, init: RequestInit = {}): Promise<Response> {
   const iste = async (): Promise<Response> => {
     const oturum = oturumGetir({ suresiDolanlariAl: true })
@@ -33,21 +35,4 @@ export async function apiIstek(yol: string, init: RequestInit = {}): Promise<Res
   }
 
   return yanit
-}
-
-export async function apiHataOku(yanit: Response, varsayilan: string): Promise<string> {
-  try {
-    const metin = await yanit.text()
-    if (!metin.trim()) {
-      return varsayilan
-    }
-    try {
-      const json = JSON.parse(metin) as { mesaj?: string; Mesaj?: string }
-      return json.mesaj || json.Mesaj || metin
-    } catch {
-      return metin
-    }
-  } catch {
-    return varsayilan
-  }
 }

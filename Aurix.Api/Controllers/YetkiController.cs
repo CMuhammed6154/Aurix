@@ -1,5 +1,7 @@
+using Aurix.Api.Authorization;
 using Aurix.Api.DTOs;
 using Aurix.Api.Filters;
+using Aurix.Api.Helpers;
 using Aurix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +11,6 @@ namespace Aurix.Api.Controllers;
 [ApiController]
 [Route("api/yetki")]
 [Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
-[FirmaYonetimGerekli]
 public class YetkiController : ControllerBase
 {
     private readonly IFirmaYetkiYonetimServisi _servis;
@@ -19,6 +20,7 @@ public class YetkiController : ControllerBase
         _servis = servis;
     }
 
+    /// <summary>Firma sayfa listesi — oturum açmış tüm firma kullanıcıları.</summary>
     [HttpGet]
     public async Task<ActionResult<List<FirmaYetkiDto>>> Listele()
     {
@@ -29,19 +31,55 @@ public class YetkiController : ControllerBase
 [ApiController]
 [Route("api/firma-oturum")]
 [Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
-[FirmaYonetimGerekli]
 public class FirmaOturumController : ControllerBase
 {
     private readonly IFirmaOturumSubeServisi _subeServisi;
+    private readonly ISistemLogServisi _logServisi;
 
-    public FirmaOturumController(IFirmaOturumSubeServisi subeServisi)
+    public FirmaOturumController(IFirmaOturumSubeServisi subeServisi, ISistemLogServisi logServisi)
     {
         _subeServisi = subeServisi;
+        _logServisi = logServisi;
     }
 
+    /// <summary>Aktif şubeler (kullanıcı atama / seçim listeleri).</summary>
     [HttpGet("subeler")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Goruntule)]
     public async Task<ActionResult<List<FirmaOturumSubeDto>>> SubeleriListele()
     {
         return Ok(await _subeServisi.AktifSubeleriListeleAsync(User));
+    }
+
+    /// <summary>Tüm şubeler (görüntüleme / düzenleme). Yeni şube oluşturulamaz.</summary>
+    [HttpGet("subeler/tum")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Goruntule)]
+    public async Task<ActionResult<List<FirmaOturumSubeDto>>> TumSubeleriListele()
+    {
+        return Ok(await _subeServisi.TumSubeleriListeleAsync(User));
+    }
+
+    /// <summary>Firma yöneticisi iletişim alanlarını günceller; oluşturma / pasif-aktif yok.</summary>
+    [HttpPut("subeler/{id:int}")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Guncelle)]
+    public async Task<ActionResult<FirmaSubeDto>> SubeGuncelle(int id, [FromBody] FirmaSubeFirmaGuncelleDto dto)
+    {
+        var (sube, hata) = await _subeServisi.GuncelleAsync(User, id, dto);
+        if (hata is not null)
+        {
+            return BadRequest(new { mesaj = hata });
+        }
+
+        if (sube is null)
+        {
+            return NotFound();
+        }
+
+        await _logServisi.EkleAsync(
+            KimlikYardimcisi.KullaniciIdAl(User),
+            "FirmaSubeGuncelleme",
+            $"SubeId: {id}, Sube: {sube.SubeAdi}",
+            sube.FirmaId);
+
+        return Ok(sube);
     }
 }

@@ -1,5 +1,6 @@
 using Aurix.Api.Data;
 using Aurix.Api.DTOs;
+using Aurix.Api.Helpers;
 using Aurix.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,6 +8,7 @@ namespace Aurix.Api.Repositories;
 
 public interface IHataLogRepository
 {
+    Task<SayfalamaYanit<HataLogDto>> ListeleSayfaliAsync(HataLogFiltreDto filtre);
     Task<List<HataLog>> ListeleAsync(HataLogFiltreDto filtre);
     Task<HataLog?> GetirAsync(Guid id);
     Task<HataLog> EkleAsync(HataLog kayit);
@@ -22,14 +24,47 @@ public class HataLogRepository : IHataLogRepository
         _db = db;
     }
 
+    public async Task<SayfalamaYanit<HataLogDto>> ListeleSayfaliAsync(HataLogFiltreDto filtre)
+    {
+        var (s, b) = SayfalamaYardimcisi.NormalizeEt(filtre.Sayfa, filtre.SayfaBoyutu);
+        var sorgu = Filtrele(_db.HataLoglari.AsNoTracking(), filtre)
+            .OrderByDescending(h => h.OlusturmaTarihi);
+
+        var toplam = await sorgu.CountAsync();
+        var veriler = await sorgu
+            .Skip((s - 1) * b)
+            .Take(b)
+            .Select(h => new HataLogDto
+            {
+                Id = h.Id,
+                FirmaId = h.FirmaId,
+                FirmaAdi = h.Firma != null ? h.Firma.FirmaAdi : null,
+                KullaniciId = h.KullaniciId,
+                HataKodu = h.HataKodu,
+                HataMesaji = h.HataMesaji,
+                StackTrace = null,
+                RequestUrl = h.RequestUrl,
+                HttpMethod = h.HttpMethod,
+                IpAdresi = h.IpAdresi,
+                OlusturmaTarihi = h.OlusturmaTarihi,
+                Durum = h.Durum
+            })
+            .ToListAsync();
+
+        return SayfalamaYardimcisi.Olustur(veriler, toplam, s, b);
+    }
+
     public async Task<List<HataLog>> ListeleAsync(HataLogFiltreDto filtre)
     {
-        var adet = Math.Clamp(filtre.Adet <= 0 ? 100 : filtre.Adet, 1, 500);
-        var sorgu = _db.HataLoglari
-            .AsNoTracking()
-            .Include(h => h.Firma)
-            .AsQueryable();
+        var adet = Math.Clamp(filtre.Adet <= 0 ? 20 : filtre.Adet, 1, SayfalamaYardimcisi.MaksimumSayfaBoyutu);
+        return await Filtrele(_db.HataLoglari.AsNoTracking(), filtre)
+            .OrderByDescending(h => h.OlusturmaTarihi)
+            .Take(adet)
+            .ToListAsync();
+    }
 
+    private static IQueryable<HataLog> Filtrele(IQueryable<HataLog> sorgu, HataLogFiltreDto filtre)
+    {
         if (filtre.BaslangicTarihi.HasValue)
         {
             sorgu = sorgu.Where(h => h.OlusturmaTarihi >= filtre.BaslangicTarihi.Value);
@@ -58,10 +93,7 @@ public class HataLogRepository : IHataLogRepository
             sorgu = sorgu.Where(h => h.Durum == durum);
         }
 
-        return await sorgu
-            .OrderByDescending(h => h.OlusturmaTarihi)
-            .Take(adet)
-            .ToListAsync();
+        return sorgu;
     }
 
     public Task<HataLog?> GetirAsync(Guid id)

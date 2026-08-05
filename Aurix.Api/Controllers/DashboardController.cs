@@ -1,11 +1,13 @@
 using Aurix.Api.DTOs;
 using Aurix.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Aurix.Api.Controllers;
 
 [ApiController]
 [Route("api/dashboard")]
+[Authorize(Policy = "SistemYoneticisi")]
 public class DashboardController : ControllerBase
 {
     private readonly IDashboardYonetimServisi _dashboardYonetimServisi;

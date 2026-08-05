@@ -58,6 +58,12 @@ function YeniSistemYoneticisi() {
     if (!adSoyad.trim()) hatalar.adSoyad = 'Ad soyad zorunludur.'
     if (!email.trim()) hatalar.email = 'E-posta zorunludur.'
     if (!duzenlemeModu && !sifre.trim()) hatalar.sifre = 'Şifre zorunludur.'
+    if (sifre.trim()) {
+      if (sifre.length < 8) hatalar.sifre = 'Şifre en az 8 karakter olmalıdır.'
+      else if (!/[A-ZÇĞİÖŞÜ]/.test(sifre) || !/[a-zçğıöşü]/.test(sifre) || !/\d/.test(sifre)) {
+        hatalar.sifre = 'Şifre en az bir büyük harf, bir küçük harf ve bir rakam içermelidir.'
+      }
+    }
     setAlanHatalari(hatalar)
     if (Object.keys(hatalar).length > 0) {
       setHata(Object.values(hatalar)[0])
@@ -141,7 +147,11 @@ function YeniSistemYoneticisi() {
             htmlFor="sifre"
             zorunluMu={!duzenlemeModu}
             hata={alanHatalari.sifre}
-            aciklama={duzenlemeModu ? 'Boş bırakılırsa mevcut şifre korunur.' : undefined}
+            aciklama={
+              duzenlemeModu
+                ? 'Boş bırakılırsa mevcut şifre korunur. Yeni şifre: en az 8 karakter, büyük/küçük harf ve rakam.'
+                : 'En az 8 karakter; büyük harf, küçük harf ve rakam.'
+            }
           >
             <Input
               id="sifre"

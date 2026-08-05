@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Aurix.Api.DTOs;
 using Aurix.Api.Helpers;
 using Aurix.Api.Models;
@@ -8,6 +7,7 @@ namespace Aurix.Api.Services;
 
 public interface IHataLogService
 {
+    Task<SayfalamaYanit<HataLogDto>> ListeleSayfaliAsync(HataLogFiltreDto filtre);
     Task<List<HataLogDto>> ListeleAsync(HataLogFiltreDto filtre);
     Task<HataLogDto?> GetirAsync(Guid id, bool stackTraceDahil = false);
     Task<(HataLogDto? Kayit, string? Hata)> DurumGuncelleAsync(Guid id, string durum);
@@ -16,16 +16,15 @@ public interface IHataLogService
 
 public class HataLogService : IHataLogService
 {
-    private static readonly Regex HassasDesen = new(
-        @"(password|sifre|şifre|secret|token|connectionstring|authorization|apikey|api_key)\s*[=:]\s*[^\s;,]+",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
     private readonly IHataLogRepository _repository;
 
     public HataLogService(IHataLogRepository repository)
     {
         _repository = repository;
     }
+
+    public Task<SayfalamaYanit<HataLogDto>> ListeleSayfaliAsync(HataLogFiltreDto filtre) =>
+        _repository.ListeleSayfaliAsync(filtre);
 
     public async Task<List<HataLogDto>> ListeleAsync(HataLogFiltreDto filtre)
     {
@@ -59,30 +58,14 @@ public class HataLogService : IHataLogService
 
     public Task<HataLog> KaydetAsync(HataLog kayit)
     {
-        kayit.HataMesaji = HassasTemizle(kayit.HataMesaji);
-        kayit.StackTrace = HassasTemizle(kayit.StackTrace);
-        kayit.RequestUrl = Truncate(kayit.RequestUrl, 500);
-        kayit.HttpMethod = Truncate(kayit.HttpMethod, 20);
-        kayit.IpAdresi = Truncate(kayit.IpAdresi, 100);
-        kayit.HataKodu = Truncate(kayit.HataKodu, 50);
+        kayit.HataMesaji = HassasVeriTemizleyici.Temizle(kayit.HataMesaji);
+        kayit.StackTrace = HassasVeriTemizleyici.Temizle(kayit.StackTrace);
+        kayit.RequestUrl = HassasVeriTemizleyici.Truncate(kayit.RequestUrl, 500);
+        kayit.HttpMethod = HassasVeriTemizleyici.Truncate(kayit.HttpMethod, 20);
+        kayit.IpAdresi = HassasVeriTemizleyici.Truncate(kayit.IpAdresi, 100);
+        kayit.HataKodu = HassasVeriTemizleyici.Truncate(kayit.HataKodu, 50);
         kayit.Durum = HataLogDurumlari.Normalize(kayit.Durum);
         return _repository.EkleAsync(kayit);
-    }
-
-    public static string HassasTemizle(string? metin)
-    {
-        if (string.IsNullOrEmpty(metin))
-        {
-            return string.Empty;
-        }
-
-        return HassasDesen.Replace(metin, "$1=***");
-    }
-
-    private static string Truncate(string? deger, int max)
-    {
-        var t = deger ?? string.Empty;
-        return t.Length <= max ? t : t[..max];
     }
 
     private static HataLogDto DtoCevir(HataLog kayit, bool stackTraceDahil)

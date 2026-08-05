@@ -1,8 +1,10 @@
-import type { YedekFiltre, YedekKayit } from '../models/YedekKayit'
+﻿import type { YedekFiltre, YedekKayit } from '../models/YedekKayit'
 import type { YedeklemeAyar, YedeklemeAyarKaydet } from '../models/YedeklemeAyar'
 import { API_TABAN_ADRESI } from './apiAyarlari'
 import { apiIstek } from './apiIstemci'
+import { apiGovdeOku } from './apiGovde'
 import { oturumGetir } from './oturumDeposu'
+import { sayfalamaOku, sayfalamaQuery } from './sayfalama'
 
 type YedekApi = {
   id?: string
@@ -58,16 +60,17 @@ async function hataOku(yanit: Response, varsayilan: string): Promise<string> {
 }
 
 export async function yedekleriGetir(filtre: YedekFiltre = {}): Promise<YedekKayit[]> {
-  const params = new URLSearchParams()
-  params.set('adet', '200')
-  if (filtre.FirmaId !== undefined && filtre.FirmaId !== '') {
-    params.set('firmaId', String(filtre.FirmaId))
-  }
-  if (filtre.Durum?.trim()) params.set('durum', filtre.Durum.trim())
+  const params = sayfalamaQuery({
+    sayfa: 1,
+    sayfaBoyutu: 100,
+    firmaId: filtre.FirmaId !== undefined && filtre.FirmaId !== '' ? filtre.FirmaId : undefined,
+    durum: filtre.Durum?.trim(),
+  })
 
   const yanit = await apiIstek(`/api/yedekleme/liste?${params}`)
   if (!yanit.ok) throw new Error(await hataOku(yanit, 'Yedek listesi alınamadı.'))
-  return ((await yanit.json()) as YedekApi[]).map(cevir)
+  const ham = await apiGovdeOku(yanit)
+  return sayfalamaOku<YedekApi>(ham as never).veriler.map(cevir)
 }
 
 export async function yedekAl(firmaId: number | null): Promise<YedekKayit> {
@@ -79,7 +82,7 @@ export async function yedekAl(firmaId: number | null): Promise<YedekKayit> {
     }),
   })
   if (!yanit.ok) throw new Error(await hataOku(yanit, 'Yedek alınamadı.'))
-  return cevir((await yanit.json()) as YedekApi)
+  return cevir((await apiGovdeOku<YedekApi>(yanit)))
 }
 
 export async function yedekSil(id: string): Promise<void> {
@@ -143,7 +146,7 @@ function ayarCevir(k: AyarApi): YedeklemeAyar {
 export async function yedekAyarlariGetir(): Promise<YedeklemeAyar[]> {
   const yanit = await apiIstek('/api/yedekleme/ayarlar')
   if (!yanit.ok) throw new Error(await hataOku(yanit, 'Yedekleme ayarları alınamadı.'))
-  return ((await yanit.json()) as AyarApi[]).map(ayarCevir)
+  return ((await apiGovdeOku<AyarApi[]>(yanit))).map(ayarCevir)
 }
 
 export async function yedekAyarKaydet(istek: YedeklemeAyarKaydet): Promise<YedeklemeAyar> {
@@ -158,7 +161,7 @@ export async function yedekAyarKaydet(istek: YedeklemeAyarKaydet): Promise<Yedek
     }),
   })
   if (!yanit.ok) throw new Error(await hataOku(yanit, 'Ayar kaydedilemedi.'))
-  return ayarCevir((await yanit.json()) as AyarApi)
+  return ayarCevir((await apiGovdeOku<AyarApi>(yanit)))
 }
 
 export async function yedekAyarGuncelle(
@@ -176,7 +179,7 @@ export async function yedekAyarGuncelle(
     }),
   })
   if (!yanit.ok) throw new Error(await hataOku(yanit, 'Ayar güncellenemedi.'))
-  return ayarCevir((await yanit.json()) as AyarApi)
+  return ayarCevir((await apiGovdeOku<AyarApi>(yanit)))
 }
 
 export async function yedekAyarSil(id: string): Promise<void> {

@@ -1,5 +1,7 @@
-import type { Lisans, LisansGuncelleIstek, LisansOlusturIstek } from '../models/Lisans'
+﻿import type { Lisans, LisansGuncelleIstek, LisansOlusturIstek } from '../models/Lisans'
 import { apiIstek } from './apiIstemci'
+import { apiGovdeOku } from './apiGovde'
+import { sayfalamaOku, sayfalamaQuery } from './sayfalama'
 
 type LisansApiYaniti = {
   id: number
@@ -39,17 +41,17 @@ async function yanitiOku(yanit: Response, hataMesaji: string): Promise<LisansApi
     throw new Error(metin || hataMesaji)
   }
 
-  return (await yanit.json()) as LisansApiYaniti
+  return (await apiGovdeOku<LisansApiYaniti>(yanit))
 }
 
-export async function lisanslariGetir(): Promise<Lisans[]> {
-  const yanit = await apiIstek('/api/lisans')
+export async function lisanslariGetir(sayfa = 1, sayfaBoyutu = 100): Promise<Lisans[]> {
+  const yanit = await apiIstek(`/api/lisans?${sayfalamaQuery({ sayfa, sayfaBoyutu })}`)
   if (!yanit.ok) {
     throw new Error('Lisanslar alınamadı.')
   }
 
-  const veri = (await yanit.json()) as LisansApiYaniti[]
-  return veri.map(lisansaCevir)
+  const ham = await apiGovdeOku(yanit)
+  return sayfalamaOku<LisansApiYaniti>(ham as never).veriler.map(lisansaCevir)
 }
 
 export async function lisansGetir(id: number): Promise<Lisans> {

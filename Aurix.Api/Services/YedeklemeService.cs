@@ -15,6 +15,7 @@ namespace Aurix.Api.Services;
 public interface IYedeklemeService
 {
     Task<(YedekKayitDto? Kayit, string? Hata)> YedekAlAsync(YedekAlDto istek, int? olusturanKullaniciId);
+    Task<SayfalamaYanit<YedekKayitDto>> ListeleSayfaliAsync(YedekFiltreDto filtre);
     Task<List<YedekKayitDto>> ListeleAsync(YedekFiltreDto filtre);
     Task<(FileStream? Stream, string? DosyaAdi, string? ContentType, string? Hata)> IndirAsync(Guid id);
     Task<(bool Basarili, string? Hata)> SilAsync(Guid id);
@@ -47,6 +48,19 @@ public class YedeklemeService : IYedeklemeService
         _ortam = ortam;
         _configuration = configuration;
         _logger = logger;
+    }
+
+    public async Task<SayfalamaYanit<YedekKayitDto>> ListeleSayfaliAsync(YedekFiltreDto filtre)
+    {
+        var sayfaSonuc = await _repository.ListeleSayfaliAsync(filtre);
+        return new SayfalamaYanit<YedekKayitDto>
+        {
+            ToplamKayit = sayfaSonuc.ToplamKayit,
+            Sayfa = sayfaSonuc.Sayfa,
+            SayfaBoyutu = sayfaSonuc.SayfaBoyutu,
+            ToplamSayfa = sayfaSonuc.ToplamSayfa,
+            Veriler = sayfaSonuc.Veriler.Select(DtoCevir).ToList()
+        };
     }
 
     public async Task<List<YedekKayitDto>> ListeleAsync(YedekFiltreDto filtre)
@@ -413,15 +427,8 @@ public class YedeklemeService : IYedeklemeService
         HataMesaji = string.IsNullOrWhiteSpace(y.HataMesaji) ? null : y.HataMesaji
     };
 
-    private static string HassasTemizle(string? metin)
-    {
-        if (string.IsNullOrEmpty(metin)) return string.Empty;
-        return System.Text.RegularExpressions.Regex.Replace(
-            metin,
-            @"(password|sifre|şifre|PGPASSWORD)\s*[=:]\s*\S+",
-            "$1=***",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-    }
+    private static string HassasTemizle(string? metin) =>
+        Helpers.HassasVeriTemizleyici.Temizle(metin);
 
     private static string Truncate(string deger, int max) =>
         deger.Length <= max ? deger : deger[..max];

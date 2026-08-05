@@ -1,5 +1,6 @@
-import type { SistemAyar, SistemAyarGuncelleIstek } from '../models/SistemAyar'
+﻿import type { SistemAyar, SistemAyarGuncelleIstek } from '../models/SistemAyar'
 import { apiIstek } from './apiIstemci'
+import { apiGovdeOku } from './apiGovde'
 
 type SistemAyarApiYaniti = {
   id: number
@@ -22,7 +23,7 @@ export async function sistemAyarGetir(): Promise<SistemAyar> {
   if (!yanit.ok) {
     throw new Error('Sistem ayarları alınamadı.')
   }
-  return cevir((await yanit.json()) as SistemAyarApiYaniti)
+  return cevir((await apiGovdeOku<SistemAyarApiYaniti>(yanit)))
 }
 
 export async function sistemAyarGuncelle(istek: SistemAyarGuncelleIstek): Promise<SistemAyar> {
@@ -37,5 +38,5 @@ export async function sistemAyarGuncelle(istek: SistemAyarGuncelleIstek): Promis
   if (!yanit.ok) {
     throw new Error((await yanit.text()) || 'Sistem ayarları kaydedilemedi.')
   }
-  return cevir((await yanit.json()) as SistemAyarApiYaniti)
+  return cevir((await apiGovdeOku<SistemAyarApiYaniti>(yanit)))
 }

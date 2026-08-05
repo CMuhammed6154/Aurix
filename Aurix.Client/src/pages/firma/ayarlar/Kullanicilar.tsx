@@ -361,7 +361,7 @@ function KullanicilarSayfasi() {
             Şifre Değiştir — {sifreKullanici.AdSoyad}
           </h3>
           <p className="ax-text-muted">
-            Yeni şifre en az 3 karakter olmalıdır.
+            Yeni şifre en az 8 karakter olmalı; büyük harf, küçük harf ve rakam içermelidir.
           </p>
           <FormField label="Yeni Şifre" htmlFor="yeniSifre" zorunluMu>
             <Input
@@ -370,7 +370,7 @@ function KullanicilarSayfasi() {
               value={yeniSifre}
               onChange={(e) => setYeniSifre(e.target.value)}
               required
-              minLength={3}
+              minLength={8}
               autoComplete="new-password"
             />
           </FormField>

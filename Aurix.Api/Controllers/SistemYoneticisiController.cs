@@ -1,12 +1,14 @@
 using Aurix.Api.DTOs;
 using Aurix.Api.Helpers;
 using Aurix.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Aurix.Api.Controllers;
 
 [ApiController]
 [Route("api/sistemyoneticisi")]
+[Authorize(Policy = "SistemYoneticisi")]
 public class SistemYoneticisiController : ControllerBase
 {
     private readonly ISistemYoneticisiYonetimServisi _servis;
@@ -19,9 +21,11 @@ public class SistemYoneticisiController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<SistemYoneticisiDto>>> Listele()
+    public async Task<ActionResult> Listele(
+        [FromQuery] int sayfa = 1,
+        [FromQuery] int sayfaBoyutu = 20)
     {
-        return Ok(await _servis.ListeleAsync());
+        return Ok(await _servis.ListeleAsync(sayfa, sayfaBoyutu));
     }
 
     [HttpGet("{id:int}")]

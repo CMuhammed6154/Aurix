@@ -101,8 +101,10 @@ function YeniFirma() {
       if (!ilkSubeAdi.trim()) hatalar.ilkSubeAdi = 'İlk şube adı zorunludur.'
       if (!yoneticiAdSoyad.trim()) hatalar.yoneticiAdSoyad = 'Yönetici ad soyad zorunludur.'
       if (!yoneticiEmail.trim()) hatalar.yoneticiEmail = 'Yönetici e-posta zorunludur.'
-      if (yoneticiSifre.trim().length < 3) {
-        hatalar.yoneticiSifre = 'Şifre en az 3 karakter olmalıdır.'
+      if (yoneticiSifre.trim().length < 8) {
+        hatalar.yoneticiSifre = 'Şifre en az 8 karakter olmalıdır.'
+      } else if (!/[A-ZÇĞİÖŞÜ]/.test(yoneticiSifre) || !/[a-zçğıöşü]/.test(yoneticiSifre) || !/\d/.test(yoneticiSifre)) {
+        hatalar.yoneticiSifre = 'Şifre en az bir büyük harf, bir küçük harf ve bir rakam içermelidir.'
       }
     }
     setAlanHatalari(hatalar)

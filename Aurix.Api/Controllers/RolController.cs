@@ -8,8 +8,7 @@ namespace Aurix.Api.Controllers;
 
 [ApiController]
 [Route("api/rol")]
-[Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
-[FirmaYonetimGerekli]
+[Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaYoneticisi")]
 public class RolController : ControllerBase
 {
     private readonly IFirmaRolYonetimServisi _servis;
@@ -20,9 +19,11 @@ public class RolController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<FirmaRolDto>>> Listele()
+    public async Task<ActionResult> Listele(
+        [FromQuery] int sayfa = 1,
+        [FromQuery] int sayfaBoyutu = 20)
     {
-        return Ok(await _servis.ListeleAsync(User));
+        return Ok(await _servis.ListeleAsync(User, sayfa, sayfaBoyutu));
     }
 
     [HttpGet("varsayilan-adlar")]

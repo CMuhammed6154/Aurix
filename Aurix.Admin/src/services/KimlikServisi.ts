@@ -1,6 +1,7 @@
-import type { KullaniciOturum } from '../models/KullaniciOturum'
+﻿import type { KullaniciOturum } from '../models/KullaniciOturum'
 import { API_TABAN_ADRESI } from './apiAyarlari'
 import { apiIstek } from './apiIstemci'
+import { apiGovdeOku } from './apiGovde'
 import { oturumKaydet, oturumTemizle } from './oturumDeposu'
 
 type GirisApiYaniti = {
@@ -22,7 +23,7 @@ export async function girisYap(email: string, sifre: string): Promise<KullaniciO
     throw new Error('E-posta veya şifre hatalı.')
   }
 
-  const veri = (await yanit.json()) as GirisApiYaniti
+  const veri = (await apiGovdeOku<GirisApiYaniti>(yanit))
   const oturum: KullaniciOturum = {
     Token: veri.token,
     SonKullanma: veri.sonKullanma,

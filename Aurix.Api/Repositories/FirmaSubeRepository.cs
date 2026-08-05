@@ -1,4 +1,6 @@
 using Aurix.Api.Data;
+using Aurix.Api.DTOs;
+using Aurix.Api.Helpers;
 using Aurix.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,6 +8,7 @@ namespace Aurix.Api.Repositories;
 
 public interface IFirmaSubeRepository
 {
+    Task<SayfalamaYanit<FirmaSube>> ListeleSayfaliAsync(int? firmaId, int sayfa, int sayfaBoyutu);
     Task<List<FirmaSube>> ListeleAsync(int? firmaId = null);
     Task<List<FirmaSube>> FirmaSubeleriniListeleAsync(int firmaId);
     Task<FirmaSube?> GetirAsync(int id);
@@ -24,6 +27,19 @@ public class FirmaSubeRepository : IFirmaSubeRepository
         _db = db;
     }
 
+    public async Task<SayfalamaYanit<FirmaSube>> ListeleSayfaliAsync(int? firmaId, int sayfa, int sayfaBoyutu)
+    {
+        var sorgu = _db.FirmaSube.AsNoTracking().AsQueryable();
+        if (firmaId.HasValue)
+        {
+            sorgu = sorgu.Where(s => s.FirmaId == firmaId.Value);
+        }
+
+        sorgu = sorgu.OrderBy(s => s.FirmaId).ThenBy(s => s.SubeAdi);
+        return await SayfalamaYardimcisi.SorgulaAsync(sorgu, sayfa, sayfaBoyutu);
+    }
+
+    /// <summary>İç senkron / iş kuralları için; HTTP listeleri ListeleSayfaliAsync kullanır.</summary>
     public async Task<List<FirmaSube>> ListeleAsync(int? firmaId = null)
     {
         var sorgu = _db.FirmaSube.AsNoTracking().AsQueryable();

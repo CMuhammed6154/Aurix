@@ -15,6 +15,7 @@ import type { FirmaSube } from '../models/FirmaSube'
 import {
   firmaSubeAktifYap,
   firmaSubeleriniGetir,
+  firmaSubeLisansLimitGetir,
   firmaSubePasifYap,
 } from '../services/FirmaSubeServisi'
 import { tarihGoster } from '../utils/tarihYardimcisi'
@@ -26,6 +27,12 @@ type Props = {
 function SubeListesi({ firmaId }: Props) {
   const navigate = useNavigate()
   const [subeler, setSubeler] = useState<FirmaSube[]>([])
+  const [limit, setLimit] = useState<{
+    AktifSubeSayisi: number
+    MaksimumSubeSayisi: number
+    KalanSubeHakki: number
+    YeniSubeAcilabilirMi: boolean
+  } | null>(null)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState('')
   const [basari, setBasari] = useState('')
@@ -35,10 +42,16 @@ function SubeListesi({ firmaId }: Props) {
     try {
       setYukleniyor(true)
       setHata('')
-      setSubeler(await firmaSubeleriniGetir(firmaId))
+      const [liste, lisansLimit] = await Promise.all([
+        firmaSubeleriniGetir(firmaId),
+        firmaSubeLisansLimitGetir(firmaId),
+      ])
+      setSubeler(liste)
+      setLimit(lisansLimit)
     } catch (err) {
       setHata(err instanceof Error ? err.message : 'Şubeler yüklenemedi.')
       setSubeler([])
+      setLimit(null)
     } finally {
       setYukleniyor(false)
     }
@@ -70,6 +83,7 @@ function SubeListesi({ firmaId }: Props) {
   }
 
   const taban = `/yonetim/firmalar/detay/${firmaId}/subeler`
+  const yeniAcilabilir = limit?.YeniSubeAcilabilirMi !== false
 
   return (
     <Card>
@@ -77,14 +91,25 @@ function SubeListesi({ firmaId }: Props) {
         <div>
           <h2 className="ax-text-h3">Şubeler</h2>
           <p className="ax-text-muted">
-            Şube silinmez; yalnızca aktif / pasif yapılır. Pasif şubeye kullanıcı atanamaz.
+            Şube oluşturma ve aktif/pasif işlemleri yalnızca Aurix Admin panelinden yapılır.
+            Lisans limiti aşılamaz.
           </p>
+          {limit && (
+            <p className="ax-text-muted" style={{ marginTop: 8 }}>
+              Aktif şube: <strong>{limit.AktifSubeSayisi}</strong>
+              {' / '}
+              Lisans maksimum: <strong>{limit.MaksimumSubeSayisi}</strong>
+              {' · '}
+              Kalan hak: <strong>{limit.KalanSubeHakki}</strong>
+            </p>
+          )}
         </div>
         <Button
           variant="primary"
           size="sm"
           onClick={() => navigate(`${taban}/yeni`)}
-          disabled={islemde}
+          disabled={islemde || !yeniAcilabilir}
+          title={!yeniAcilabilir ? 'Lisans şube limiti dolu' : undefined}
         >
           Yeni Şube
         </Button>
@@ -100,9 +125,11 @@ function SubeListesi({ firmaId }: Props) {
             baslik="Şube kaydı yok"
             aciklama="Bu firmaya henüz şube eklenmemiş."
             aksiyon={
-              <Button variant="primary" size="sm" onClick={() => navigate(`${taban}/yeni`)}>
-                Yeni Şube
-              </Button>
+              yeniAcilabilir ? (
+                <Button variant="primary" size="sm" onClick={() => navigate(`${taban}/yeni`)}>
+                  Yeni Şube
+                </Button>
+              ) : undefined
             }
           />
         ) : (

@@ -1,3 +1,4 @@
+using Aurix.Api.Authorization;
 using Aurix.Api.DTOs;
 using Aurix.Api.Filters;
 using Aurix.Api.Helpers;
@@ -10,7 +11,6 @@ namespace Aurix.Api.Controllers;
 [ApiController]
 [Route("api/dosyalar")]
 [Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
-[FirmaYonetimGerekli]
 public class DosyaController : ControllerBase
 {
     private readonly IDosyaService _dosyaService;
@@ -29,6 +29,7 @@ public class DosyaController : ControllerBase
 
     /// <summary>POST /api/dosyalar/yukle — multipart: dosya + dosyaTuru</summary>
     [HttpPost("yukle")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Ekle, YetkiKodlari.Ayarlar.Guncelle)]
     [RequestSizeLimit(20 * 1024 * 1024)]
     public async Task<ActionResult<DosyaBilgisiDto>> Yukle(
         [FromForm] IFormFile? dosya,
@@ -54,8 +55,8 @@ public class DosyaController : ControllerBase
         }
 
         var aciklama = sonuc!.DosyaTuru.Equals(DosyaTurleri.Logo, StringComparison.OrdinalIgnoreCase)
-            ? "Logo yüklendi."
-            : $"Dosya yüklendi: {sonuc.OrjinalDosyaAdi}";
+            ? $"Logo yüklendi: {sonuc.OrjinalDosyaAdi} ({sonuc.DosyaAdi})"
+            : $"Dosya yüklendi: {sonuc.OrjinalDosyaAdi} ({sonuc.DosyaAdi})";
 
         await _logServisi.EkleAsync(
             kullaniciId,
@@ -67,10 +68,17 @@ public class DosyaController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Goruntule)]
     public async Task<ActionResult<DosyaBilgisiDto>> Getir(Guid id)
     {
         var firmaId = await _oturumBaglanti.FirmaIdAlAsync(User);
-        var (dosya, hata) = await _dosyaService.GetirAsync(id, firmaId);
+        var (dosya, hata, yasak) = await _dosyaService.GetirAsync(id, firmaId);
+        if (yasak)
+        {
+            YetkiYanitYardimcisi.YetkiReddiLogla(HttpContext, "Dosya okuma: tenant dışı erişim denemesi.");
+            return YetkiYanitYardimcisi.ForbidSonucu(hata, HttpContext);
+        }
+
         if (hata is not null)
         {
             return NotFound(new { mesaj = hata });
@@ -80,10 +88,17 @@ public class DosyaController : ControllerBase
     }
 
     [HttpGet("{id:guid}/indir")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Goruntule)]
     public async Task<IActionResult> Indir(Guid id)
     {
         var firmaId = await _oturumBaglanti.FirmaIdAlAsync(User);
-        var (kayit, tamYol, hata) = await _dosyaService.IndirmeHazirlaAsync(id, firmaId);
+        var (kayit, tamYol, hata, yasak) = await _dosyaService.IndirmeHazirlaAsync(id, firmaId);
+        if (yasak)
+        {
+            YetkiYanitYardimcisi.YetkiReddiLogla(HttpContext, "Dosya indirme: tenant dışı erişim denemesi.");
+            return YetkiYanitYardimcisi.ForbidSonucu(hata, HttpContext);
+        }
+
         if (hata is not null || kayit is null)
         {
             return NotFound(new { mesaj = hata ?? "Dosya bulunamadı." });
@@ -92,7 +107,7 @@ public class DosyaController : ControllerBase
         await _logServisi.EkleAsync(
             KimlikYardimcisi.KullaniciIdAl(User),
             "DosyaIndirme",
-            $"Dosya indirildi: {kayit.OrjinalDosyaAdi}",
+            $"Dosya indirildi: {kayit.OrjinalDosyaAdi} ({kayit.DosyaAdi})",
             firmaId);
 
         var mime = string.IsNullOrWhiteSpace(kayit.MimeType)
@@ -103,10 +118,17 @@ public class DosyaController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Sil)]
     public async Task<IActionResult> Sil(Guid id)
     {
         var firmaId = await _oturumBaglanti.FirmaIdAlAsync(User);
-        var (basarili, hata) = await _dosyaService.SilAsync(id, firmaId);
+        var (basarili, hata, yasak, orjinalAd) = await _dosyaService.SilAsync(id, firmaId);
+        if (yasak)
+        {
+            YetkiYanitYardimcisi.YetkiReddiLogla(HttpContext, "Dosya silme: tenant dışı erişim denemesi.");
+            return YetkiYanitYardimcisi.ForbidSonucu(hata, HttpContext);
+        }
+
         if (!basarili)
         {
             return NotFound(new { mesaj = hata ?? "Dosya bulunamadı." });
@@ -115,7 +137,7 @@ public class DosyaController : ControllerBase
         await _logServisi.EkleAsync(
             KimlikYardimcisi.KullaniciIdAl(User),
             "DosyaSilme",
-            "Dosya silindi.",
+            $"Dosya silindi: {orjinalAd ?? id.ToString()}",
             firmaId);
 
         return NoContent();

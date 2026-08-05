@@ -1,10 +1,11 @@
-import type {
+﻿import type {
   Bildirim,
   BildirimListe,
   BildirimOlusturIstek,
   BildirimOlusturSonuc,
 } from '../models/Bildirim'
 import { apiIstek } from './apiIstemci'
+import { apiGovdeOku } from './apiGovde'
 
 type BildirimApi = {
   id?: string
@@ -73,7 +74,7 @@ export async function bildirimleriGetir(): Promise<BildirimListe> {
     throw new Error(await hataOku(yanit, 'Bildirimler alınamadı.'))
   }
 
-  return listeCevir((await yanit.json()) as Record<string, unknown>)
+  return listeCevir(await apiGovdeOku<Record<string, unknown>>(yanit))
 }
 
 export async function bildirimYonetimListele(): Promise<BildirimListe> {
@@ -82,7 +83,7 @@ export async function bildirimYonetimListele(): Promise<BildirimListe> {
     throw new Error(await hataOku(yanit, 'Duyurular alınamadı.'))
   }
 
-  return listeCevir((await yanit.json()) as Record<string, unknown>)
+  return listeCevir(await apiGovdeOku<Record<string, unknown>>(yanit))
 }
 
 export async function bildirimOlustur(istek: BildirimOlusturIstek): Promise<BildirimOlusturSonuc> {
@@ -102,7 +103,7 @@ export async function bildirimOlustur(istek: BildirimOlusturIstek): Promise<Bild
     throw new Error(await hataOku(yanit, 'Duyuru kaydedilemedi.'))
   }
 
-  const veri = (await yanit.json()) as Record<string, unknown>
+  const veri = await apiGovdeOku<Record<string, unknown>>(yanit)
   const bildirimHam = (veri.bildirim ?? veri.Bildirim) as BildirimApi | undefined
   if (!bildirimHam) {
     throw new Error('Duyuru kaydedildi ancak yanıt okunamadı.')
@@ -120,7 +121,7 @@ export async function bildirimOkunduYap(id: string): Promise<Bildirim> {
     throw new Error(await hataOku(yanit, 'Bildirim güncellenemedi.'))
   }
 
-  return cevir((await yanit.json()) as BildirimApi)
+  return cevir((await apiGovdeOku<BildirimApi>(yanit)))
 }
 
 export async function bildirimTumuOkundu(): Promise<number> {
@@ -129,6 +130,6 @@ export async function bildirimTumuOkundu(): Promise<number> {
     throw new Error(await hataOku(yanit, 'Bildirimler güncellenemedi.'))
   }
 
-  const veri = (await yanit.json()) as Record<string, unknown>
+  const veri = await apiGovdeOku<Record<string, unknown>>(yanit)
   return Number(veri.adet ?? veri.Adet ?? 0)
 }

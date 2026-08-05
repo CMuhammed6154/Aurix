@@ -7,7 +7,7 @@ namespace Aurix.Api.Services;
 
 public interface ILisansPaketiYonetimServisi
 {
-    Task<List<LisansPaketiDto>> ListeleAsync(bool sadeceAktif = false);
+    Task<SayfalamaYanit<LisansPaketiDto>> ListeleAsync(bool sadeceAktif = false, int sayfa = 1, int sayfaBoyutu = 20);
     Task<LisansPaketiDto?> GetirAsync(Guid id);
     Task<(LisansPaketiDto? Kayit, string? Hata)> OlusturAsync(LisansPaketiOlusturDto dto);
     Task<(LisansPaketiDto? Kayit, string? Hata)> GuncelleAsync(Guid id, LisansPaketiGuncelleDto dto);
@@ -27,10 +27,20 @@ public class LisansPaketiYonetimServisi : ILisansPaketiYonetimServisi
 
     public List<string> ModulSecenekleriniGetir() => LisansModulYardimcisi.VarsayilanModuller.ToList();
 
-    public async Task<List<LisansPaketiDto>> ListeleAsync(bool sadeceAktif = false)
+    public async Task<SayfalamaYanit<LisansPaketiDto>> ListeleAsync(
+        bool sadeceAktif = false,
+        int sayfa = 1,
+        int sayfaBoyutu = 20)
     {
-        var paketler = await _repository.ListeleAsync(sadeceAktif);
-        return paketler.Select(DtoyaCevir).ToList();
+        var sayfaSonuc = await _repository.ListeleSayfaliAsync(sadeceAktif, sayfa, sayfaBoyutu);
+        return new SayfalamaYanit<LisansPaketiDto>
+        {
+            ToplamKayit = sayfaSonuc.ToplamKayit,
+            Sayfa = sayfaSonuc.Sayfa,
+            SayfaBoyutu = sayfaSonuc.SayfaBoyutu,
+            ToplamSayfa = sayfaSonuc.ToplamSayfa,
+            Veriler = sayfaSonuc.Veriler.Select(DtoyaCevir).ToList()
+        };
     }
 
     public async Task<LisansPaketiDto?> GetirAsync(Guid id)

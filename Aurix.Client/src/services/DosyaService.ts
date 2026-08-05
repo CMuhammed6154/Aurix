@@ -1,6 +1,7 @@
-import type { DosyaBilgisi, DosyaTuru } from '../models/DosyaBilgisi'
+﻿import type { DosyaBilgisi, DosyaTuru } from '../models/DosyaBilgisi'
 import { API_TABAN_ADRESI } from './apiAyarlari'
-import { apiHataOku, apiIstek } from './apiIstemci'
+import { apiIstek } from './apiIstemci'
+import { apiGovdeOku, apiHataOku } from './apiGovde'
 
 type DosyaApiYaniti = {
   id: string
@@ -18,6 +19,8 @@ type DosyaApiYaniti = {
   erisimUrl: string
 }
 
+const INDIR_YOLU = /\/api\/dosyalar\/([0-9a-fA-F-]{36})\/indir(?:\?|$)/
+
 function dosyayaCevir(kayit: DosyaApiYaniti): DosyaBilgisi {
   return {
     Id: kayit.id,
@@ -32,16 +35,36 @@ function dosyayaCevir(kayit: DosyaApiYaniti): DosyaBilgisi {
     YukleyenKullaniciId: kayit.yukleyenKullaniciId ?? null,
     OlusturmaTarihi: kayit.olusturmaTarihi,
     AktifMi: kayit.aktifMi,
-    ErisimUrl: tamErisimUrl(kayit.erisimUrl),
+    ErisimUrl: kayit.erisimUrl || `/api/dosyalar/${kayit.id}/indir`,
   }
 }
 
-/** Statik /uploads yolunu API tabanı ile birleştirir */
+/** API indirme yolu (Authorization gerekir; img src için blob kullanın). */
 export function tamErisimUrl(erisimUrl: string): string {
   if (!erisimUrl) return ''
   if (/^https?:\/\//i.test(erisimUrl)) return erisimUrl
   const yol = erisimUrl.startsWith('/') ? erisimUrl : `/${erisimUrl}`
   return `${API_TABAN_ADRESI}${yol}`
+}
+
+/** Yetkili indirme ile blob URL üretir (önizleme). Object URL'i revoke etmeyi unutmayın. */
+export async function dosyaOnizlemeBlobUrlAl(erisimUrl: string): Promise<string | null> {
+  if (!erisimUrl) return null
+
+  const eslesme = erisimUrl.match(INDIR_YOLU)
+  if (eslesme) {
+    const yanit = await apiIstek(`/api/dosyalar/${eslesme[1]}/indir`)
+    if (!yanit.ok) return null
+    const blob = await yanit.blob()
+    return URL.createObjectURL(blob)
+  }
+
+  // Eski /uploads statik adresleri artık public değil; önizlenemez
+  if (erisimUrl.includes('/uploads/')) {
+    return null
+  }
+
+  return tamErisimUrl(erisimUrl)
 }
 
 export async function dosyaYukle(
@@ -61,7 +84,7 @@ export async function dosyaYukle(
     throw new Error(await apiHataOku(yanit, 'Dosya yüklenemedi.'))
   }
 
-  return dosyayaCevir((await yanit.json()) as DosyaApiYaniti)
+  return dosyayaCevir((await apiGovdeOku<DosyaApiYaniti>(yanit)))
 }
 
 export async function dosyaGetir(id: string): Promise<DosyaBilgisi> {
@@ -70,7 +93,7 @@ export async function dosyaGetir(id: string): Promise<DosyaBilgisi> {
     throw new Error(await apiHataOku(yanit, 'Dosya bilgisi alınamadı.'))
   }
 
-  return dosyayaCevir((await yanit.json()) as DosyaApiYaniti)
+  return dosyayaCevir((await apiGovdeOku<DosyaApiYaniti>(yanit)))
 }
 
 export async function dosyaSil(id: string): Promise<void> {

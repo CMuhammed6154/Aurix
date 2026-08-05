@@ -1,11 +1,13 @@
 using Aurix.Api.DTOs;
 using Aurix.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Aurix.Api.Controllers;
 
 [ApiController]
 [Route("api/sistem-loglari")]
+[Authorize(Policy = "SistemYoneticisi")]
 public class SistemLoglariController : ControllerBase
 {
     private readonly ISistemLogServisi _logServisi;
@@ -16,7 +18,7 @@ public class SistemLoglariController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<SistemLogDto>>> Listele(
+    public async Task<ActionResult> Listele(
         [FromQuery] DateTime? baslangicTarihi,
         [FromQuery] DateTime? bitisTarihi,
         [FromQuery] int? firmaId,
@@ -24,9 +26,10 @@ public class SistemLoglariController : ControllerBase
         [FromQuery] int? kullaniciId,
         [FromQuery] string? kullaniciAdi,
         [FromQuery] bool? basariliMi,
-        [FromQuery] int adet = 200)
+        [FromQuery] int sayfa = 1,
+        [FromQuery] int sayfaBoyutu = 20)
     {
-        var filtre = new SistemLogFiltreDto
+        return Ok(await _logServisi.ListeleSayfaliAsync(new SistemLogFiltreDto
         {
             BaslangicTarihi = baslangicTarihi,
             BitisTarihi = bitisTarihi,
@@ -35,10 +38,9 @@ public class SistemLoglariController : ControllerBase
             KullaniciId = kullaniciId,
             KullaniciAdi = kullaniciAdi,
             BasariliMi = basariliMi,
-            Adet = adet
-        };
-
-        return Ok(await _logServisi.ListeleAsync(filtre));
+            Sayfa = sayfa,
+            SayfaBoyutu = sayfaBoyutu
+        }));
     }
 
     [HttpGet("{id:guid}")]
@@ -49,10 +51,11 @@ public class SistemLoglariController : ControllerBase
     }
 
     [HttpGet("firma/{firmaId:int}")]
-    public async Task<ActionResult<List<SistemLogDto>>> FirmaLoglari(
+    public async Task<ActionResult> FirmaLoglari(
         int firmaId,
-        [FromQuery] int adet = 200)
+        [FromQuery] int sayfa = 1,
+        [FromQuery] int sayfaBoyutu = 20)
     {
-        return Ok(await _logServisi.FirmaLoglariAsync(firmaId, adet));
+        return Ok(await _logServisi.FirmaLoglariAsync(firmaId, sayfa, sayfaBoyutu));
     }
 }

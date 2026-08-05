@@ -8,8 +8,7 @@ using Microsoft.AspNetCore.Diagnostics;
 namespace Aurix.Api.Middleware;
 
 /// <summary>
-/// Merkezi exception yakalama: HataLoglari + SistemLog + standart ApiHataCevabi.
-/// İstemciye StackTrace gönderilmez.
+/// Merkezi exception yakalama: HataLoglari + SistemLog + standart ApiHataYanit.
 /// </summary>
 public sealed class GlobalExceptionHandler : IExceptionHandler
 {
@@ -31,6 +30,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
     {
         var (status, kod, kategori, mesaj) = Siniflandir(exception);
         var hataId = Guid.NewGuid();
+        var istekId = IstekIdMiddleware.Al(httpContext);
 
         try
         {
@@ -44,7 +44,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                 ? KimlikYardimcisi.KullaniciIdAl(user)
                 : KimlikYardimcisi.SistemYoneticisiIdAl(user);
 
-            var requestUrl = Truncate(
+            var requestUrl = HassasVeriTemizleyici.Truncate(
                 $"{httpContext.Request.Path}{httpContext.Request.QueryString}",
                 500);
 
@@ -54,8 +54,8 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                 FirmaId = firmaId,
                 KullaniciId = kullaniciId,
                 HataKodu = kod,
-                HataMesaji = HataLogService.HassasTemizle(mesaj),
-                StackTrace = HataLogService.HassasTemizle(exception.ToString()),
+                HataMesaji = HassasVeriTemizleyici.Temizle(mesaj),
+                StackTrace = HassasVeriTemizleyici.Temizle(exception.ToString()),
                 RequestUrl = requestUrl,
                 HttpMethod = httpContext.Request.Method,
                 IpAdresi = SistemLogYardimcisi.IpAdresiAl(httpContext),
@@ -66,7 +66,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             await sistemLog.EkleAsync(
                 kullaniciId,
                 "SistemHatasi",
-                $"{kategori} [{kod}] HataId={hataId}: {Truncate(mesaj, 300)}",
+                $"{kategori} [{kod}] IstekId={istekId} HataId={hataId}: {HassasVeriTemizleyici.Truncate(HassasVeriTemizleyici.Temizle(mesaj), 300)}",
                 firmaId,
                 basariliMi: false);
         }
@@ -77,19 +77,17 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
         _logger.LogError(
             exception,
-            "Yakalanan hata. HataId={HataId} Kod={Kod} Path={Path}",
+            "Yakalanan hata. IstekId={IstekId} HataId={HataId} Kod={Kod} Path={Path}",
+            istekId,
             hataId,
             kod,
             httpContext.Request.Path);
 
-        var cevap = new ApiHataCevabi
-        {
-            Basarili = false,
-            Mesaj = KullaniciMesaji(status, mesaj),
-            Kod = kod,
-            Tarih = DateTime.UtcNow,
-            HataId = hataId
-        };
+        var cevap = ApiYanitFabrikasi.Hata(
+            istekId,
+            kod,
+            KullaniciMesaji(status, mesaj),
+            hataId: hataId);
 
         httpContext.Response.StatusCode = status;
         httpContext.Response.ContentType = "application/json";
@@ -119,26 +117,22 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                 StatusCodes.Status404NotFound,
                 HataKodlari.NotFound,
                 HataKategorileri.NotFound,
-                string.IsNullOrWhiteSpace(exception.Message)
-                    ? "Kayıt bulunamadı."
-                    : exception.Message);
+                "Kayıt bulunamadı.");
         }
 
         if (exception is ArgumentException or ArgumentNullException or FormatException)
         {
             return (
-                StatusCodes.Status400BadRequest,
+                StatusCodes.Status422UnprocessableEntity,
                 HataKodlari.Validation,
                 HataKategorileri.Validation,
-                string.IsNullOrWhiteSpace(exception.Message)
-                    ? "Geçersiz istek."
-                    : exception.Message);
+                "Geçersiz istek.");
         }
 
         if (exception is BadHttpRequestException badHttp)
         {
             return (
-                badHttp.StatusCode,
+                badHttp.StatusCode >= 400 ? badHttp.StatusCode : StatusCodes.Status400BadRequest,
                 HataKodlari.Validation,
                 HataKategorileri.Validation,
                 "Geçersiz HTTP isteği.");
@@ -151,7 +145,6 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             "Beklenmeyen bir hata oluştu.");
     }
 
-    /// <summary>500'de genel mesaj; bilinen hatalarda güvenli mesaj.</summary>
     private static string KullaniciMesaji(int status, string mesaj)
     {
         if (status >= 500)
@@ -159,12 +152,9 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             return "Beklenmeyen bir hata oluştu.";
         }
 
-        return string.IsNullOrWhiteSpace(mesaj) ? "İşlem tamamlanamadı." : Truncate(mesaj, 400);
-    }
-
-    private static string Truncate(string? deger, int max)
-    {
-        var t = deger ?? string.Empty;
-        return t.Length <= max ? t : t[..max];
+        var temiz = HassasVeriTemizleyici.Temizle(mesaj);
+        return string.IsNullOrWhiteSpace(temiz)
+            ? "İşlem tamamlanamadı."
+            : HassasVeriTemizleyici.Truncate(temiz, 400);
     }
 }

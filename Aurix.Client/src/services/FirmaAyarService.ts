@@ -1,5 +1,6 @@
-import type { FirmaAyar, FirmaAyarGuncelleIstek } from '../models/FirmaAyar'
-import { apiHataOku, apiIstek } from './apiIstemci'
+﻿import type { FirmaAyar, FirmaAyarGuncelleIstek } from '../models/FirmaAyar'
+import { apiIstek } from './apiIstemci'
+import { apiGovdeOku, apiHataOku } from './apiGovde'
 
 type FirmaAyarApiYaniti = {
   id: number
@@ -51,7 +52,7 @@ export async function firmaAyarGetir(): Promise<FirmaAyar> {
     throw new Error(await apiHataOku(yanit, 'Firma ayarları alınamadı.'))
   }
 
-  return ayaraCevir((await yanit.json()) as FirmaAyarApiYaniti)
+  return ayaraCevir((await apiGovdeOku<FirmaAyarApiYaniti>(yanit)))
 }
 
 export async function firmaAyarGuncelle(istek: FirmaAyarGuncelleIstek): Promise<FirmaAyar> {
@@ -80,5 +81,5 @@ export async function firmaAyarGuncelle(istek: FirmaAyarGuncelleIstek): Promise<
     throw new Error(await apiHataOku(yanit, 'Firma ayarları güncellenemedi.'))
   }
 
-  return ayaraCevir((await yanit.json()) as FirmaAyarApiYaniti)
+  return ayaraCevir((await apiGovdeOku<FirmaAyarApiYaniti>(yanit)))
 }

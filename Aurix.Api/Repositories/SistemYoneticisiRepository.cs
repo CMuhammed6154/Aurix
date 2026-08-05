@@ -1,4 +1,6 @@
 using Aurix.Api.Data;
+using Aurix.Api.DTOs;
+using Aurix.Api.Helpers;
 using Aurix.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,12 +15,12 @@ public class SistemYoneticisiRepository : ISistemYoneticisiRepository
         _db = db;
     }
 
-    public async Task<List<SistemYoneticisi>> ListeleAsync()
+    public async Task<SayfalamaYanit<SistemYoneticisi>> ListeleSayfaliAsync(int sayfa, int sayfaBoyutu)
     {
-        return await _db.SistemYoneticisi
+        var sorgu = _db.SistemYoneticisi
             .AsNoTracking()
-            .OrderByDescending(y => y.OlusturmaTarihi)
-            .ToListAsync();
+            .OrderByDescending(y => y.OlusturmaTarihi);
+        return await SayfalamaYardimcisi.SorgulaAsync(sorgu, sayfa, sayfaBoyutu);
     }
 
     public async Task<SistemYoneticisi?> GetirAsync(int id)

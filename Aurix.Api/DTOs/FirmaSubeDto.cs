@@ -58,3 +58,27 @@ public class FirmaSubeOzetDto
     public int SubeId { get; set; }
     public string SubeAdi { get; set; } = string.Empty;
 }
+
+/// <summary>Aktif şube sayısı vs lisans MaxSubeSayisi.</summary>
+public class FirmaSubeLisansLimitDto
+{
+    public int FirmaId { get; set; }
+    public int AktifSubeSayisi { get; set; }
+    public int MaksimumSubeSayisi { get; set; }
+    public int KalanSubeHakki { get; set; }
+    public bool YeniSubeAcilabilirMi { get; set; }
+}
+
+/// <summary>Firma kullanıcısının düzenleyebileceği alanlar (oluşturma / aktif-pasif yok).</summary>
+public class FirmaSubeFirmaGuncelleDto
+{
+    public string? YetkiliKisi { get; set; }
+    public string? Telefon { get; set; }
+    public string? Email { get; set; }
+    public string? Adres { get; set; }
+    public string? Il { get; set; }
+    public string? Ilce { get; set; }
+    public string? PostaKodu { get; set; }
+    public string? VergiDairesi { get; set; }
+    public string? VergiNo { get; set; }
+}

@@ -9,8 +9,7 @@ namespace Aurix.Api.Controllers;
 
 [ApiController]
 [Route("api/kullanici")]
-[Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
-[FirmaYonetimGerekli]
+[Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaYoneticisi")]
 public class KullaniciController : ControllerBase
 {
     private readonly IFirmaKullaniciYonetimServisi _servis;
@@ -28,9 +27,11 @@ public class KullaniciController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<FirmaKullaniciDto>>> Listele()
+    public async Task<ActionResult> Listele(
+        [FromQuery] int sayfa = 1,
+        [FromQuery] int sayfaBoyutu = 20)
     {
-        return Ok(await _servis.ListeleAsync(User));
+        return Ok(await _servis.ListeleAsync(User, sayfa, sayfaBoyutu));
     }
 
     [HttpGet("{id:int}")]

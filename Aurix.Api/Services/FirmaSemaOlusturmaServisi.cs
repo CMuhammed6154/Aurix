@@ -9,7 +9,10 @@ public interface IFirmaSemaOlusturmaServisi
         string yoneticiAdSoyad,
         string yoneticiEmail,
         string yoneticiSifre,
-        int ilkSubeId);
+        int ilkSubeId,
+        Guid ilkSubeGuid,
+        string ilkSubeAdi,
+        string ilkSubeKodu);
 }
 
 public class FirmaSemaOlusturmaServisi : IFirmaSemaOlusturmaServisi
@@ -26,12 +29,22 @@ public class FirmaSemaOlusturmaServisi : IFirmaSemaOlusturmaServisi
         string yoneticiAdSoyad,
         string yoneticiEmail,
         string yoneticiSifre,
-        int ilkSubeId)
+        int ilkSubeId,
+        Guid ilkSubeGuid,
+        string ilkSubeAdi,
+        string ilkSubeKodu)
     {
         await _semaOlusturucu.TablolariOlusturAsync(baglantiDizesi);
         await _semaOlusturucu.VarsayilanRolleriEkleAsync(baglantiDizesi);
         await _semaOlusturucu.VarsayilanSayfalariEkleAsync(baglantiDizesi);
         await _semaOlusturucu.VarsayilanRolSayfaYetkileriniBaglaAsync(baglantiDizesi);
+        // Önce operasyonel Subeler kaydı (KullaniciSube FK buna bağlı)
+        await _semaOlusturucu.SubeEkleAsync(
+            baglantiDizesi,
+            ilkSubeId,
+            ilkSubeGuid,
+            ilkSubeAdi,
+            ilkSubeKodu);
         var kullaniciId = await _semaOlusturucu.IlkYoneticiOlusturAsync(
             baglantiDizesi,
             yoneticiAdSoyad,

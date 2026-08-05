@@ -1,25 +1,68 @@
 using System.Text;
+using System.Text.Json;
+using Aurix.Api.Authorization;
 using Aurix.Api.Data;
+using Aurix.Api.DTOs;
+using Aurix.Api.Filters;
 using Aurix.Api.FirmaDatabase;
+using Aurix.Api.Helpers;
+using Aurix.Api.Middleware;
 using Aurix.Api.Options;
 using Aurix.Api.Repositories;
 using Aurix.Api.Services;
+using FluentValidation;
+using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Policy;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers()
+builder.Services.AddControllers(options =>
+    {
+        options.Filters.Add<ApiYanitSarmalayiciFilter>();
+    })
     .AddJsonOptions(options =>
     {
-        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+        options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
     });
+
+builder.Services.AddFluentValidationAutoValidation();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var istekId = IstekIdMiddleware.Al(context.HttpContext);
+        var hatalar = context.ModelState
+            .Where(x => x.Value?.Errors.Count > 0)
+            .SelectMany(x => x.Value!.Errors.Select(e =>
+                string.IsNullOrWhiteSpace(e.ErrorMessage)
+                    ? $"{x.Key}: geçersiz değer."
+                    : e.ErrorMessage))
+            .Distinct()
+            .ToList();
+
+        var cevap = ApiYanitFabrikasi.Hata(
+            istekId,
+            HataKodlari.Validation,
+            hatalar.FirstOrDefault() ?? "Doğrulama hatası.",
+            hatalar);
+
+        return new ObjectResult(cevap)
+        {
+            StatusCode = StatusCodes.Status422UnprocessableEntity
+        };
+    };
+});
+
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddCors(options =>
 {
@@ -33,14 +76,19 @@ builder.Services.AddCors(options =>
     });
 });
 
-var merkezBaglanti = builder.Configuration["BaglantiDizeleri:MerkezVeritabani"]
-    ?? throw new InvalidOperationException("Merkez veritabanı bağlantı dizesi bulunamadı.");
+// Hassas değerler: önce AURIX_* ortam değişkeni, yoksa User Secrets / config; appsettings'te tutulmaz.
+BaglantiSifrelemeYardimcisi.Yapilandir(builder.Configuration);
+
+var merkezBaglanti = GizliAyarOkuyucu.MerkezBaglantiAl(builder.Configuration);
 
 builder.Services.AddDbContext<AurixMerkezDbContext>(options =>
     options.UseNpgsql(merkezBaglanti));
 
-var jwtSecret = builder.Configuration["Jwt:SecretKey"]
-    ?? throw new InvalidOperationException("Jwt:SecretKey bulunamadı.");
+var jwtAdminSecret = GizliAyarOkuyucu.JwtAdminSecretAl(builder.Configuration);
+var jwtFirmaSecret = GizliAyarOkuyucu.JwtFirmaSecretAl(builder.Configuration);
+GizliAyarOkuyucu.JwtSecretUzunlugunuDogrula(jwtAdminSecret, "Jwt:AdminSecret");
+GizliAyarOkuyucu.JwtSecretUzunlugunuDogrula(jwtFirmaSecret, "Jwt:FirmaSecret");
+
 var jwtIssuer = builder.Configuration["Jwt:Issuer"]
     ?? throw new InvalidOperationException("Jwt:Issuer bulunamadı.");
 var jwtAudience = builder.Configuration["Jwt:Audience"]
@@ -59,9 +107,10 @@ builder.Services
             ValidateIssuerSigningKey = true,
             ValidIssuer = jwtIssuer,
             ValidAudience = jwtAudience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtAdminSecret)),
             ClockSkew = TimeSpan.FromMinutes(1)
         };
+        JwtYetkiOlaylari.Yapilandir(options);
     })
     .AddJwtBearer("FirmaBearer", options =>
     {
@@ -73,20 +122,40 @@ builder.Services
             ValidateIssuerSigningKey = true,
             ValidIssuer = jwtIssuer,
             ValidAudience = jwtClientAudience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtFirmaSecret)),
             ClockSkew = TimeSpan.FromMinutes(1)
         };
+        JwtYetkiOlaylari.Yapilandir(options);
     });
+
+builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, AurixAuthorizationSonucHandler>();
 
 builder.Services.AddAuthorization(options =>
 {
+    // Firma JWT + tenant (FirmaId claim)
     options.AddPolicy("FirmaKullanici", policy =>
         policy.AddAuthenticationSchemes("FirmaBearer")
             .RequireAuthenticatedUser()
             .RequireClaim("FirmaId"));
 
+    // Firma yöneticisi seviyesi (rol claim)
+    options.AddPolicy("FirmaYoneticisi", policy =>
+        policy.AddAuthenticationSchemes("FirmaBearer")
+            .RequireAuthenticatedUser()
+            .RequireClaim("FirmaId")
+            .RequireAssertion(ctx => YetkiSeviyeleri.FirmaYoneticisiMi(ctx.User)));
+
+    // Yalnızca Admin JWT (FirmaBearer kabul edilmez)
+    options.AddPolicy("SistemYoneticisi", policy =>
+        policy.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
+            .RequireAuthenticatedUser()
+            .RequireClaim("SistemYoneticisiId"));
+
+    // Varsayılan: Admin JWT + SistemYoneticisi claim
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
         .RequireAuthenticatedUser()
+        .RequireClaim("SistemYoneticisiId")
         .Build();
 });
 
@@ -116,6 +185,7 @@ builder.Services.AddScoped<ISistemAyarYonetimServisi, SistemAyarYonetimServisi>(
 builder.Services.AddScoped<ISistemLogRepository, SistemLogRepository>();
 builder.Services.AddScoped<ISistemLogServisi, SistemLogServisi>();
 builder.Services.AddScoped<IFirmaSubeRepository, FirmaSubeRepository>();
+builder.Services.AddScoped<IFirmaSubeSenkronServisi, FirmaSubeSenkronServisi>();
 builder.Services.AddScoped<IFirmaSubeYonetimServisi, FirmaSubeYonetimServisi>();
 builder.Services.AddScoped<IFirmaOturumBaglantiServisi, FirmaOturumBaglantiServisi>();
 builder.Services.AddScoped<IFirmaKullaniciYonetimServisi, FirmaKullaniciYonetimServisi>();
@@ -143,6 +213,7 @@ builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
+// uploads/ public StaticFiles ile yayınlanmaz; erişim yalnızca /api/dosyalar/{id}/indir
 var uploadsKok = builder.Configuration["DosyaDepolama:KokDizin"] ?? "uploads";
 var uploadsTamYol = Path.IsPathRooted(uploadsKok)
     ? Path.GetFullPath(uploadsKok)
@@ -150,13 +221,10 @@ var uploadsTamYol = Path.IsPathRooted(uploadsKok)
 Directory.CreateDirectory(uploadsTamYol);
 
 app.UseExceptionHandler();
+app.UseMiddleware<IstekIdMiddleware>();
+app.UseMiddleware<YavasIstekMiddleware>();
 app.UseCors("YonetimPaneli");
 app.UseHttpsRedirection();
-app.UseStaticFiles(new StaticFileOptions
-{
-    FileProvider = new PhysicalFileProvider(uploadsTamYol),
-    RequestPath = "/uploads"
-});
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

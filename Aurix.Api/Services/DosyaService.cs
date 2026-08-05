@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Aurix.Api.DTOs;
 using Aurix.Api.Models;
 using Aurix.Api.Options;
@@ -16,16 +15,23 @@ public interface IDosyaService
         IFormFile dosya,
         string dosyaTuru);
 
-    Task<(DosyaBilgisiDto? Dosya, string? Hata)> GetirAsync(Guid id, int? firmaId);
+    Task<(DosyaBilgisiDto? Dosya, string? Hata, bool YasakMi)> GetirAsync(Guid id, int firmaId);
 
-    Task<(DosyaBilgisi? Kayit, string TamYol, string? Hata)> IndirmeHazirlaAsync(Guid id, int? firmaId);
+    Task<(DosyaBilgisi? Kayit, string TamYol, string? Hata, bool YasakMi)> IndirmeHazirlaAsync(
+        Guid id,
+        int firmaId);
 
-    Task<(bool Basarili, string? Hata)> SilAsync(Guid id, int? firmaId);
+    Task<(bool Basarili, string? Hata, bool YasakMi, string? OrjinalAd)> SilAsync(Guid id, int firmaId);
 }
 
 public class DosyaService : IDosyaService
 {
-    private static readonly Regex GuvenliAdDeseni = new(@"[^a-zA-Z0-9._-]", RegexOptions.Compiled);
+    private static readonly HashSet<string> YasakUzantilar = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".svg", ".svgz", ".exe", ".dll", ".bat", ".cmd", ".ps1", ".sh",
+        ".js", ".mjs", ".html", ".htm", ".xhtml", ".php", ".asp", ".aspx",
+        ".jsp", ".cgi", ".com", ".msi", ".scr", ".vbs", ".wsf"
+    };
 
     private readonly IDosyaRepository _repository;
     private readonly DosyaDepolamaAyarlari _ayarlar;
@@ -60,37 +66,51 @@ public class DosyaService : IDosyaService
         var tur = (dosyaTuru ?? string.Empty).Trim().ToLowerInvariant();
         if (!DosyaTurleri.Tum.Contains(tur))
         {
-            return (null, "Geçersiz dosya türü. İzin verilen: logo, dokuman, resim, yedek.");
+            return (null, "Geçersiz dosya türü. İzin verilen: logo, dokuman, resim.");
         }
 
-        var maksimumBayt = _ayarlar.MaksimumBoyutMb * 1024L * 1024L;
+        if (tur == DosyaTurleri.Yedek)
+        {
+            return (null, "Yedek dosyaları bu uç nokta üzerinden yüklenemez.");
+        }
+
+        var maksimumMb = tur == DosyaTurleri.Logo
+            ? Math.Max(1, _ayarlar.LogoMaksimumBoyutMb)
+            : Math.Max(1, _ayarlar.DokumanMaksimumBoyutMb);
+        var maksimumBayt = maksimumMb * 1024L * 1024L;
         if (dosya.Length > maksimumBayt)
         {
-            return (null, $"Dosya boyutu en fazla {_ayarlar.MaksimumBoyutMb} MB olabilir.");
+            return (null, $"Dosya boyutu en fazla {maksimumMb} MB olabilir.");
         }
 
         var orijinalAd = Path.GetFileName(dosya.FileName ?? string.Empty);
-        if (string.IsNullOrWhiteSpace(orijinalAd))
+        if (string.IsNullOrWhiteSpace(orijinalAd) ||
+            orijinalAd.Contains('\0') ||
+            orijinalAd.Contains("..", StringComparison.Ordinal))
         {
             return (null, "Dosya adı geçersiz.");
         }
 
         var uzanti = Path.GetExtension(orijinalAd).ToLowerInvariant();
-        if (string.IsNullOrWhiteSpace(uzanti) ||
-            !_ayarlar.IzinliUzantilar.Any(u => string.Equals(u, uzanti, StringComparison.OrdinalIgnoreCase)))
+        if (string.IsNullOrWhiteSpace(uzanti) || YasakUzantilar.Contains(uzanti))
         {
             return (null, $"İzin verilmeyen dosya uzantısı: {uzanti}");
         }
 
-        if (tur == DosyaTurleri.Logo && !LogoUzantisiMi(uzanti))
+        if (!_ayarlar.IzinliUzantilar.Any(u => string.Equals(u, uzanti, StringComparison.OrdinalIgnoreCase)))
         {
-            return (null, "Logo için yalnızca görsel dosyaları yüklenebilir (png, jpg, jpeg, gif, webp, svg).");
+            return (null, $"İzin verilmeyen dosya uzantısı: {uzanti}. İzin verilenler: jpg, jpeg, png, webp, pdf.");
+        }
+
+        if ((tur == DosyaTurleri.Logo || tur == DosyaTurleri.Resim) &&
+            !_ayarlar.LogoUzantilari.Any(u => string.Equals(u, uzanti, StringComparison.OrdinalIgnoreCase)))
+        {
+            return (null, "Görsel için yalnızca jpg, jpeg, png veya webp yüklenebilir.");
         }
 
         var guvenliAd = GuvenliDosyaAdiOlustur(uzanti);
         var goreliKlasor = Path.Combine("firmalar", firmaId.ToString(), tur)
             .Replace('\\', '/');
-        var goreliYol = $"{goreliKlasor}/{guvenliAd}";
 
         var kok = KokDizinCozumle();
         var hedefKlasor = GuvenliKlasorYolu(kok, goreliKlasor);
@@ -101,6 +121,10 @@ public class DosyaService : IDosyaService
 
         Directory.CreateDirectory(hedefKlasor);
         var tamYol = Path.Combine(hedefKlasor, guvenliAd);
+        if (!KokAltindaMi(kok, tamYol))
+        {
+            return (null, "Dosya yolu güvenlik kontrolünden geçemedi.");
+        }
 
         try
         {
@@ -120,13 +144,11 @@ public class DosyaService : IDosyaService
             FirmaId = firmaId,
             DosyaAdi = guvenliAd,
             OrjinalDosyaAdi = orijinalAd,
-            DosyaYolu = $"uploads/{goreliYol}".Replace('\\', '/'),
+            DosyaYolu = $"uploads/{goreliKlasor}/{guvenliAd}".Replace('\\', '/'),
             DosyaUzantisi = uzanti,
             DosyaBoyutu = dosya.Length,
             DosyaTuru = tur,
-            MimeType = string.IsNullOrWhiteSpace(dosya.ContentType)
-                ? "application/octet-stream"
-                : dosya.ContentType,
+            MimeType = MimeTipi(uzanti),
             YukleyenKullaniciId = yukleyenKullaniciId,
             OlusturmaTarihi = DateTime.UtcNow,
             AktifMi = true
@@ -136,59 +158,47 @@ public class DosyaService : IDosyaService
         return (DtoCevir(kayit), null);
     }
 
-    public async Task<(DosyaBilgisiDto? Dosya, string? Hata)> GetirAsync(Guid id, int? firmaId)
+    public async Task<(DosyaBilgisiDto? Dosya, string? Hata, bool YasakMi)> GetirAsync(Guid id, int firmaId)
     {
-        var kayit = await _repository.GetirAsync(id);
-        if (kayit is null || !kayit.AktifMi)
+        var (kayit, hata, yasak) = await ErisimKontrolAsync(id, firmaId);
+        if (kayit is null)
         {
-            return (null, "Dosya bulunamadı.");
+            return (null, hata, yasak);
         }
 
-        if (firmaId.HasValue && kayit.FirmaId != firmaId.Value)
-        {
-            return (null, "Bu dosyaya erişim yetkiniz yok.");
-        }
-
-        return (DtoCevir(kayit), null);
+        return (DtoCevir(kayit), null, false);
     }
 
-    public async Task<(DosyaBilgisi? Kayit, string TamYol, string? Hata)> IndirmeHazirlaAsync(
+    public async Task<(DosyaBilgisi? Kayit, string TamYol, string? Hata, bool YasakMi)> IndirmeHazirlaAsync(
         Guid id,
-        int? firmaId)
+        int firmaId)
     {
-        var kayit = await _repository.GetirAsync(id);
-        if (kayit is null || !kayit.AktifMi)
+        var (kayit, hata, yasak) = await ErisimKontrolAsync(id, firmaId);
+        if (kayit is null)
         {
-            return (null, string.Empty, "Dosya bulunamadı.");
-        }
-
-        if (firmaId.HasValue && kayit.FirmaId != firmaId.Value)
-        {
-            return (null, string.Empty, "Bu dosyaya erişim yetkiniz yok.");
+            return (null, string.Empty, hata, yasak);
         }
 
         var tamYol = FizikselYolCozumle(kayit.DosyaYolu);
         if (tamYol is null || !File.Exists(tamYol))
         {
-            return (null, string.Empty, "Dosya diskte bulunamadı.");
+            return (null, string.Empty, "Dosya diskte bulunamadı.", false);
         }
 
-        return (kayit, tamYol, null);
+        return (kayit, tamYol, null, false);
     }
 
-    public async Task<(bool Basarili, string? Hata)> SilAsync(Guid id, int? firmaId)
+    public async Task<(bool Basarili, string? Hata, bool YasakMi, string? OrjinalAd)> SilAsync(
+        Guid id,
+        int firmaId)
     {
-        var kayit = await _repository.GetirAsync(id);
-        if (kayit is null || !kayit.AktifMi)
+        var (kayit, hata, yasak) = await ErisimKontrolAsync(id, firmaId);
+        if (kayit is null)
         {
-            return (false, "Dosya bulunamadı.");
+            return (false, hata, yasak, null);
         }
 
-        if (firmaId.HasValue && kayit.FirmaId != firmaId.Value)
-        {
-            return (false, "Bu dosyaya erişim yetkiniz yok.");
-        }
-
+        var orjinalAd = kayit.OrjinalDosyaAdi;
         kayit.AktifMi = false;
         await _repository.GuncelleAsync(kayit);
 
@@ -205,7 +215,30 @@ public class DosyaService : IDosyaService
             }
         }
 
-        return (true, null);
+        return (true, null, false, orjinalAd);
+    }
+
+    private async Task<(DosyaBilgisi? Kayit, string? Hata, bool YasakMi)> ErisimKontrolAsync(
+        Guid id,
+        int firmaId)
+    {
+        if (firmaId <= 0)
+        {
+            return (null, "Firma bilgisi geçersiz.", true);
+        }
+
+        var kayit = await _repository.GetirAsync(id);
+        if (kayit is null || !kayit.AktifMi)
+        {
+            return (null, "Dosya bulunamadı.", false);
+        }
+
+        if (kayit.FirmaId != firmaId)
+        {
+            return (null, "Bu dosyaya erişim yetkiniz yok.", true);
+        }
+
+        return (kayit, null, false);
     }
 
     private DosyaBilgisiDto DtoCevir(DosyaBilgisi kayit)
@@ -224,7 +257,8 @@ public class DosyaService : IDosyaService
             YukleyenKullaniciId = kayit.YukleyenKullaniciId,
             OlusturmaTarihi = kayit.OlusturmaTarihi,
             AktifMi = kayit.AktifMi,
-            ErisimUrl = "/" + kayit.DosyaYolu.TrimStart('/').Replace('\\', '/')
+            // Public static yok; erişim yalnızca yetkili API indirme ile
+            ErisimUrl = $"/api/dosyalar/{kayit.Id}/indir"
         };
     }
 
@@ -243,21 +277,25 @@ public class DosyaService : IDosyaService
         return Path.GetFullPath(Path.Combine(icerikKoku, kok));
     }
 
-    private string? GuvenliKlasorYolu(string kok, string goreliKlasor)
+    private static string? GuvenliKlasorYolu(string kok, string goreliKlasor)
     {
-        var birlesik = Path.GetFullPath(Path.Combine(kok, goreliKlasor.Replace('/', Path.DirectorySeparatorChar)));
-        var kokTam = Path.GetFullPath(kok);
-        if (!birlesik.StartsWith(kokTam, StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(goreliKlasor) ||
+            goreliKlasor.Contains("..", StringComparison.Ordinal) ||
+            Path.IsPathRooted(goreliKlasor))
         {
             return null;
         }
 
-        return birlesik;
+        var birlesik = Path.GetFullPath(
+            Path.Combine(kok, goreliKlasor.Replace('/', Path.DirectorySeparatorChar)));
+        return KokAltindaMi(kok, birlesik) ? birlesik : null;
     }
 
     private string? FizikselYolCozumle(string goreliYol)
     {
-        if (string.IsNullOrWhiteSpace(goreliYol))
+        if (string.IsNullOrWhiteSpace(goreliYol) ||
+            goreliYol.Contains("..", StringComparison.Ordinal) ||
+            Path.IsPathRooted(goreliYol))
         {
             return null;
         }
@@ -274,23 +312,33 @@ public class DosyaService : IDosyaService
         }
 
         var kok = KokDizinCozumle();
-        var tam = Path.GetFullPath(Path.Combine(kok, normalize.Replace('/', Path.DirectorySeparatorChar)));
-        if (!tam.StartsWith(kok, StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        return tam;
+        var tam = Path.GetFullPath(
+            Path.Combine(kok, normalize.Replace('/', Path.DirectorySeparatorChar)));
+        return KokAltindaMi(kok, tam) ? tam : null;
     }
 
-    private static string GuvenliDosyaAdiOlustur(string uzanti)
+    private static bool KokAltindaMi(string kok, string aday)
     {
-        var ad = $"{DateTime.UtcNow:yyyyMMddHHmmss}_{Guid.NewGuid():N}{uzanti.ToLowerInvariant()}";
-        return GuvenliAdDeseni.Replace(ad, "_");
+        var kokTam = Path.GetFullPath(kok)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            + Path.DirectorySeparatorChar;
+        var adayTam = Path.GetFullPath(aday);
+        return adayTam.StartsWith(kokTam, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(
+                Path.GetFullPath(kok).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                adayTam.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool LogoUzantisiMi(string uzanti)
+    private static string GuvenliDosyaAdiOlustur(string uzanti) =>
+        $"{Guid.NewGuid():N}{uzanti.ToLowerInvariant()}";
+
+    private static string MimeTipi(string uzanti) => uzanti.ToLowerInvariant() switch
     {
-        return uzanti is ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp" or ".svg";
-    }
+        ".jpg" or ".jpeg" => "image/jpeg",
+        ".png" => "image/png",
+        ".webp" => "image/webp",
+        ".pdf" => "application/pdf",
+        _ => "application/octet-stream"
+    };
 }

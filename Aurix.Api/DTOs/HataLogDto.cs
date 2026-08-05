@@ -1,13 +1,12 @@
 namespace Aurix.Api.DTOs;
 
-/// <summary>Standart API hata cevabı — istemciye StackTrace gitmez.</summary>
+/// <summary>Standart API hata cevabı — StackTrace / SQL / path / connection gitmez.</summary>
 public class ApiHataCevabi
 {
     public bool Basarili { get; set; }
+    public Guid HataId { get; set; }
     public string Mesaj { get; set; } = string.Empty;
     public string Kod { get; set; } = "ERR_500";
-    public DateTime Tarih { get; set; } = DateTime.UtcNow;
-    public Guid HataId { get; set; }
 }
 
 public static class HataKategorileri
@@ -21,10 +20,14 @@ public static class HataKategorileri
 
 public static class HataKodlari
 {
-    public const string Validation = "ERR_400";
+    /// <summary>Doğrulama / model hataları (tercihen HTTP 422).</summary>
+    public const string Validation = "ERR_VALIDATION";
     public const string Unauthorized = "ERR_401";
     public const string Forbidden = "ERR_403";
+    /// <summary>Yetki / izin reddi (standart 403 gövdesi).</summary>
+    public const string Yetki = "ERR_YETKI";
     public const string NotFound = "ERR_404";
+    public const string Conflict = "ERR_CONFLICT";
     public const string Business = "ERR_BUSINESS";
     public const string System = "ERR_500";
 }
@@ -53,7 +56,9 @@ public class HataLogFiltreDto
     public int? FirmaId { get; set; }
     public string? HataKodu { get; set; }
     public string? Durum { get; set; }
-    public int Adet { get; set; } = 100;
+    public int Adet { get; set; } = 20;
+    public int Sayfa { get; set; } = 1;
+    public int SayfaBoyutu { get; set; } = 20;
 }
 
 public class HataLogDurumGuncelleDto

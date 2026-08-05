@@ -28,7 +28,9 @@ public class YedekFiltreDto
     /// <summary>true ise yalnızca merkez (FirmaId null) yedekleri</summary>
     public bool MerkezYedekleriMi { get; set; }
     public string? Durum { get; set; }
-    public int Adet { get; set; } = 100;
+    public int Adet { get; set; } = 20;
+    public int Sayfa { get; set; } = 1;
+    public int SayfaBoyutu { get; set; } = 20;
 }
 
 public class YedekGeriYuklemeHazirlikDto

@@ -32,9 +32,17 @@ public class KimlikDogrulamaServisi : IKimlikDogrulamaServisi
             return null;
         }
 
-        if (!SifreYardimcisi.Dogrula(istek.Sifre, yonetici.SifreHash))
+        if (!SifreYardimcisi.Dogrula(istek.Sifre, yonetici.SifreHash, out var yenidenHashGerekli))
         {
             return null;
+        }
+
+        if (yenidenHashGerekli)
+        {
+            var yeniHash = SifreYardimcisi.Hashle(istek.Sifre);
+            await _db.SistemYoneticisi
+                .Where(y => y.Id == yonetici.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(y => y.SifreHash, yeniHash));
         }
 
         var sureDakika = int.Parse(_configuration["Jwt:TokenSuresiDakika"] ?? "480");
@@ -54,8 +62,7 @@ public class KimlikDogrulamaServisi : IKimlikDogrulamaServisi
     private string TokenUret(int sistemYoneticisiId, string email, string adSoyad, DateTime sonKullanma)
     {
         var anahtar = new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(_configuration["Jwt:SecretKey"]
-                ?? throw new InvalidOperationException("Jwt:SecretKey bulunamadı.")));
+            Encoding.UTF8.GetBytes(GizliAyarOkuyucu.JwtAdminSecretAl(_configuration)));
 
         var kimlikBilgileri = new SigningCredentials(anahtar, SecurityAlgorithms.HmacSha256);
 

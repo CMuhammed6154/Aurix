@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Aurix.Api.Authorization;
 
 namespace Aurix.Api.Helpers;
 
@@ -55,8 +56,11 @@ public static class KimlikYardimcisi
             return false;
         }
 
-        return kullanici.FindAll("Yetki").Any(c => c.Value == yetkiKodu)
-            || kullanici.FindAll("Yetkiler").Any(c => c.Value == yetkiKodu);
+        var mevcut = kullanici.FindAll("Yetki").Select(c => c.Value)
+            .Concat(kullanici.FindAll("Yetkiler").Select(c => c.Value))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return YetkiKodlari.Esdegerler(yetkiKodu).Any(mevcut.Contains);
     }
 
     public static bool RolVarMi(ClaimsPrincipal? kullanici, params string[] roller)

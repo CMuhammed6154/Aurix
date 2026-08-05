@@ -6,7 +6,7 @@ namespace Aurix.Api.Services;
 
 public interface IGuncellemeYonetimServisi
 {
-    Task<List<GuncellemeDto>> ListeleAsync();
+    Task<SayfalamaYanit<GuncellemeDto>> ListeleAsync(int sayfa = 1, int sayfaBoyutu = 20);
     Task<GuncellemeDto?> GetirAsync(int id);
     Task<GuncellemeDto> OlusturAsync(GuncellemeOlusturDto dto);
     Task<GuncellemeDto?> GuncelleAsync(int id, GuncellemeGuncelleDto dto);
@@ -22,10 +22,17 @@ public class GuncellemeYonetimServisi : IGuncellemeYonetimServisi
         _repository = repository;
     }
 
-    public async Task<List<GuncellemeDto>> ListeleAsync()
+    public async Task<SayfalamaYanit<GuncellemeDto>> ListeleAsync(int sayfa = 1, int sayfaBoyutu = 20)
     {
-        var kayitlar = await _repository.ListeleAsync();
-        return kayitlar.Select(DtoyaCevir).ToList();
+        var sayfaSonuc = await _repository.ListeleSayfaliAsync(sayfa, sayfaBoyutu);
+        return new SayfalamaYanit<GuncellemeDto>
+        {
+            ToplamKayit = sayfaSonuc.ToplamKayit,
+            Sayfa = sayfaSonuc.Sayfa,
+            SayfaBoyutu = sayfaSonuc.SayfaBoyutu,
+            ToplamSayfa = sayfaSonuc.ToplamSayfa,
+            Veriler = sayfaSonuc.Veriler.Select(DtoyaCevir).ToList()
+        };
     }
 
     public async Task<GuncellemeDto?> GetirAsync(int id)

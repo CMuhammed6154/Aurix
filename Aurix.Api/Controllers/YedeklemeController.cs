@@ -10,7 +10,7 @@ namespace Aurix.Api.Controllers;
 /// <summary>Admin — merkezi / firma yedekleme</summary>
 [ApiController]
 [Route("api/yedekleme")]
-[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+[Authorize(Policy = "SistemYoneticisi")]
 public class YedeklemeController : ControllerBase
 {
     private readonly IYedeklemeService _yedeklemeService;
@@ -64,24 +64,24 @@ public class YedeklemeController : ControllerBase
     }
 
     [HttpGet("liste")]
-    public async Task<ActionResult<List<YedekKayitDto>>> Listele(
+    public async Task<ActionResult> Listele(
         [FromQuery] int? firmaId,
         [FromQuery] string? durum,
-        [FromQuery] int adet = 100)
+        [FromQuery] int sayfa = 1,
+        [FromQuery] int sayfaBoyutu = 20)
     {
         if (KimlikYardimcisi.FirmaIdAl(User).HasValue)
         {
             return Forbid();
         }
 
-        var liste = await _yedeklemeService.ListeleAsync(new YedekFiltreDto
+        return Ok(await _yedeklemeService.ListeleSayfaliAsync(new YedekFiltreDto
         {
             FirmaId = firmaId,
             Durum = durum,
-            Adet = adet
-        });
-
-        return Ok(liste);
+            Sayfa = sayfa,
+            SayfaBoyutu = sayfaBoyutu
+        }));
     }
 
     [HttpGet("{id:guid}/indir")]

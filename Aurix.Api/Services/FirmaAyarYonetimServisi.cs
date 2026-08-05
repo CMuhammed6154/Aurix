@@ -69,10 +69,24 @@ public class FirmaAyarYonetimServisi : IFirmaAyarYonetimServisi
 
             if (dto.VarsayilanSubeId.HasValue)
             {
-                var aktifMi = await _db.FirmaSube.AsNoTracking().AnyAsync(s =>
-                    s.Id == dto.VarsayilanSubeId.Value &&
-                    s.FirmaId == firmaId &&
-                    s.AktifMi);
+                var aktifMi = false;
+                try
+                {
+                    await using var kontrol = new NpgsqlCommand(
+                        """
+                        SELECT COUNT(*) FROM "Subeler"
+                        WHERE "Id" = @id AND "AktifMi" = TRUE
+                        """, baglanti);
+                    kontrol.Parameters.AddWithValue("id", dto.VarsayilanSubeId.Value);
+                    aktifMi = Convert.ToInt32(await kontrol.ExecuteScalarAsync()) > 0;
+                }
+                catch (PostgresException)
+                {
+                    aktifMi = await _db.FirmaSube.AsNoTracking().AnyAsync(s =>
+                        s.Id == dto.VarsayilanSubeId.Value &&
+                        s.FirmaId == firmaId &&
+                        s.AktifMi);
+                }
 
                 if (!aktifMi)
                 {

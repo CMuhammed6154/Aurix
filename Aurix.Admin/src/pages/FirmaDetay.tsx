@@ -286,8 +286,8 @@ function FirmaDetay() {
                 <div className="ax-info-item">
                   <dt>Bağlantı Bilgisi</dt>
                   <dd>
-                    <Badge variant={firma.BaglantiBilgisiVarMi ? 'success' : 'warning'}>
-                      {firma.BaglantiBilgisiVarMi ? 'Kayıtlı' : 'Yok'}
+                    <Badge variant={firma.BaglantiVarMi ? 'success' : 'warning'}>
+                      {firma.BaglantiVarMi ? 'Kayıtlı' : 'Yok'}
                     </Badge>
                   </dd>
                 </div>

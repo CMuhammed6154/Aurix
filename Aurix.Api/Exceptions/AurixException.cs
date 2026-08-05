@@ -22,7 +22,15 @@ public class AurixException : Exception
 public sealed class AurixValidationException : AurixException
 {
     public AurixValidationException(string mesaj)
-        : base(mesaj, DTOs.HataKodlari.Validation, DTOs.HataKategorileri.Validation, 400)
+        : base(mesaj, DTOs.HataKodlari.Validation, DTOs.HataKategorileri.Validation, 422)
+    {
+    }
+}
+
+public sealed class AurixConflictException : AurixException
+{
+    public AurixConflictException(string mesaj)
+        : base(mesaj, DTOs.HataKodlari.Conflict, DTOs.HataKategorileri.Business, 409)
     {
     }
 }
@@ -45,10 +53,12 @@ public sealed class AurixNotFoundException : AurixException
 
 public sealed class AurixAuthorizationException : AurixException
 {
-    public AurixAuthorizationException(string mesaj = "Bu işlem için yetkiniz yok.", bool yetkisizMi = false)
+    public AurixAuthorizationException(
+        string mesaj = "Bu işlem için yetkiniz bulunmamaktadır.",
+        bool yetkisizMi = false)
         : base(
             mesaj,
-            yetkisizMi ? DTOs.HataKodlari.Unauthorized : DTOs.HataKodlari.Forbidden,
+            yetkisizMi ? DTOs.HataKodlari.Unauthorized : DTOs.HataKodlari.Yetki,
             DTOs.HataKategorileri.Authorization,
             yetkisizMi ? 401 : 403)
     {

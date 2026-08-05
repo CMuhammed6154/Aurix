@@ -54,7 +54,7 @@ function KullaniciForm(props: Props) {
             label="Şifre"
             htmlFor="kullaniciSifre"
             zorunluMu
-            aciklama="En az 3 karakter."
+            aciklama="En az 8 karakter; büyük harf, küçük harf ve rakam."
             className="ax-field--full"
           >
             <Input
@@ -63,7 +63,7 @@ function KullaniciForm(props: Props) {
               value={props.sifre}
               onChange={(e) => props.onSifre(e.target.value)}
               required
-              minLength={3}
+              minLength={8}
               autoComplete="new-password"
             />
           </FormField>

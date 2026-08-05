@@ -34,6 +34,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS "IX_Firma_AltAlanAdi"
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_Firma_VeritabaniAdi"
     ON "Firma" ("VeritabaniAdi");
 
+CREATE INDEX IF NOT EXISTS "IX_Firma_AktifMi"
+    ON "Firma" ("AktifMi");
+
+CREATE INDEX IF NOT EXISTS "IX_Firma_OlusturmaTarihi"
+    ON "Firma" ("OlusturmaTarihi" DESC);
+
 
 CREATE TABLE IF NOT EXISTS "LisansPaketi"
 (
@@ -50,6 +56,9 @@ CREATE TABLE IF NOT EXISTS "LisansPaketi"
 
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_LisansPaketi_PaketAdi"
     ON "LisansPaketi" ("PaketAdi");
+
+CREATE INDEX IF NOT EXISTS "IX_LisansPaketi_AktifMi"
+    ON "LisansPaketi" ("AktifMi");
 
 
 CREATE TABLE IF NOT EXISTS "Lisans"
@@ -73,6 +82,9 @@ CREATE INDEX IF NOT EXISTS "IX_Lisans_FirmaId"
 
 CREATE INDEX IF NOT EXISTS "IX_Lisans_LisansPaketiId"
     ON "Lisans" ("LisansPaketiId");
+
+CREATE INDEX IF NOT EXISTS "IX_Lisans_AktifMi_BitisTarihi"
+    ON "Lisans" ("AktifMi", "BitisTarihi");
 
 
 CREATE TABLE IF NOT EXISTS "SistemYoneticisi"
@@ -101,6 +113,9 @@ CREATE TABLE IF NOT EXISTS "Guncelleme"
 
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_Guncelleme_Versiyon"
     ON "Guncelleme" ("Versiyon");
+
+CREATE INDEX IF NOT EXISTS "IX_Guncelleme_AktifMi"
+    ON "Guncelleme" ("AktifMi");
 
 
 CREATE TABLE IF NOT EXISTS "SistemAyar"
@@ -147,6 +162,9 @@ CREATE INDEX IF NOT EXISTS "IX_SistemLog_KullaniciId"
 
 CREATE INDEX IF NOT EXISTS "IX_SistemLog_BasariliMi"
     ON "SistemLog" ("BasariliMi");
+
+CREATE INDEX IF NOT EXISTS "IX_SistemLog_FirmaId_OlusturmaTarihi"
+    ON "SistemLog" ("FirmaId", "OlusturmaTarihi" DESC);
 
 
 CREATE TABLE IF NOT EXISTS "DosyaBilgileri"
@@ -244,6 +262,12 @@ CREATE INDEX IF NOT EXISTS "IX_HataLoglari_Durum"
 CREATE INDEX IF NOT EXISTS "IX_HataLoglari_KullaniciId"
     ON "HataLoglari" ("KullaniciId");
 
+CREATE INDEX IF NOT EXISTS "IX_HataLoglari_FirmaId_OlusturmaTarihi"
+    ON "HataLoglari" ("FirmaId", "OlusturmaTarihi" DESC);
+
+CREATE INDEX IF NOT EXISTS "IX_HataLoglari_Durum_OlusturmaTarihi"
+    ON "HataLoglari" ("Durum", "OlusturmaTarihi" DESC);
+
 
 CREATE TABLE IF NOT EXISTS "YedekKayitlari"
 (
@@ -330,6 +354,9 @@ CREATE TABLE IF NOT EXISTS "FirmaSube"
 CREATE INDEX IF NOT EXISTS "IX_FirmaSube_FirmaId"
     ON "FirmaSube" ("FirmaId");
 
+CREATE INDEX IF NOT EXISTS "IX_FirmaSube_FirmaId_AktifMi"
+    ON "FirmaSube" ("FirmaId", "AktifMi");
+
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_FirmaSube_FirmaId_SubeKodu"
     ON "FirmaSube" ("FirmaId", LOWER(TRIM("SubeKodu")))
     WHERE TRIM("SubeKodu") <> '';
@@ -340,6 +367,36 @@ CREATE UNIQUE INDEX IF NOT EXISTS "IX_FirmaSube_FirmaId_SubeKodu"
 -- Her firma DB'sine (ör. aurix_pirlanta) bağlıyken çalıştırın.
 -- ============================================================
 
+-- Operasyonel şube ana tablosu (V1: Cari/Stok/Satış/Kasa → SubeId)
+-- Id, merkez "FirmaSube"."Id" ile senkron tutulur (lisans/Admin mirror).
+CREATE TABLE IF NOT EXISTS "Subeler"
+(
+    "Id" INTEGER PRIMARY KEY,
+    "Guid" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "SubeAdi" VARCHAR(200) NOT NULL,
+    "SubeKodu" VARCHAR(50) NOT NULL DEFAULT '',
+    "YetkiliKisi" VARCHAR(150) NOT NULL DEFAULT '',
+    "Telefon" VARCHAR(50) NOT NULL DEFAULT '',
+    "Email" VARCHAR(200) NOT NULL DEFAULT '',
+    "Adres" TEXT NOT NULL DEFAULT '',
+    "Il" VARCHAR(100) NOT NULL DEFAULT '',
+    "Ilce" VARCHAR(100) NOT NULL DEFAULT '',
+    "PostaKodu" VARCHAR(20) NOT NULL DEFAULT '',
+    "VergiDairesi" VARCHAR(150) NOT NULL DEFAULT '',
+    "VergiNo" VARCHAR(50) NOT NULL DEFAULT '',
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncellemeTarihi" TIMESTAMP NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Subeler_SubeKodu"
+    ON "Subeler" (LOWER(TRIM("SubeKodu")))
+    WHERE TRIM("SubeKodu") <> '';
+
+CREATE INDEX IF NOT EXISTS "IX_Subeler_AktifMi"
+    ON "Subeler" ("AktifMi");
+
+
 CREATE TABLE IF NOT EXISTS "Kullanici"
 (
     "Id" SERIAL PRIMARY KEY,
@@ -348,11 +405,17 @@ CREATE TABLE IF NOT EXISTS "Kullanici"
     "Email" VARCHAR(200) NOT NULL,
     "SifreHash" TEXT NOT NULL,
     "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
-    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+    "VarsayilanSubeId" INTEGER NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_Kullanici_VarsayilanSube" FOREIGN KEY ("VarsayilanSubeId")
+        REFERENCES "Subeler" ("Id") ON DELETE SET NULL
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_Kullanici_Email"
     ON "Kullanici" ("Email");
+
+CREATE INDEX IF NOT EXISTS "IX_Kullanici_VarsayilanSubeId"
+    ON "Kullanici" ("VarsayilanSubeId");
 
 
 CREATE TABLE IF NOT EXISTS "Rol"
@@ -440,7 +503,9 @@ CREATE TABLE IF NOT EXISTS "KullaniciSube"
     "KullaniciId" INTEGER NOT NULL,
     "SubeId" INTEGER NOT NULL,
     CONSTRAINT "FK_KullaniciSube_Kullanici" FOREIGN KEY ("KullaniciId")
-        REFERENCES "Kullanici" ("Id"),
+        REFERENCES "Kullanici" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_KullaniciSube_Sube" FOREIGN KEY ("SubeId")
+        REFERENCES "Subeler" ("Id") ON DELETE CASCADE,
     CONSTRAINT "UQ_KullaniciSube" UNIQUE ("KullaniciId", "SubeId")
 );
 
@@ -492,8 +557,13 @@ CREATE TABLE IF NOT EXISTS "FirmaAyar"
     "ParaBirimi" VARCHAR(10) NOT NULL DEFAULT 'TRY',
     "TarihFormati" VARCHAR(30) NOT NULL DEFAULT 'dd.MM.yyyy',
     "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
-    "GuncellemeTarihi" TIMESTAMP NULL
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_FirmaAyar_VarsayilanSube" FOREIGN KEY ("VarsayilanSubeId")
+        REFERENCES "Subeler" ("Id") ON DELETE SET NULL
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_FirmaAyar_TekKayit"
     ON "FirmaAyar" ((1));
+
+CREATE INDEX IF NOT EXISTS "IX_FirmaAyar_VarsayilanSubeId"
+    ON "FirmaAyar" ("VarsayilanSubeId");

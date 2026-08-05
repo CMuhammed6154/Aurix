@@ -1,6 +1,8 @@
 import { API_TABAN_ADRESI } from './apiAyarlari'
 import { oturumGetir, oturumTemizle } from './oturumDeposu'
 
+export { apiGovdeOku, apiHataOku, apiZarfCoz } from './apiGovde'
+
 export async function apiIstek(yol: string, init: RequestInit = {}): Promise<Response> {
   const oturum = oturumGetir()
   const basliklar = new Headers(init.headers)

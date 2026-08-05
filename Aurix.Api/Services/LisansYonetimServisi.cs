@@ -18,11 +18,8 @@ public class LisansYonetimServisi : ILisansYonetimServisi
         _paketRepository = paketRepository;
     }
 
-    public async Task<List<LisansDto>> ListeleAsync()
-    {
-        var lisanslar = await _lisansRepository.ListeleAsync();
-        return lisanslar.Select(DtoyaCevir).ToList();
-    }
+    public Task<SayfalamaYanit<LisansDto>> ListeleAsync(int sayfa = 1, int sayfaBoyutu = 20, int? firmaId = null) =>
+        _lisansRepository.ListeleSayfaliAsync(sayfa, sayfaBoyutu, firmaId);
 
     public async Task<LisansDto?> GetirAsync(int id)
     {

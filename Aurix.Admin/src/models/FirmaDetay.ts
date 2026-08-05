@@ -33,7 +33,7 @@ export type FirmaDetay = {
   FirmaAdi: string
   AltAlanAdi: string
   VeritabaniAdi: string
-  BaglantiBilgisiVarMi: boolean
+  BaglantiVarMi: boolean
   AktifMi: boolean
   OlusturmaTarihi: string
   Lisanslar: FirmaLisansOzet[]

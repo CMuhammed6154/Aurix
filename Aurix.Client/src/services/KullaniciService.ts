@@ -1,10 +1,12 @@
-import type {
+﻿import type {
   FirmaKullanici,
   FirmaKullaniciGuncelle,
   FirmaKullaniciOlustur,
   FirmaOturumSube,
 } from '../models/FirmaAyarlar'
-import { apiHataOku, apiIstek } from './apiIstemci'
+import { apiIstek } from './apiIstemci'
+import { apiGovdeOku, apiHataOku } from './apiGovde'
+import { sayfalamaOku, sayfalamaQuery } from './sayfalama'
 
 type KullaniciApi = {
   id: number
@@ -31,12 +33,12 @@ function cevir(k: KullaniciApi): FirmaKullanici {
 }
 
 export async function kullanicilariGetir(): Promise<FirmaKullanici[]> {
-  const yanit = await apiIstek('/api/kullanici')
+  const yanit = await apiIstek(`/api/kullanici?${sayfalamaQuery({ sayfa: 1, sayfaBoyutu: 100 })}`)
   if (!yanit.ok) {
     throw new Error(await apiHataOku(yanit, 'Kullanıcılar alınamadı.'))
   }
-  const veri = (await yanit.json()) as KullaniciApi[]
-  return veri.map(cevir)
+  const ham = await apiGovdeOku(yanit)
+  return sayfalamaOku<KullaniciApi>(ham as never).veriler.map(cevir)
 }
 
 export async function kullaniciOlustur(istek: FirmaKullaniciOlustur): Promise<FirmaKullanici> {
@@ -54,7 +56,7 @@ export async function kullaniciOlustur(istek: FirmaKullaniciOlustur): Promise<Fi
   if (!yanit.ok) {
     throw new Error(await apiHataOku(yanit, 'Kullanıcı oluşturulamadı.'))
   }
-  return cevir((await yanit.json()) as KullaniciApi)
+  return cevir((await apiGovdeOku<KullaniciApi>(yanit)))
 }
 
 export async function kullaniciGuncelle(
@@ -74,7 +76,7 @@ export async function kullaniciGuncelle(
   if (!yanit.ok) {
     throw new Error(await apiHataOku(yanit, 'Kullanıcı güncellenemedi.'))
   }
-  return cevir((await yanit.json()) as KullaniciApi)
+  return cevir((await apiGovdeOku<KullaniciApi>(yanit)))
 }
 
 export async function kullaniciSifreDegistir(id: number, yeniSifre: string): Promise<void> {
@@ -92,7 +94,7 @@ export async function kullaniciPasifYap(id: number): Promise<FirmaKullanici> {
   if (!yanit.ok) {
     throw new Error(await apiHataOku(yanit, 'Kullanıcı pasif yapılamadı.'))
   }
-  return cevir((await yanit.json()) as KullaniciApi)
+  return cevir((await apiGovdeOku<KullaniciApi>(yanit)))
 }
 
 export async function firmaSubeleriniGetir(): Promise<FirmaOturumSube[]> {
@@ -100,10 +102,71 @@ export async function firmaSubeleriniGetir(): Promise<FirmaOturumSube[]> {
   if (!yanit.ok) {
     throw new Error(await apiHataOku(yanit, 'Şubeler alınamadı.'))
   }
-  const veri = (await yanit.json()) as { subeId: number; subeAdi: string; aktifMi: boolean }[]
+  return subeleriCevir((await apiGovdeOku<SubeApi[]>(yanit)))
+}
+
+/** Ayarlar ekranı: tüm şubeler (aktif + pasif). Yeni şube oluşturulamaz. */
+export async function firmaTumSubeleriGetir(): Promise<FirmaOturumSube[]> {
+  const yanit = await apiIstek('/api/firma-oturum/subeler/tum')
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Şubeler alınamadı.'))
+  }
+  return subeleriCevir((await apiGovdeOku<SubeApi[]>(yanit)))
+}
+
+export async function firmaSubeIletisimGuncelle(
+  id: number,
+  istek: import('../models/FirmaAyarlar').FirmaSubeGuncelleIstek,
+): Promise<void> {
+  const yanit = await apiIstek(`/api/firma-oturum/subeler/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      yetkiliKisi: istek.YetkiliKisi ?? '',
+      telefon: istek.Telefon ?? '',
+      email: istek.Email ?? '',
+      adres: istek.Adres ?? '',
+      il: istek.Il ?? '',
+      ilce: istek.Ilce ?? '',
+      postaKodu: istek.PostaKodu ?? '',
+      vergiDairesi: istek.VergiDairesi ?? '',
+      vergiNo: istek.VergiNo ?? '',
+    }),
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Şube güncellenemedi.'))
+  }
+}
+
+type SubeApi = {
+  subeId: number
+  subeAdi: string
+  subeKodu?: string
+  yetkiliKisi?: string
+  telefon?: string
+  email?: string
+  adres?: string
+  il?: string
+  ilce?: string
+  postaKodu?: string
+  vergiDairesi?: string
+  vergiNo?: string
+  aktifMi: boolean
+}
+
+function subeleriCevir(veri: SubeApi[]): FirmaOturumSube[] {
   return veri.map((s) => ({
     SubeId: s.subeId,
     SubeAdi: s.subeAdi,
+    SubeKodu: s.subeKodu ?? '',
+    YetkiliKisi: s.yetkiliKisi ?? '',
+    Telefon: s.telefon ?? '',
+    Email: s.email ?? '',
+    Adres: s.adres ?? '',
+    Il: s.il ?? '',
+    Ilce: s.ilce ?? '',
+    PostaKodu: s.postaKodu ?? '',
+    VergiDairesi: s.vergiDairesi ?? '',
+    VergiNo: s.vergiNo ?? '',
     AktifMi: s.aktifMi,
   }))
 }

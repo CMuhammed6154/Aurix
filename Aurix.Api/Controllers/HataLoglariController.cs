@@ -11,7 +11,7 @@ namespace Aurix.Api.Controllers;
 /// <summary>Admin — merkezi hata logları yönetimi</summary>
 [ApiController]
 [Route("api/hata-loglari")]
-[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+[Authorize(Policy = "SistemYoneticisi")]
 public class HataLoglariController : ControllerBase
 {
     private readonly IHataLogService _hataLogService;
@@ -24,30 +24,30 @@ public class HataLoglariController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<HataLogDto>>> Listele(
+    public async Task<ActionResult> Listele(
         [FromQuery] DateTime? baslangicTarihi,
         [FromQuery] DateTime? bitisTarihi,
         [FromQuery] int? firmaId,
         [FromQuery] string? hataKodu,
         [FromQuery] string? durum,
-        [FromQuery] int adet = 100)
+        [FromQuery] int sayfa = 1,
+        [FromQuery] int sayfaBoyutu = 20)
     {
         if (KimlikYardimcisi.FirmaIdAl(User).HasValue)
         {
             return Forbid();
         }
 
-        var liste = await _hataLogService.ListeleAsync(new HataLogFiltreDto
+        return Ok(await _hataLogService.ListeleSayfaliAsync(new HataLogFiltreDto
         {
             BaslangicTarihi = baslangicTarihi,
             BitisTarihi = bitisTarihi,
             FirmaId = firmaId,
             HataKodu = hataKodu,
             Durum = durum,
-            Adet = adet
-        });
-
-        return Ok(liste);
+            Sayfa = sayfa,
+            SayfaBoyutu = sayfaBoyutu
+        }));
     }
 
     [HttpGet("{id:guid}")]

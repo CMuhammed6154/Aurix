@@ -1,9 +1,11 @@
-import type {
+﻿import type {
   Guncelleme,
   GuncellemeGuncelleIstek,
   GuncellemeOlusturIstek,
 } from '../models/Guncelleme'
 import { apiIstek } from './apiIstemci'
+import { apiGovdeOku } from './apiGovde'
+import { sayfalamaOku, sayfalamaQuery } from './sayfalama'
 
 type GuncellemeApiYaniti = {
   id: number
@@ -27,16 +29,16 @@ async function oku(yanit: Response, hata: string): Promise<GuncellemeApiYaniti> 
   if (!yanit.ok) {
     throw new Error((await yanit.text()) || hata)
   }
-  return (await yanit.json()) as GuncellemeApiYaniti
+  return (await apiGovdeOku<GuncellemeApiYaniti>(yanit))
 }
 
 export async function guncellemeleriGetir(): Promise<Guncelleme[]> {
-  const yanit = await apiIstek('/api/guncelleme')
+  const yanit = await apiIstek(`/api/guncelleme?${sayfalamaQuery({ sayfa: 1, sayfaBoyutu: 100 })}`)
   if (!yanit.ok) {
     throw new Error('Güncellemeler alınamadı.')
   }
-  const veri = (await yanit.json()) as GuncellemeApiYaniti[]
-  return veri.map(cevir)
+  const ham = await apiGovdeOku(yanit)
+  return sayfalamaOku<GuncellemeApiYaniti>(ham as never).veriler.map(cevir)
 }
 
 export async function guncellemeGetir(id: number): Promise<Guncelleme> {

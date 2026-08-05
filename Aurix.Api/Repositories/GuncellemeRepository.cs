@@ -1,4 +1,6 @@
 using Aurix.Api.Data;
+using Aurix.Api.DTOs;
+using Aurix.Api.Helpers;
 using Aurix.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,7 +8,7 @@ namespace Aurix.Api.Repositories;
 
 public interface IGuncellemeRepository
 {
-    Task<List<Guncelleme>> ListeleAsync();
+    Task<SayfalamaYanit<Guncelleme>> ListeleSayfaliAsync(int sayfa, int sayfaBoyutu);
     Task<Guncelleme?> GetirAsync(int id);
     Task<Guncelleme> EkleAsync(Guncelleme kayit);
     Task GuncelleAsync(Guncelleme kayit);
@@ -21,13 +23,13 @@ public class GuncellemeRepository : IGuncellemeRepository
         _db = db;
     }
 
-    public async Task<List<Guncelleme>> ListeleAsync()
+    public async Task<SayfalamaYanit<Guncelleme>> ListeleSayfaliAsync(int sayfa, int sayfaBoyutu)
     {
-        return await _db.Guncelleme
+        var sorgu = _db.Guncelleme
             .AsNoTracking()
             .OrderByDescending(g => g.YayinTarihi)
-            .ThenByDescending(g => g.Id)
-            .ToListAsync();
+            .ThenByDescending(g => g.Id);
+        return await SayfalamaYardimcisi.SorgulaAsync(sorgu, sayfa, sayfaBoyutu);
     }
 
     public async Task<Guncelleme?> GetirAsync(int id)

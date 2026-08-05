@@ -1,9 +1,11 @@
-import type {
+﻿import type {
   SistemYoneticisi,
   SistemYoneticisiGuncelleIstek,
   SistemYoneticisiOlusturIstek,
 } from '../models/SistemYoneticisi'
 import { apiIstek } from './apiIstemci'
+import { apiGovdeOku } from './apiGovde'
+import { sayfalamaOku, sayfalamaQuery } from './sayfalama'
 
 type SistemYoneticisiApiYaniti = {
   id: number
@@ -29,17 +31,17 @@ async function yanitiOku(yanit: Response, hataMesaji: string): Promise<SistemYon
     throw new Error(metin || hataMesaji)
   }
 
-  return (await yanit.json()) as SistemYoneticisiApiYaniti
+  return (await apiGovdeOku<SistemYoneticisiApiYaniti>(yanit))
 }
 
 export async function sistemYoneticileriniGetir(): Promise<SistemYoneticisi[]> {
-  const yanit = await apiIstek('/api/sistemyoneticisi')
+  const yanit = await apiIstek(`/api/sistemyoneticisi?${sayfalamaQuery({ sayfa: 1, sayfaBoyutu: 100 })}`)
   if (!yanit.ok) {
     throw new Error('Sistem yöneticileri alınamadı.')
   }
 
-  const veri = (await yanit.json()) as SistemYoneticisiApiYaniti[]
-  return veri.map(yoneticieCevir)
+  const ham = await apiGovdeOku(yanit)
+  return sayfalamaOku<SistemYoneticisiApiYaniti>(ham as never).veriler.map(yoneticieCevir)
 }
 
 export async function sistemYoneticisiGetir(id: number): Promise<SistemYoneticisi> {

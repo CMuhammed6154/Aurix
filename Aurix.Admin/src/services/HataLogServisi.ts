@@ -1,5 +1,7 @@
-import type { HataLog, HataLogFiltre } from '../models/HataLog'
+﻿import type { HataLog, HataLogFiltre } from '../models/HataLog'
 import { apiIstek } from './apiIstemci'
+import { apiGovdeOku } from './apiGovde'
+import { sayfalamaOku, sayfalamaQuery } from './sayfalama'
 
 type HataLogApi = {
   id?: string
@@ -60,28 +62,28 @@ async function hataOku(yanit: Response, varsayilan: string): Promise<string> {
   }
 }
 
-function filtreQuery(filtre: HataLogFiltre, adet = 200): string {
-  const params = new URLSearchParams()
-  params.set('adet', String(adet))
-  if (filtre.BaslangicTarihi) params.set('baslangicTarihi', filtre.BaslangicTarihi)
-  if (filtre.BitisTarihi) params.set('bitisTarihi', filtre.BitisTarihi)
-  if (filtre.FirmaId !== undefined && filtre.FirmaId !== '') {
-    params.set('firmaId', String(filtre.FirmaId))
-  }
-  if (filtre.HataKodu?.trim()) params.set('hataKodu', filtre.HataKodu.trim())
-  if (filtre.Durum?.trim()) params.set('durum', filtre.Durum.trim())
-  return params.toString()
+function filtreQuery(filtre: HataLogFiltre, sayfa = 1, sayfaBoyutu = 100): string {
+  return sayfalamaQuery({
+    sayfa,
+    sayfaBoyutu,
+    baslangicTarihi: filtre.BaslangicTarihi,
+    bitisTarihi: filtre.BitisTarihi,
+    firmaId: filtre.FirmaId !== undefined && filtre.FirmaId !== '' ? filtre.FirmaId : undefined,
+    hataKodu: filtre.HataKodu?.trim(),
+    durum: filtre.Durum?.trim(),
+  })
 }
 
 export async function hataLoglariGetir(
   filtre: HataLogFiltre = {},
-  adet = 200,
+  sayfaBoyutu = 100,
 ): Promise<HataLog[]> {
-  const yanit = await apiIstek(`/api/hata-loglari?${filtreQuery(filtre, adet)}`)
+  const yanit = await apiIstek(`/api/hata-loglari?${filtreQuery(filtre, 1, sayfaBoyutu)}`)
   if (!yanit.ok) {
     throw new Error(await hataOku(yanit, 'Hata logları alınamadı.'))
   }
-  return ((await yanit.json()) as HataLogApi[]).map(cevir)
+  const ham = await apiGovdeOku(yanit)
+  return sayfalamaOku<HataLogApi>(ham as never).veriler.map(cevir)
 }
 
 export async function hataLogDetayGetir(id: string): Promise<HataLog> {
@@ -89,7 +91,7 @@ export async function hataLogDetayGetir(id: string): Promise<HataLog> {
   if (!yanit.ok) {
     throw new Error(await hataOku(yanit, 'Hata detayı alınamadı.'))
   }
-  return cevir((await yanit.json()) as HataLogApi)
+  return cevir((await apiGovdeOku<HataLogApi>(yanit)))
 }
 
 export async function hataLogDurumGuncelle(id: string, durum: string): Promise<HataLog> {
@@ -101,5 +103,5 @@ export async function hataLogDurumGuncelle(id: string, durum: string): Promise<H
   if (!yanit.ok) {
     throw new Error(await hataOku(yanit, 'Durum güncellenemedi.'))
   }
-  return cevir((await yanit.json()) as HataLogApi)
+  return cevir((await apiGovdeOku<HataLogApi>(yanit)))
 }

@@ -1,11 +1,21 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Extensions.Configuration;
 
 namespace Aurix.Api.Helpers;
 
+/// <summary>
+/// Firma DB bağlantı dizelerini şifreler/çözer.
+/// Anahtar kod içinde tutulmaz; Program başlangıcında Yapilandir ile yüklenir.
+/// </summary>
 public static class BaglantiSifrelemeYardimcisi
 {
-    private const string OrtamDegiskeni = "AURIX_DB_ENCRYPTION_KEY";
+    private static string? _anahtarMetin;
+
+    public static void Yapilandir(IConfiguration configuration)
+    {
+        _anahtarMetin = GizliAyarOkuyucu.BaglantiSifrelemeAnahtariAl(configuration);
+    }
 
     public static string Sifrele(string duzMetin)
     {
@@ -52,13 +62,13 @@ public static class BaglantiSifrelemeYardimcisi
 
     private static byte[] AnahtarAl()
     {
-        var deger = Environment.GetEnvironmentVariable(OrtamDegiskeni);
-        if (string.IsNullOrWhiteSpace(deger))
+        if (string.IsNullOrWhiteSpace(_anahtarMetin))
         {
             throw new InvalidOperationException(
-                $"{OrtamDegiskeni} ortam değişkeni tanımlı değil.");
+                "Bağlantı şifreleme anahtarı yapılandırılmamış. " +
+                "AURIX_DB_ENCRYPTION_KEY veya Sifreleme:BaglantiAnahtari tanımlayın.");
         }
 
-        return SHA256.HashData(Encoding.UTF8.GetBytes(deger));
+        return SHA256.HashData(Encoding.UTF8.GetBytes(_anahtarMetin));
     }
 }

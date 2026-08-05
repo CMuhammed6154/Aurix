@@ -39,7 +39,7 @@ public class KimlikController : ControllerBase
                 BasariliMi = false,
                 KullaniciAdi = istek.Email.Trim()
             });
-            return Unauthorized(new { Mesaj = "E-posta veya şifre hatalı, ya da hesap pasif." });
+            return Unauthorized(new { Mesaj = "E-posta veya şifre hatalı." });
         }
 
         await _logServisi.EkleAsync(new SistemLogEkleDto
@@ -56,6 +56,7 @@ public class KimlikController : ControllerBase
     }
 
     [HttpPost("cikis")]
+    [Authorize(Policy = "SistemYoneticisi")]
     public async Task<ActionResult> Cikis()
     {
         var kullaniciId = KimlikYardimcisi.SistemYoneticisiIdAl(User);
