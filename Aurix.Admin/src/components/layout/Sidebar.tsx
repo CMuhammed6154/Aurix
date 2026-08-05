@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { sinifBirlestir } from '../../utils/sinifBirlestir'
+import { IkonDaralt, IkonGenislet } from './MenuIkonlari'
 
 export type SidebarMenuOgesi = {
   yol: string
   etiket: string
   tamEslesme?: boolean
+  ikon?: ReactNode
 }
 
 type Props = {
@@ -14,6 +16,10 @@ type Props = {
   markaHarf?: string
   altAlan?: ReactNode
   className?: string
+  daraltildiMi?: boolean
+  onDaraltToggle?: () => void
+  mobilAcikMi?: boolean
+  onMobilKapat?: () => void
 }
 
 function Sidebar({
@@ -22,14 +28,38 @@ function Sidebar({
   markaHarf = 'A',
   altAlan,
   className,
+  daraltildiMi = false,
+  onDaraltToggle,
+  mobilAcikMi = false,
+  onMobilKapat,
 }: Props) {
   return (
-    <aside className={sinifBirlestir('ax-sidebar', className)}>
-      <div className="ax-sidebar__brand">
-        <span className="ax-sidebar__mark" aria-hidden>
-          {markaHarf}
-        </span>
-        <span className="ax-sidebar__name">{markaAdi}</span>
+    <aside
+      className={sinifBirlestir(
+        'ax-sidebar',
+        daraltildiMi && 'ax-sidebar--collapsed',
+        mobilAcikMi && 'ax-sidebar--mobil-acik',
+        className,
+      )}
+    >
+      <div className="ax-sidebar__brand-row">
+        <div className="ax-sidebar__brand">
+          <span className="ax-sidebar__mark" aria-hidden>
+            {markaHarf}
+          </span>
+          {!daraltildiMi && <span className="ax-sidebar__name">{markaAdi}</span>}
+        </div>
+        {onDaraltToggle && (
+          <button
+            type="button"
+            className="ax-sidebar__toggle"
+            onClick={onDaraltToggle}
+            aria-label={daraltildiMi ? 'Menüyü genişlet' : 'Menüyü daralt'}
+            title={daraltildiMi ? 'Genişlet' : 'Daralt'}
+          >
+            {daraltildiMi ? <IkonGenislet /> : <IkonDaralt />}
+          </button>
+        )}
       </div>
 
       <nav className="ax-sidebar__nav" aria-label="Ana menü">
@@ -38,6 +68,8 @@ function Sidebar({
             key={oge.yol}
             to={oge.yol}
             end={oge.tamEslesme}
+            title={oge.etiket}
+            onClick={onMobilKapat}
             className={({ isActive }) =>
               sinifBirlestir(
                 'ax-sidebar__link',
@@ -45,12 +77,15 @@ function Sidebar({
               )
             }
           >
-            {oge.etiket}
+            {oge.ikon && <span className="ax-sidebar__icon">{oge.ikon}</span>}
+            {!daraltildiMi && <span>{oge.etiket}</span>}
           </NavLink>
         ))}
       </nav>
 
-      {altAlan && <div className="ax-sidebar__footer">{altAlan}</div>}
+      {altAlan && !daraltildiMi && (
+        <div className="ax-sidebar__footer">{altAlan}</div>
+      )}
     </aside>
   )
 }

@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Bildirim from '../components/Bildirim'
+import {
+  Badge,
+  Dropdown,
+  Input,
+  Select,
+  Table,
+  type TableColumn,
+} from '../components/ui'
 import type { Firma } from '../models/Firma'
 import { CLIENT_TABAN_ADRESI } from '../services/apiAyarlari'
 import { firmaAktifYap, firmaPasifYap, firmalariGetir } from '../services/FirmaServisi'
@@ -12,14 +20,18 @@ function firmaGirisAdresi(altAlanAdi: string): string {
 
 type DurumFiltresi = 'tumu' | 'aktif' | 'pasif'
 
+const SAYFA_BOYUTU = 10
+
 function Firmalar() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [firmalar, setFirmalar] = useState<Firma[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState('')
   const [basari, setBasari] = useState('')
-  const [arama, setArama] = useState('')
+  const [arama, setArama] = useState(searchParams.get('q') ?? '')
   const [durumFiltresi, setDurumFiltresi] = useState<DurumFiltresi>('tumu')
+  const [sayfa, setSayfa] = useState(1)
 
   const listeyiYukle = useCallback(async () => {
     try {
@@ -37,6 +49,15 @@ function Firmalar() {
   useEffect(() => {
     void listeyiYukle()
   }, [listeyiYukle])
+
+  useEffect(() => {
+    const q = searchParams.get('q')
+    if (q !== null) setArama(q)
+  }, [searchParams])
+
+  useEffect(() => {
+    setSayfa(1)
+  }, [arama, durumFiltresi])
 
   async function pasifYap(id: number) {
     try {
@@ -62,125 +83,155 @@ function Firmalar() {
     }
   }
 
-  const filtrelenmis = firmalar.filter((firma) => {
-    const aramaMetni = arama.trim().toLowerCase()
-    const aramaUyuyor =
-      aramaMetni === '' ||
-      firma.FirmaAdi.toLowerCase().includes(aramaMetni) ||
-      firma.AltAlanAdi.toLowerCase().includes(aramaMetni) ||
-      firma.VeritabaniAdi.toLowerCase().includes(aramaMetni)
+  const filtrelenmis = useMemo(() => {
+    return firmalar.filter((firma) => {
+      const aramaMetni = arama.trim().toLowerCase()
+      const aramaUyuyor =
+        aramaMetni === '' ||
+        firma.FirmaAdi.toLowerCase().includes(aramaMetni) ||
+        firma.AltAlanAdi.toLowerCase().includes(aramaMetni) ||
+        firma.VeritabaniAdi.toLowerCase().includes(aramaMetni)
 
-    const durumUyuyor =
-      durumFiltresi === 'tumu' ||
-      (durumFiltresi === 'aktif' && firma.AktifMi) ||
-      (durumFiltresi === 'pasif' && !firma.AktifMi)
+      const durumUyuyor =
+        durumFiltresi === 'tumu' ||
+        (durumFiltresi === 'aktif' && firma.AktifMi) ||
+        (durumFiltresi === 'pasif' && !firma.AktifMi)
 
-    return aramaUyuyor && durumUyuyor
-  })
+      return aramaUyuyor && durumUyuyor
+    })
+  }, [firmalar, arama, durumFiltresi])
+
+  const sayfali = useMemo(() => {
+    const bas = (sayfa - 1) * SAYFA_BOYUTU
+    return filtrelenmis.slice(bas, bas + SAYFA_BOYUTU)
+  }, [filtrelenmis, sayfa])
+
+  const kolonlar: TableColumn<Firma>[] = [
+    {
+      id: 'firma',
+      baslik: 'Firma',
+      hucre: (f) => <strong>{f.FirmaAdi}</strong>,
+    },
+    {
+      id: 'altAlan',
+      baslik: 'Alt Alan',
+      hucre: (f) => f.AltAlanAdi,
+    },
+    {
+      id: 'db',
+      baslik: 'Veritabanı',
+      hucre: (f) => f.VeritabaniAdi,
+    },
+    {
+      id: 'durum',
+      baslik: 'Durum',
+      hucre: (f) => (
+        <Badge variant={f.AktifMi ? 'success' : 'neutral'}>
+          {f.AktifMi ? 'Aktif' : 'Pasif'}
+        </Badge>
+      ),
+    },
+    {
+      id: 'lisans',
+      baslik: 'Lisans',
+      hucre: () => <span className="ax-text-muted">Detayda</span>,
+    },
+    {
+      id: 'tarih',
+      baslik: 'Oluşturma Tarihi',
+      hucre: (f) => tarihSaatGoster(f.OlusturmaTarihi),
+    },
+    {
+      id: 'islem',
+      baslik: 'İşlem',
+      hizala: 'right',
+      hucre: (f) => (
+        <Dropdown
+          ariaLabel={`${f.FirmaAdi} işlemleri`}
+          tetikleyici="İşlemler ▾"
+          ogeler={[
+            {
+              id: 'giris',
+              label: 'Firma Girişi',
+              onClick: () => {
+                window.open(firmaGirisAdresi(f.AltAlanAdi), '_blank', 'noopener,noreferrer')
+              },
+            },
+            {
+              id: 'detay',
+              label: 'Detay',
+              onClick: () => navigate(`/yonetim/firmalar/detay/${f.Id}`),
+            },
+            {
+              id: 'duzenle',
+              label: 'Düzenle',
+              onClick: () => navigate(`/yonetim/firmalar/duzenle/${f.Id}`),
+            },
+            { id: 'sep', label: '', ayiriciMi: true },
+            f.AktifMi
+              ? {
+                  id: 'pasif',
+                  label: 'Pasif Yap',
+                  dangerMi: true,
+                  onClick: () => void pasifYap(f.Id),
+                }
+              : {
+                  id: 'aktif',
+                  label: 'Aktif Yap',
+                  onClick: () => void aktifYap(f.Id),
+                },
+          ]}
+        />
+      ),
+    },
+  ]
 
   return (
-    <div className="sayfa">
-      <div className="ust-araclar">
-        <input
-          className="arama-alani"
-          type="search"
-          placeholder="Firma Ara"
-          value={arama}
-          onChange={(e) => setArama(e.target.value)}
-          aria-label="Firma Ara"
-        />
-
-        <select
-          className="filtre-secim"
-          value={durumFiltresi}
-          onChange={(e) => setDurumFiltresi(e.target.value as DurumFiltresi)}
-          aria-label="Aktif/Pasif Filtre"
-        >
-          <option value="tumu">Tümü</option>
-          <option value="aktif">Aktif</option>
-          <option value="pasif">Pasif</option>
-        </select>
-
-        <Link className="birincil-dugme" to="/yonetim/firmalar/yeni">
-          Yeni Firma
-        </Link>
-      </div>
-
+    <div className="ax-page">
       <Bildirim tip="hata" mesaj={hata} />
       <Bildirim tip="basari" mesaj={basari} />
 
-      <div className="tablo-sarici">
-        <table>
-          <thead>
-              <tr>
-                <th>Firma Adı</th>
-                <th>Alt Alan Adı</th>
-                <th>Veritabanı Adı</th>
-                <th>Durum</th>
-                <th>Oluşturma Tarihi</th>
-                <th>İşlemler</th>
-              </tr>
-          </thead>
-          <tbody>
-            {yukleniyor ? (
-              <tr>
-                <td colSpan={6} className="bos-satir">
-                  Yükleniyor...
-                </td>
-              </tr>
-            ) : filtrelenmis.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="bos-satir">
-                  Kayıt bulunamadı.
-                </td>
-              </tr>
-            ) : (
-              filtrelenmis.map((firma) => (
-                <tr key={firma.Id}>
-                  <td>{firma.FirmaAdi}</td>
-                  <td>{firma.AltAlanAdi}</td>
-                  <td>{firma.VeritabaniAdi}</td>
-                  <td>{firma.AktifMi ? 'Aktif' : 'Pasif'}</td>
-                  <td>{tarihSaatGoster(firma.OlusturmaTarihi)}</td>
-                  <td>
-                    <div className="islem-grup">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          window.open(firmaGirisAdresi(firma.AltAlanAdi), '_blank', 'noopener,noreferrer')
-                        }}
-                      >
-                        Firma Girişi
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/yonetim/firmalar/detay/${firma.Id}`)}
-                      >
-                        Detay
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/yonetim/firmalar/duzenle/${firma.Id}`)}
-                      >
-                        Düzenle
-                      </button>
-                      {firma.AktifMi ? (
-                        <button type="button" onClick={() => void pasifYap(firma.Id)}>
-                          Pasif Yap
-                        </button>
-                      ) : (
-                        <button type="button" onClick={() => void aktifYap(firma.Id)}>
-                          Aktif Yap
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <Table
+        baslik="Firma Listesi"
+        kolonlar={kolonlar}
+        veriler={sayfali}
+        anahtar={(f) => f.Id}
+        yukleniyorMu={yukleniyor}
+        sayfa={sayfa}
+        sayfaBoyutu={SAYFA_BOYUTU}
+        toplamKayit={filtrelenmis.length}
+        onSayfaDegisti={setSayfa}
+        filtreAlani={
+          <>
+            <Input
+              type="search"
+              placeholder="Firma, alt alan veya veritabanı ara…"
+              value={arama}
+              onChange={(e) => setArama(e.target.value)}
+              aria-label="Firma Ara"
+              style={{ minWidth: 220 }}
+            />
+            <Select
+              value={durumFiltresi}
+              onChange={(e) => setDurumFiltresi(e.target.value as DurumFiltresi)}
+              aria-label="Durum filtresi"
+              options={[
+                { value: 'tumu', label: 'Tümü' },
+                { value: 'aktif', label: 'Aktif' },
+                { value: 'pasif', label: 'Pasif' },
+              ]}
+              style={{ minWidth: 140 }}
+            />
+          </>
+        }
+        ustAksiyon={
+          <Link to="/yonetim/firmalar/yeni" className="ax-btn ax-btn--primary">
+            Yeni Firma
+          </Link>
+        }
+        bosBaslik="Firma bulunamadı"
+        bosAciklama="Arama veya filtre kriterlerini değiştirin."
+      />
     </div>
   )
 }

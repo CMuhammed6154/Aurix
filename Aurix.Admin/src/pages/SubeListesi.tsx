@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Bildirim from '../components/Bildirim'
+import {
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  EmptyState,
+  Loading,
+} from '../components/ui'
 import type { FirmaSube } from '../models/FirmaSube'
 import {
   firmaSubeAktifYap,
@@ -62,91 +71,101 @@ function SubeListesi({ firmaId }: Props) {
   const taban = `/yonetim/firmalar/detay/${firmaId}/subeler`
 
   return (
-    <section className="panel-bolum">
-      <Bildirim tip="hata" mesaj={hata} />
-      <Bildirim tip="basari" mesaj={basari} />
-
-      <div className="ust-araclar">
-        <h2>Şubeler</h2>
-        <button
-          type="button"
-          className="birincil-dugme"
+    <Card>
+      <CardHeader>
+        <div>
+          <h2 className="ax-text-h3">Şubeler</h2>
+          <p className="ax-text-muted">
+            Şube silinmez; yalnızca aktif / pasif yapılır. Pasif şubeye kullanıcı atanamaz.
+          </p>
+        </div>
+        <Button
+          variant="primary"
+          size="sm"
           onClick={() => navigate(`${taban}/yeni`)}
           disabled={islemde}
         >
           Yeni Şube
-        </button>
-      </div>
+        </Button>
+      </CardHeader>
+      <CardBody>
+        <Bildirim tip="hata" mesaj={hata} />
+        <Bildirim tip="basari" mesaj={basari} />
 
-      <p className="bolum-aciklama">
-        Şube silinmez; yalnızca aktif / pasif yapılır. Pasif şubeye kullanıcı atanamaz.
-      </p>
-
-      <div className="tablo-sarici">
-        <table>
-          <thead>
-            <tr>
-              <th>Şube Adı</th>
-              <th>Şube Kodu</th>
-              <th>Yetkili Kişi</th>
-              <th>Telefon</th>
-              <th>İl / İlçe</th>
-              <th>Durum</th>
-              <th>Oluşturma Tarihi</th>
-              <th>İşlemler</th>
-            </tr>
-          </thead>
-          <tbody>
-            {yukleniyor ? (
-              <tr>
-                <td colSpan={8} className="bos-satir">
-                  Yükleniyor...
-                </td>
-              </tr>
-            ) : subeler.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="bos-satir">
-                  Şube kaydı yok.
-                </td>
-              </tr>
-            ) : (
-              subeler.map((sube) => (
-                <tr key={sube.Id}>
-                  <td>{sube.SubeAdi}</td>
-                  <td>{sube.SubeKodu || '-'}</td>
-                  <td>{sube.YetkiliKisi || '-'}</td>
-                  <td>{sube.Telefon || '-'}</td>
-                  <td>
-                    {[sube.Il, sube.Ilce].filter(Boolean).join(' / ') || '-'}
-                  </td>
-                  <td>{sube.AktifMi ? 'Aktif' : 'Pasif'}</td>
-                  <td>{tarihGoster(sube.OlusturmaTarihi)}</td>
-                  <td>
-                    <div className="islem-grup">
-                      <Link to={`${taban}/${sube.Id}`}>Detay</Link>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`${taban}/${sube.Id}/duzenle`)}
-                      >
-                        Düzenle
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void durumDegistir(sube)}
-                        disabled={islemde}
-                      >
-                        {sube.AktifMi ? 'Pasif Yap' : 'Aktif Yap'}
-                      </button>
-                    </div>
-                  </td>
+        {yukleniyor ? (
+          <Loading blokMu metin="Şubeler yükleniyor…" />
+        ) : subeler.length === 0 ? (
+          <EmptyState
+            baslik="Şube kaydı yok"
+            aciklama="Bu firmaya henüz şube eklenmemiş."
+            aksiyon={
+              <Button variant="primary" size="sm" onClick={() => navigate(`${taban}/yeni`)}>
+                Yeni Şube
+              </Button>
+            }
+          />
+        ) : (
+          <div className="ax-table-wrap">
+            <table className="ax-table">
+              <thead>
+                <tr>
+                  <th>Şube Adı</th>
+                  <th>Şube Kodu</th>
+                  <th>Yetkili Kişi</th>
+                  <th>Telefon</th>
+                  <th>İl / İlçe</th>
+                  <th>Durum</th>
+                  <th>Oluşturma Tarihi</th>
+                  <th>İşlemler</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-    </section>
+              </thead>
+              <tbody>
+                {subeler.map((sube) => (
+                  <tr key={sube.Id}>
+                    <td>{sube.SubeAdi}</td>
+                    <td>{sube.SubeKodu || '—'}</td>
+                    <td>{sube.YetkiliKisi || '—'}</td>
+                    <td>{sube.Telefon || '—'}</td>
+                    <td>{[sube.Il, sube.Ilce].filter(Boolean).join(' / ') || '—'}</td>
+                    <td>
+                      <Badge variant={sube.AktifMi ? 'success' : 'neutral'}>
+                        {sube.AktifMi ? 'Aktif' : 'Pasif'}
+                      </Badge>
+                    </td>
+                    <td>{tarihGoster(sube.OlusturmaTarihi)}</td>
+                    <td>
+                      <div className="ax-table__actions">
+                        <Link
+                          to={`${taban}/${sube.Id}`}
+                          className="ax-btn ax-btn--secondary ax-btn--sm"
+                        >
+                          Detay
+                        </Link>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => navigate(`${taban}/${sube.Id}/duzenle`)}
+                        >
+                          Düzenle
+                        </Button>
+                        <Button
+                          variant={sube.AktifMi ? 'danger' : 'success'}
+                          size="sm"
+                          onClick={() => void durumDegistir(sube)}
+                          disabled={islemde}
+                        >
+                          {sube.AktifMi ? 'Pasif Yap' : 'Aktif Yap'}
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </CardBody>
+    </Card>
   )
 }
 

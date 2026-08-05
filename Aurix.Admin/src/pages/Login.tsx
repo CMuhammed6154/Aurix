@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import { Button, FormField, Input } from '../components/ui'
 import { girisYap } from '../services/KimlikServisi'
 import { tokenVarMi } from '../services/oturumDeposu'
 
@@ -37,31 +38,33 @@ function Login() {
         <h1>Yönetim Paneli</h1>
         <p className="aciklama">Sistem yöneticisi girişi</p>
 
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="username"
-          required
-        />
+        <FormField label="E-posta" htmlFor="email" zorunluMu>
+          <Input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="username"
+            required
+          />
+        </FormField>
 
-        <label htmlFor="sifre">Şifre</label>
-        <input
-          id="sifre"
-          type="password"
-          value={sifre}
-          onChange={(e) => setSifre(e.target.value)}
-          autoComplete="current-password"
-          required
-        />
+        <FormField label="Şifre" htmlFor="sifre" zorunluMu>
+          <Input
+            id="sifre"
+            type="password"
+            value={sifre}
+            onChange={(e) => setSifre(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
+        </FormField>
 
         {hata && <div className="hata">{hata}</div>}
 
-        <button type="submit" disabled={yukleniyor}>
+        <Button type="submit" variant="primary" loading={yukleniyor}>
           Giriş Yap
-        </button>
+        </Button>
       </form>
     </div>
   )

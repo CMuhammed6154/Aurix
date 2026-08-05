@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import {
+  Button,
+  FormField,
+  DatePicker,
+  Select,
+} from '../components/ui'
 import type { Firma } from '../models/Firma'
 import type { LisansPaketi } from '../models/LisansPaketi'
 import { firmalariGetir } from '../services/FirmaServisi'
@@ -22,6 +28,7 @@ function YeniLisans() {
   const [aktifMi, setAktifMi] = useState(true)
   const [kaydediliyor, setKaydediliyor] = useState(false)
   const [hata, setHata] = useState('')
+  const [alanHatalari, setAlanHatalari] = useState<Record<string, string>>({})
 
   const secilenPaket = paketler.find((p) => p.Id === lisansPaketiId) ?? null
 
@@ -43,9 +50,7 @@ function YeniLisans() {
           }
         }
       } catch {
-        if (!iptal) {
-          setHata('Firmalar veya paketler yüklenemedi.')
-        }
+        if (!iptal) setHata('Firmalar veya paketler yüklenemedi.')
       }
     }
 
@@ -56,9 +61,7 @@ function YeniLisans() {
   }, [duzenlemeModu])
 
   useEffect(() => {
-    if (duzenlemeId === null || Number.isNaN(duzenlemeId)) {
-      return
-    }
+    if (duzenlemeId === null || Number.isNaN(duzenlemeId)) return
 
     const lisansId = duzenlemeId
     let iptal = false
@@ -75,9 +78,7 @@ function YeniLisans() {
           setAktifMi(lisans.AktifMi)
         }
       } catch {
-        if (!iptal) {
-          setHata('Lisans bilgileri yüklenemedi.')
-        }
+        if (!iptal) setHata('Lisans bilgileri yüklenemedi.')
       }
     }
 
@@ -92,14 +93,16 @@ function YeniLisans() {
     setKaydediliyor(true)
     setHata('')
 
+    const hatalar: Record<string, string> = {}
     const secilenFirmaId = Number(firmaId)
-    if (!secilenFirmaId) {
-      setHata('Firma seçimi zorunludur.')
-      setKaydediliyor(false)
-      return
-    }
-    if (!lisansPaketiId) {
-      setHata('Lisans paketi seçimi zorunludur.')
+    if (!secilenFirmaId) hatalar.firmaId = 'Firma seçimi zorunludur.'
+    if (!lisansPaketiId) hatalar.lisansPaketiId = 'Lisans paketi seçimi zorunludur.'
+    if (!baslangicTarihi) hatalar.baslangicTarihi = 'Başlangıç tarihi zorunludur.'
+    if (!bitisTarihi) hatalar.bitisTarihi = 'Bitiş tarihi zorunludur.'
+    setAlanHatalari(hatalar)
+
+    if (Object.keys(hatalar).length > 0) {
+      setHata(Object.values(hatalar)[0])
       setKaydediliyor(false)
       return
     }
@@ -137,84 +140,109 @@ function YeniLisans() {
   }
 
   return (
-    <div className="sayfa">
-      <form className="form-kutu" onSubmit={kaydet}>
-        <label htmlFor="firmaId">Firma</label>
-        <select
-          id="firmaId"
-          value={firmaId}
-          onChange={(e) => setFirmaId(e.target.value)}
-          required
-        >
-          <option value="">Firma seçin</option>
-          {firmalar.map((firma) => (
-            <option key={firma.Id} value={firma.Id}>
-              {firma.FirmaAdi}
-            </option>
-          ))}
-        </select>
+    <div className="ax-page">
+      <form className="ax-form-card" onSubmit={kaydet} noValidate>
+        <h2 className="ax-form-card__title">
+          {duzenlemeModu ? 'Lisans Düzenle' : 'Yeni Lisans'}
+        </h2>
+        <p className="ax-text-muted">
+          Firma lisans süresini ve paketini tanımlayın.
+        </p>
 
-        <label htmlFor="lisansPaketiId">Lisans Paketi</label>
-        <select
-          id="lisansPaketiId"
-          value={lisansPaketiId}
-          onChange={(e) => setLisansPaketiId(e.target.value)}
-          required
-        >
-          <option value="">Paket seçin</option>
-          {paketler.map((paket) => (
-            <option key={paket.Id} value={paket.Id}>
-              {paket.PaketAdi}
-              {!paket.AktifMi ? ' (Pasif)' : ''}
-            </option>
-          ))}
-        </select>
-        {secilenPaket && (
-          <p className="bolum-aciklama">
-            Max kullanıcı: {secilenPaket.MaksimumKullaniciSayisi} · Max şube:{' '}
-            {secilenPaket.MaksimumSubeSayisi}
-          </p>
-        )}
+        <div className="ax-form-grid">
+          <FormField
+            label="Firma"
+            htmlFor="firmaId"
+            zorunluMu
+            hata={alanHatalari.firmaId}
+          >
+            <Select
+              id="firmaId"
+              value={firmaId}
+              onChange={(e) => setFirmaId(e.target.value)}
+              hataMi={!!alanHatalari.firmaId}
+              placeholder="Firma seçin"
+              options={firmalar.map((f) => ({
+                value: String(f.Id),
+                label: f.FirmaAdi,
+              }))}
+            />
+          </FormField>
 
-        <label htmlFor="baslangicTarihi">Başlangıç Tarihi</label>
-        <input
-          id="baslangicTarihi"
-          type="date"
-          value={baslangicTarihi}
-          onChange={(e) => setBaslangicTarihi(e.target.value)}
-          required
-        />
+          <FormField
+            label="Lisans Paketi"
+            htmlFor="lisansPaketiId"
+            zorunluMu
+            hata={alanHatalari.lisansPaketiId}
+            aciklama={
+              secilenPaket
+                ? `Max kullanıcı: ${secilenPaket.MaksimumKullaniciSayisi} · Max şube: ${secilenPaket.MaksimumSubeSayisi}`
+                : undefined
+            }
+          >
+            <Select
+              id="lisansPaketiId"
+              value={lisansPaketiId}
+              onChange={(e) => setLisansPaketiId(e.target.value)}
+              hataMi={!!alanHatalari.lisansPaketiId}
+              placeholder="Paket seçin"
+              options={paketler.map((p) => ({
+                value: p.Id,
+                label: `${p.PaketAdi}${!p.AktifMi ? ' (Pasif)' : ''}`,
+              }))}
+            />
+          </FormField>
 
-        <label htmlFor="bitisTarihi">Bitiş Tarihi</label>
-        <input
-          id="bitisTarihi"
-          type="date"
-          value={bitisTarihi}
-          onChange={(e) => setBitisTarihi(e.target.value)}
-          required
-        />
+          <FormField
+            label="Başlangıç Tarihi"
+            htmlFor="baslangicTarihi"
+            zorunluMu
+            hata={alanHatalari.baslangicTarihi}
+          >
+            <DatePicker
+              id="baslangicTarihi"
+              value={baslangicTarihi}
+              onChange={(e) => setBaslangicTarihi(e.target.value)}
+              hataMi={!!alanHatalari.baslangicTarihi}
+            />
+          </FormField>
 
-        {duzenlemeModu && (
-          <>
-            <label htmlFor="aktifMi">Durum</label>
-            <select
-              id="aktifMi"
-              value={aktifMi ? 'aktif' : 'pasif'}
-              onChange={(e) => setAktifMi(e.target.value === 'aktif')}
-            >
-              <option value="aktif">Aktif</option>
-              <option value="pasif">Pasif</option>
-            </select>
-          </>
-        )}
+          <FormField
+            label="Bitiş Tarihi"
+            htmlFor="bitisTarihi"
+            zorunluMu
+            hata={alanHatalari.bitisTarihi}
+          >
+            <DatePicker
+              id="bitisTarihi"
+              value={bitisTarihi}
+              onChange={(e) => setBitisTarihi(e.target.value)}
+              hataMi={!!alanHatalari.bitisTarihi}
+            />
+          </FormField>
+
+          {duzenlemeModu && (
+            <FormField label="Durum" htmlFor="aktifMi">
+              <Select
+                id="aktifMi"
+                value={aktifMi ? 'aktif' : 'pasif'}
+                onChange={(e) => setAktifMi(e.target.value === 'aktif')}
+                options={[
+                  { value: 'aktif', label: 'Aktif' },
+                  { value: 'pasif', label: 'Pasif' },
+                ]}
+              />
+            </FormField>
+          )}
+        </div>
 
         {hata && <div className="hata">{hata}</div>}
 
-        <div className="form-aksiyonlar">
-          <button className="birincil-dugme" type="submit" disabled={kaydediliyor}>
+        <div className="ax-form-actions">
+          <Button type="submit" variant="primary" loading={kaydediliyor}>
             Kaydet
-          </button>
-          <Link className="ikincil-dugme" to="/yonetim/lisanslar">
+          </Button>
+          <Link to="/yonetim/lisanslar" className="ax-btn ax-btn--secondary">
             İptal
           </Link>
         </div>

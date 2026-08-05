@@ -1,16 +1,33 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation, Outlet } from 'react-router-dom'
+import {
+  AppShell,
+  IkonAyar,
+  IkonArama,
+  IkonBildirim,
+  IkonBina,
+  IkonCikis,
+  IkonDashboard,
+  IkonGuncelleme,
+  IkonKullanici,
+  IkonLog,
+  IkonAnahtar,
+  IkonPaket,
+  type SidebarMenuOgesi,
+} from '../components/layout'
+import { Avatar, Button } from '../components/ui'
 import { cikisYap } from '../services/KimlikServisi'
 import { oturumGetir } from '../services/oturumDeposu'
 
-const menuOgeleri = [
-  { yol: '/yonetim', etiket: 'Dashboard', tamEslesme: true },
-  { yol: '/yonetim/firmalar', etiket: 'Firmalar', tamEslesme: false },
-  { yol: '/yonetim/lisans-paketleri', etiket: 'Lisans Paketleri', tamEslesme: false },
-  { yol: '/yonetim/lisanslar', etiket: 'Lisanslar', tamEslesme: false },
-  { yol: '/yonetim/sistem-yoneticileri', etiket: 'Sistem Yöneticileri', tamEslesme: false },
-  { yol: '/yonetim/guncellemeler', etiket: 'Güncellemeler', tamEslesme: false },
-  { yol: '/yonetim/sistem-loglari', etiket: 'Sistem Logları', tamEslesme: false },
-] as const
+const menuOgeleri: SidebarMenuOgesi[] = [
+  { yol: '/yonetim', etiket: 'Dashboard', tamEslesme: true, ikon: <IkonDashboard /> },
+  { yol: '/yonetim/firmalar', etiket: 'Firmalar', ikon: <IkonBina /> },
+  { yol: '/yonetim/lisanslar', etiket: 'Lisanslar', ikon: <IkonAnahtar /> },
+  { yol: '/yonetim/lisans-paketleri', etiket: 'Lisans Paketleri', ikon: <IkonPaket /> },
+  { yol: '/yonetim/sistem-yoneticileri', etiket: 'Sistem Yöneticileri', ikon: <IkonKullanici /> },
+  { yol: '/yonetim/guncellemeler', etiket: 'Güncellemeler', ikon: <IkonGuncelleme /> },
+  { yol: '/yonetim/sistem-loglari', etiket: 'Sistem Logları', ikon: <IkonLog /> },
+  { yol: '/yonetim/ayarlar', etiket: 'Ayarlar', ikon: <IkonAyar /> },
+]
 
 const sayfaBasliklari: Record<string, string> = {
   '/yonetim': 'Dashboard',
@@ -30,25 +47,15 @@ const sayfaBasliklari: Record<string, string> = {
 
 function sayfaBasligiAl(pathname: string): string {
   if (pathname.startsWith('/yonetim/firmalar/detay/')) {
+    if (pathname.includes('/subeler/') && pathname.endsWith('/duzenle')) return 'Şube Düzenle'
+    if (pathname.includes('/subeler/yeni')) return 'Yeni Şube'
+    if (pathname.includes('/subeler/')) return 'Şube Detay'
     return 'Firma Detay'
   }
-
-  if (pathname.startsWith('/yonetim/firmalar/duzenle/')) {
-    return 'Firma Düzenle'
-  }
-
-  if (pathname.startsWith('/yonetim/lisanslar/duzenle/')) {
-    return 'Lisans Düzenle'
-  }
-
-  if (pathname.startsWith('/yonetim/sistem-yoneticileri/duzenle/')) {
-    return 'Yönetici Düzenle'
-  }
-
-  if (pathname.startsWith('/yonetim/guncellemeler/duzenle/')) {
-    return 'Güncelleme Düzenle'
-  }
-
+  if (pathname.startsWith('/yonetim/firmalar/duzenle/')) return 'Firma Düzenle'
+  if (pathname.startsWith('/yonetim/lisanslar/duzenle/')) return 'Lisans Düzenle'
+  if (pathname.startsWith('/yonetim/sistem-yoneticileri/duzenle/')) return 'Yönetici Düzenle'
+  if (pathname.startsWith('/yonetim/guncellemeler/duzenle/')) return 'Güncelleme Düzenle'
   return sayfaBasliklari[pathname] ?? 'Yönetim Paneli'
 }
 
@@ -64,48 +71,53 @@ function YonetimDuzeni() {
   }
 
   return (
-    <div className="panel-sayfa">
-      <aside className="sol-menu">
-        <div className="menu-logo">
-          <span className="logo-isaret">A</span>
-          <span className="logo-yazi">Aurix</span>
-        </div>
+    <AppShell
+      menu={menuOgeleri}
+      baslik={baslik}
+      topbarAksiyonlari={
+        <>
+          <label className="ax-topbar__search">
+            <span className="ax-topbar__search-icon">
+              <IkonArama size={16} />
+            </span>
+            <input
+              type="search"
+              placeholder="Ara…"
+              aria-label="Panel araması"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  const deger = (e.target as HTMLInputElement).value.trim()
+                  if (deger) {
+                    navigate(`/yonetim/firmalar?q=${encodeURIComponent(deger)}`)
+                  }
+                }
+              }}
+            />
+          </label>
 
-        <nav className="menu-nav">
-          {menuOgeleri.map((oge) => (
-            <NavLink
-              key={oge.yol}
-              to={oge.yol}
-              end={oge.tamEslesme}
-              className={({ isActive }) => (isActive ? 'menu-link aktif' : 'menu-link')}
-            >
-              {oge.etiket}
-            </NavLink>
-          ))}
-        </nav>
-      </aside>
+          <button
+            type="button"
+            className="ax-topbar__icon-btn"
+            aria-label="Bildirimler"
+            title="Bildirimler"
+          >
+            <IkonBildirim size={18} />
+          </button>
 
-      <div className="panel-ana">
-        <header className="ust-bar">
-          <h1 className="sayfa-baslik">{baslik}</h1>
-
-          <div className="ust-bar-sag">
-            <button
-              className="ust-profil"
-              type="button"
-              aria-label="Profil menüsü"
-              onClick={() => void cikis()}
-            >
-              {oturum?.AdSoyad ?? 'Profil'} / Çıkış
-            </button>
+          <div className="ax-topbar__profil" title={oturum?.Email ?? ''}>
+            <Avatar ad={oturum?.AdSoyad ?? 'Yönetici'} size="sm" />
+            <span>{oturum?.AdSoyad ?? 'Profil'}</span>
           </div>
-        </header>
 
-        <main className="panel-icerik">
-          <Outlet />
-        </main>
-      </div>
-    </div>
+          <Button variant="secondary" size="sm" onClick={() => void cikis()}>
+            <IkonCikis size={16} />
+            Çıkış
+          </Button>
+        </>
+      }
+    >
+      <Outlet />
+    </AppShell>
   )
 }
 

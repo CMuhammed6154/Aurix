@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react'
 import Bildirim from '../components/Bildirim'
+import {
+  Badge,
+  Card,
+  CardBody,
+  CardHeader,
+  EmptyState,
+  Loading,
+  StatCard,
+} from '../components/ui'
 import type { Dashboard as DashboardVeri } from '../models/Dashboard'
 import { dashboardGetir } from '../services/DashboardServisi'
 import { tarihGoster, tarihSaatGoster } from '../utils/tarihYardimcisi'
@@ -28,18 +37,14 @@ function Dashboard() {
         setYukleniyor(true)
         setHata('')
         const dashboard = await dashboardGetir()
-        if (!iptal) {
-          setVeri(dashboard)
-        }
+        if (!iptal) setVeri(dashboard)
       } catch {
         if (!iptal) {
           setHata('Dashboard verileri yüklenemedi. API çalışıyor mu kontrol edin.')
           setVeri(bosDashboard)
         }
       } finally {
-        if (!iptal) {
-          setYukleniyor(false)
-        }
+        if (!iptal) setYukleniyor(false)
       }
     }
 
@@ -49,131 +54,197 @@ function Dashboard() {
     }
   }, [])
 
+  const aktifOran =
+    veri.ToplamFirma > 0
+      ? Math.round((veri.AktifFirma / veri.ToplamFirma) * 100)
+      : 0
+
   return (
-    <div className="sayfa">
+    <div className="ax-page">
       <Bildirim tip="hata" mesaj={hata} />
-      {yukleniyor && <p className="bolum-aciklama">Yükleniyor...</p>}
+      {yukleniyor && <Loading blokMu metin="Dashboard yükleniyor…" />}
 
-      <section className="kart-izgara">
-        <article className="ozet-kart">
-          <h2>Toplam Firma</h2>
-          <p className="ozet-deger">{veri.ToplamFirma}</p>
-        </article>
-        <article className="ozet-kart">
-          <h2>Aktif Firma</h2>
-          <p className="ozet-deger">{veri.AktifFirma}</p>
-        </article>
-        <article className="ozet-kart">
-          <h2>Pasif Firma</h2>
-          <p className="ozet-deger">{veri.PasifFirma}</p>
-        </article>
-        <article className="ozet-kart">
-          <h2>Aktif Lisans</h2>
-          <p className="ozet-deger">{veri.AktifLisans}</p>
-        </article>
-      </section>
+      {!yukleniyor && (
+        <>
+          <section className="ax-stat-grid">
+            <StatCard
+              baslik="Toplam Firma"
+              deger={veri.ToplamFirma}
+              aciklama="Kayıtlı tüm firmalar"
+              ikon="◆"
+              trend={<span>Portföy büyüklüğü</span>}
+            />
+            <StatCard
+              baslik="Aktif Firma"
+              deger={veri.AktifFirma}
+              aciklama="Hizmet alan firmalar"
+              ikon="●"
+              trend={
+                <span className="ax-stat-card__trend--up">
+                  %{aktifOran} aktif oran
+                </span>
+              }
+            />
+            <StatCard
+              baslik="Pasif Firma"
+              deger={veri.PasifFirma}
+              aciklama="Askıya alınan kayıtlar"
+              ikon="○"
+              trend={<span>İzleme gerekli</span>}
+            />
+            <StatCard
+              baslik="Aktif Lisans"
+              deger={veri.AktifLisans}
+              aciklama="Geçerli lisans adedi"
+              ikon="◇"
+              trend={<span className="ax-stat-card__trend--up">Canlı</span>}
+            />
+            <StatCard
+              baslik="Yaklaşan Bitiş"
+              deger={veri.YaklasanLisanslar.length}
+              aciklama="Yakında dolacak lisanslar"
+              ikon="!"
+              trend={
+                <span className="ax-stat-card__trend--warn">
+                  Yenileme takibi
+                </span>
+              }
+            />
+          </section>
 
-      <section className="panel-bolum">
-        <h2>Yaklaşan Lisans Bitişleri</h2>
-        <div className="tablo-sarici">
-          <table>
-            <thead>
-              <tr>
-                <th>Firma</th>
-                <th>Paket Adı</th>
-                <th>Bitiş Tarihi</th>
-                <th>Durum</th>
-              </tr>
-            </thead>
-            <tbody>
-              {veri.YaklasanLisanslar.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="bos-satir">
-                    Kayıt bulunamadı.
-                  </td>
-                </tr>
-              ) : (
-                veri.YaklasanLisanslar.map((lisans, index) => (
-                  <tr key={`${lisans.FirmaId}-${lisans.PaketAdi}-${index}`}>
-                    <td>{lisans.FirmaAdi}</td>
-                    <td>{lisans.PaketAdi}</td>
-                    <td>{tarihGoster(lisans.BitisTarihi)}</td>
-                    <td>{lisans.AktifMi ? 'Aktif' : 'Pasif'}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+          <section className="ax-dash-grid--3">
+            <Card>
+              <CardHeader>
+                <h2 className="ax-text-h3">Son Firmalar</h2>
+              </CardHeader>
+              <CardBody>
+                {veri.SonFirmalar.length === 0 ? (
+                  <EmptyState baslik="Firma yok" aciklama="Henüz kayıt oluşturulmadı." />
+                ) : (
+                  <div className="ax-table-wrap">
+                    <table className="ax-table">
+                      <thead>
+                        <tr>
+                          <th>Firma</th>
+                          <th>Alt Alan</th>
+                          <th>Durum</th>
+                          <th>Tarih</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {veri.SonFirmalar.map((firma, index) => (
+                          <tr key={`${firma.AltAlanAdi}-${index}`}>
+                            <td>{firma.FirmaAdi}</td>
+                            <td>{firma.AltAlanAdi}</td>
+                            <td>
+                              <Badge variant={firma.AktifMi ? 'success' : 'neutral'}>
+                                {firma.AktifMi ? 'Aktif' : 'Pasif'}
+                              </Badge>
+                            </td>
+                            <td>{tarihSaatGoster(firma.OlusturmaTarihi)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </CardBody>
+            </Card>
 
-      <section className="panel-bolum">
-        <h2>Son Oluşturulan Firmalar</h2>
-        <div className="tablo-sarici">
-          <table>
-            <thead>
-              <tr>
-                <th>Firma Adı</th>
-                <th>Alt Alan Adı</th>
-                <th>Durum</th>
-                <th>Oluşturma Tarihi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {veri.SonFirmalar.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="bos-satir">
-                    Kayıt bulunamadı.
-                  </td>
-                </tr>
-              ) : (
-                veri.SonFirmalar.map((firma, index) => (
-                  <tr key={`${firma.AltAlanAdi}-${index}`}>
-                    <td>{firma.FirmaAdi}</td>
-                    <td>{firma.AltAlanAdi}</td>
-                    <td>{firma.AktifMi ? 'Aktif' : 'Pasif'}</td>
-                    <td>{tarihSaatGoster(firma.OlusturmaTarihi)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            <Card>
+              <CardHeader>
+                <h2 className="ax-text-h3">Son İşlemler</h2>
+              </CardHeader>
+              <CardBody>
+                {veri.SonSistemIslemleri.length === 0 ? (
+                  <EmptyState baslik="İşlem yok" aciklama="Sistem hareketi bulunamadı." />
+                ) : (
+                  <div className="ax-table-wrap">
+                    <table className="ax-table">
+                      <thead>
+                        <tr>
+                          <th>İşlem</th>
+                          <th>Yönetici</th>
+                          <th>Tarih</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {veri.SonSistemIslemleri.map((islem) => (
+                          <tr key={islem.Id}>
+                            <td>
+                              <div>{islem.Islem}</div>
+                              <div className="ax-text-caption">{islem.Aciklama}</div>
+                            </td>
+                            <td>{islem.KullaniciAdi || '—'}</td>
+                            <td>{tarihSaatGoster(islem.OlusturmaTarihi)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </CardBody>
+            </Card>
 
-      <section className="panel-bolum">
-        <h2>Son Sistem İşlemleri</h2>
-        <div className="tablo-sarici">
-          <table>
-            <thead>
-              <tr>
-                <th>İşlem</th>
-                <th>Açıklama</th>
-                <th>Yönetici</th>
-                <th>Tarih</th>
-              </tr>
-            </thead>
-            <tbody>
-              {veri.SonSistemIslemleri.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="bos-satir">
-                    Kayıt bulunamadı.
-                  </td>
-                </tr>
-              ) : (
-                veri.SonSistemIslemleri.map((islem) => (
-                  <tr key={islem.Id}>
-                    <td>{islem.Islem}</td>
-                    <td>{islem.Aciklama}</td>
-                    <td>{islem.KullaniciAdi || '—'}</td>
-                    <td>{tarihSaatGoster(islem.OlusturmaTarihi)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            <Card>
+              <CardHeader>
+                <h2 className="ax-text-h3">Sistem Durumu</h2>
+              </CardHeader>
+              <CardBody>
+                <div className="ax-status-list">
+                  <div className="ax-status-row">
+                    <span>API bağlantısı</span>
+                    <Badge variant={hata ? 'danger' : 'success'}>
+                      {hata ? 'Uyarı' : 'Sağlıklı'}
+                    </Badge>
+                  </div>
+                  <div className="ax-status-row">
+                    <span>Sistem yöneticisi</span>
+                    <Badge variant="gold">{veri.ToplamSistemYoneticisi}</Badge>
+                  </div>
+                  <div className="ax-status-row">
+                    <span>Aktif lisans</span>
+                    <Badge variant="info">{veri.AktifLisans}</Badge>
+                  </div>
+                  <div className="ax-status-row">
+                    <span>Yaklaşan lisans bitişi</span>
+                    <Badge
+                      variant={
+                        veri.YaklasanLisanslar.length > 0 ? 'warning' : 'success'
+                      }
+                    >
+                      {veri.YaklasanLisanslar.length}
+                    </Badge>
+                  </div>
+                </div>
+
+                {veri.YaklasanLisanslar.length > 0 && (
+                  <div className="ax-table-wrap" style={{ marginTop: 16 }}>
+                    <table className="ax-table">
+                      <thead>
+                        <tr>
+                          <th>Firma</th>
+                          <th>Paket</th>
+                          <th>Bitiş</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {veri.YaklasanLisanslar.slice(0, 5).map((lisans, index) => (
+                          <tr key={`${lisans.FirmaId}-${lisans.PaketAdi}-${index}`}>
+                            <td>{lisans.FirmaAdi}</td>
+                            <td>{lisans.PaketAdi}</td>
+                            <td>{tarihGoster(lisans.BitisTarihi)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </CardBody>
+            </Card>
+          </section>
+        </>
+      )}
     </div>
   )
 }

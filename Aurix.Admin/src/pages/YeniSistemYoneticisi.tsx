@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Button, FormField, Input, Select } from '../components/ui'
 import {
   sistemYoneticisiGetir,
   sistemYoneticisiGuncelle,
@@ -19,11 +20,10 @@ function YeniSistemYoneticisi() {
   const [aktifMi, setAktifMi] = useState(true)
   const [kaydediliyor, setKaydediliyor] = useState(false)
   const [hata, setHata] = useState('')
+  const [alanHatalari, setAlanHatalari] = useState<Record<string, string>>({})
 
   useEffect(() => {
-    if (duzenlemeId === null || Number.isNaN(duzenlemeId)) {
-      return
-    }
+    if (duzenlemeId === null || Number.isNaN(duzenlemeId)) return
 
     const yoneticiId = duzenlemeId
     let iptal = false
@@ -39,9 +39,7 @@ function YeniSistemYoneticisi() {
           setSifre('')
         }
       } catch {
-        if (!iptal) {
-          setHata('Yönetici bilgileri yüklenemedi.')
-        }
+        if (!iptal) setHata('Yönetici bilgileri yüklenemedi.')
       }
     }
 
@@ -56,6 +54,17 @@ function YeniSistemYoneticisi() {
     setKaydediliyor(true)
     setHata('')
 
+    const hatalar: Record<string, string> = {}
+    if (!adSoyad.trim()) hatalar.adSoyad = 'Ad soyad zorunludur.'
+    if (!email.trim()) hatalar.email = 'E-posta zorunludur.'
+    if (!duzenlemeModu && !sifre.trim()) hatalar.sifre = 'Şifre zorunludur.'
+    setAlanHatalari(hatalar)
+    if (Object.keys(hatalar).length > 0) {
+      setHata(Object.values(hatalar)[0])
+      setKaydediliyor(false)
+      return
+    }
+
     try {
       if (duzenlemeModu && duzenlemeId !== null) {
         await sistemYoneticisiGuncelle(duzenlemeId, {
@@ -65,12 +74,6 @@ function YeniSistemYoneticisi() {
           AktifMi: aktifMi,
         })
       } else {
-        if (!sifre.trim()) {
-          setHata('Şifre zorunludur.')
-          setKaydediliyor(false)
-          return
-        }
-
         await sistemYoneticisiOlustur({
           AdSoyad: adSoyad,
           Email: email,
@@ -99,53 +102,77 @@ function YeniSistemYoneticisi() {
   }
 
   return (
-    <div className="sayfa">
-      <form className="form-kutu" onSubmit={kaydet}>
-        <label htmlFor="adSoyad">Ad Soyad</label>
-        <input
-          id="adSoyad"
-          type="text"
-          value={adSoyad}
-          onChange={(e) => setAdSoyad(e.target.value)}
-          required
-        />
+    <div className="ax-page">
+      <form className="ax-form-card" onSubmit={kaydet} noValidate>
+        <h2 className="ax-form-card__title">
+          {duzenlemeModu ? 'Yönetici Düzenle' : 'Yeni Sistem Yöneticisi'}
+        </h2>
+        <p className="ax-text-muted">
+          Aurix yönetim paneline erişecek kullanıcı hesabını tanımlayın.
+        </p>
 
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
+        <div className="ax-form-grid">
+          <FormField
+            label="Ad Soyad"
+            htmlFor="adSoyad"
+            zorunluMu
+            hata={alanHatalari.adSoyad}
+          >
+            <Input
+              id="adSoyad"
+              value={adSoyad}
+              onChange={(e) => setAdSoyad(e.target.value)}
+              hataMi={!!alanHatalari.adSoyad}
+            />
+          </FormField>
 
-        <label htmlFor="sifre">Şifre{duzenlemeModu ? ' (boş bırakılırsa değişmez)' : ''}</label>
-        <input
-          id="sifre"
-          type="password"
-          value={sifre}
-          onChange={(e) => setSifre(e.target.value)}
-          required={!duzenlemeModu}
-          autoComplete="new-password"
-        />
+          <FormField label="E-posta" htmlFor="email" zorunluMu hata={alanHatalari.email}>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              hataMi={!!alanHatalari.email}
+            />
+          </FormField>
 
-        <label htmlFor="aktifMi" className="checkbox-satir">
-          <input
-            id="aktifMi"
-            type="checkbox"
-            checked={aktifMi}
-            onChange={(e) => setAktifMi(e.target.checked)}
-          />
-          Aktif Mi
-        </label>
+          <FormField
+            label="Şifre"
+            htmlFor="sifre"
+            zorunluMu={!duzenlemeModu}
+            hata={alanHatalari.sifre}
+            aciklama={duzenlemeModu ? 'Boş bırakılırsa mevcut şifre korunur.' : undefined}
+          >
+            <Input
+              id="sifre"
+              type="password"
+              value={sifre}
+              onChange={(e) => setSifre(e.target.value)}
+              autoComplete="new-password"
+              hataMi={!!alanHatalari.sifre}
+            />
+          </FormField>
+
+          <FormField label="Durum" htmlFor="aktifMi">
+            <Select
+              id="aktifMi"
+              value={aktifMi ? 'aktif' : 'pasif'}
+              onChange={(e) => setAktifMi(e.target.value === 'aktif')}
+              options={[
+                { value: 'aktif', label: 'Aktif' },
+                { value: 'pasif', label: 'Pasif' },
+              ]}
+            />
+          </FormField>
+        </div>
 
         {hata && <div className="hata">{hata}</div>}
 
-        <div className="form-aksiyonlar">
-          <button className="birincil-dugme" type="submit" disabled={kaydediliyor}>
+        <div className="ax-form-actions">
+          <Button type="submit" variant="primary" loading={kaydediliyor}>
             Kaydet
-          </button>
-          <Link className="ikincil-dugme" to="/yonetim/sistem-yoneticileri">
+          </Button>
+          <Link to="/yonetim/sistem-yoneticileri" className="ax-btn ax-btn--secondary">
             İptal
           </Link>
         </div>

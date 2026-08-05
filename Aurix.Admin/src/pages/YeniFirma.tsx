@@ -2,6 +2,13 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Bildirim from '../components/Bildirim'
+import {
+  Button,
+  FormField,
+  Input,
+  Loading,
+  Select,
+} from '../components/ui'
 import type { LisansPaketi } from '../models/LisansPaketi'
 import { firmaGetir, firmaGuncelle, firmaOlustur } from '../services/FirmaServisi'
 import { lisansPaketleriniGetir } from '../services/LisansPaketiService'
@@ -26,28 +33,23 @@ function YeniFirma() {
   const [yukleniyor, setYukleniyor] = useState(duzenlemeModu)
   const [hata, setHata] = useState('')
   const [basari, setBasari] = useState('')
+  const [alanHatalari, setAlanHatalari] = useState<Record<string, string>>({})
 
   const secilenPaket = paketler.find((p) => p.Id === lisansPaketiId) ?? null
 
   useEffect(() => {
-    if (duzenlemeModu) {
-      return
-    }
+    if (duzenlemeModu) return
 
     let iptal = false
     async function paketleriYukle() {
       try {
         const veri = await lisansPaketleriniGetir(true)
-        if (iptal) {
-          return
-        }
+        if (iptal) return
         setPaketler(veri)
         const standart = veri.find((p) => p.PaketAdi === 'Standart')
         setLisansPaketiId(standart?.Id ?? veri[0]?.Id ?? '')
       } catch {
-        if (!iptal) {
-          setHata('Lisans paketleri yüklenemedi.')
-        }
+        if (!iptal) setHata('Lisans paketleri yüklenemedi.')
       }
     }
     void paketleriYukle()
@@ -57,9 +59,7 @@ function YeniFirma() {
   }, [duzenlemeModu])
 
   useEffect(() => {
-    if (duzenlemeId === null || Number.isNaN(duzenlemeId)) {
-      return
-    }
+    if (duzenlemeId === null || Number.isNaN(duzenlemeId)) return
 
     const hedefId = duzenlemeId
     let iptal = false
@@ -76,13 +76,9 @@ function YeniFirma() {
           setAktifMi(firma.AktifMi)
         }
       } catch {
-        if (!iptal) {
-          setHata('Firma bilgileri yüklenemedi.')
-        }
+        if (!iptal) setHata('Firma bilgileri yüklenemedi.')
       } finally {
-        if (!iptal) {
-          setYukleniyor(false)
-        }
+        if (!iptal) setYukleniyor(false)
       }
     }
 
@@ -93,33 +89,25 @@ function YeniFirma() {
   }, [duzenlemeId])
 
   function dogrula(): string | null {
-    if (!firmaAdi.trim()) {
-      return 'Firma adı zorunludur.'
-    }
-    if (!altAlanAdi.trim()) {
-      return 'Alt alan adı zorunludur.'
-    }
-    if (!/^[a-z][a-z0-9_]*$/.test(altAlanAdi)) {
-      return 'Alt alan adı küçük harfle başlamalı; yalnızca a-z, 0-9 ve _ kullanılabilir.'
+    const hatalar: Record<string, string> = {}
+    if (!firmaAdi.trim()) hatalar.firmaAdi = 'Firma adı zorunludur.'
+    if (!altAlanAdi.trim()) hatalar.altAlanAdi = 'Alt alan adı zorunludur.'
+    else if (!/^[a-z][a-z0-9_]*$/.test(altAlanAdi)) {
+      hatalar.altAlanAdi =
+        'Küçük harfle başlamalı; yalnızca a-z, 0-9 ve _ kullanılabilir.'
     }
     if (!duzenlemeModu) {
-      if (!lisansPaketiId) {
-        return 'Lisans paketi seçimi zorunludur.'
-      }
-      if (!ilkSubeAdi.trim()) {
-        return 'İlk şube adı zorunludur.'
-      }
-      if (!yoneticiAdSoyad.trim()) {
-        return 'Yönetici ad soyad zorunludur.'
-      }
-      if (!yoneticiEmail.trim()) {
-        return 'Yönetici e-posta zorunludur.'
-      }
+      if (!lisansPaketiId) hatalar.lisansPaketiId = 'Lisans paketi seçimi zorunludur.'
+      if (!ilkSubeAdi.trim()) hatalar.ilkSubeAdi = 'İlk şube adı zorunludur.'
+      if (!yoneticiAdSoyad.trim()) hatalar.yoneticiAdSoyad = 'Yönetici ad soyad zorunludur.'
+      if (!yoneticiEmail.trim()) hatalar.yoneticiEmail = 'Yönetici e-posta zorunludur.'
       if (yoneticiSifre.trim().length < 3) {
-        return 'Yönetici şifresi en az 3 karakter olmalıdır.'
+        hatalar.yoneticiSifre = 'Şifre en az 3 karakter olmalıdır.'
       }
     }
-    return null
+    setAlanHatalari(hatalar)
+    const ilk = Object.values(hatalar)[0]
+    return ilk ?? null
   }
 
   async function kaydet(e: FormEvent) {
@@ -173,132 +161,202 @@ function YeniFirma() {
 
   if (yukleniyor) {
     return (
-      <div className="sayfa">
-        <p className="bolum-aciklama">Yükleniyor...</p>
+      <div className="ax-page">
+        <Loading blokMu metin="Firma bilgileri yükleniyor…" />
       </div>
     )
   }
 
   return (
-    <div className="sayfa">
-      <form className="form-kutu" onSubmit={kaydet} noValidate>
-        <label htmlFor="firmaAdi">Firma Adı</label>
-        <input
-          id="firmaAdi"
-          type="text"
-          value={firmaAdi}
-          onChange={(e) => setFirmaAdi(e.target.value)}
-          required
-        />
+    <div className="ax-page">
+      <form className="ax-form-card" onSubmit={kaydet} noValidate>
+        <h2 className="ax-form-card__title">
+          {duzenlemeModu ? 'Firma Düzenle' : 'Yeni Firma'}
+        </h2>
+        <p className="ax-text-muted">
+          {duzenlemeModu
+            ? 'Firma kimlik ve durum bilgilerini güncelleyin.'
+            : 'Yeni firma kaydı, ilk şube ve yönetici hesabı oluşturur.'}
+        </p>
 
-        <label htmlFor="altAlanAdi">Alt Alan Adı</label>
-        <input
-          id="altAlanAdi"
-          type="text"
-          value={altAlanAdi}
-          onChange={(e) => setAltAlanAdi(e.target.value.toLowerCase())}
-          pattern="[a-z][a-z0-9_]*"
-          title="Küçük harf ile başlamalı; yalnızca a-z, 0-9 ve _"
-          required
-          disabled={duzenlemeModu}
-        />
+        <div className="ax-form-grid">
+          <FormField
+            label="Firma Adı"
+            htmlFor="firmaAdi"
+            zorunluMu
+            hata={alanHatalari.firmaAdi}
+          >
+            <Input
+              id="firmaAdi"
+              value={firmaAdi}
+              onChange={(e) => setFirmaAdi(e.target.value)}
+              hataMi={!!alanHatalari.firmaAdi}
+            />
+          </FormField>
 
-        {duzenlemeModu && (
-          <>
-            <label htmlFor="veritabaniAdi">Veritabanı Adı</label>
-            <input id="veritabaniAdi" type="text" value={veritabaniAdi} readOnly />
+          <FormField
+            label="Alt Alan Adı"
+            htmlFor="altAlanAdi"
+            zorunluMu
+            hata={alanHatalari.altAlanAdi}
+            aciklama="Örn: kuyumcu_a — veritabanı adı buna göre üretilir."
+          >
+            <Input
+              id="altAlanAdi"
+              value={altAlanAdi}
+              onChange={(e) => setAltAlanAdi(e.target.value.toLowerCase())}
+              disabled={duzenlemeModu}
+              hataMi={!!alanHatalari.altAlanAdi}
+            />
+          </FormField>
 
-            <label htmlFor="aktifMi">Durum</label>
-            <select
-              id="aktifMi"
-              value={aktifMi ? 'aktif' : 'pasif'}
-              onChange={(e) => setAktifMi(e.target.value === 'aktif')}
-            >
-              <option value="aktif">Aktif</option>
-              <option value="pasif">Pasif</option>
-            </select>
-          </>
-        )}
+          {duzenlemeModu && (
+            <>
+              <FormField label="Veritabanı Adı" htmlFor="veritabaniAdi" aciklama="Salt okunur.">
+                <Input id="veritabaniAdi" value={veritabaniAdi} readOnly />
+              </FormField>
+
+              <FormField label="Durum" htmlFor="aktifMi">
+                <Select
+                  id="aktifMi"
+                  value={aktifMi ? 'aktif' : 'pasif'}
+                  onChange={(e) => setAktifMi(e.target.value === 'aktif')}
+                  options={[
+                    { value: 'aktif', label: 'Aktif' },
+                    { value: 'pasif', label: 'Pasif' },
+                  ]}
+                />
+              </FormField>
+            </>
+          )}
+        </div>
 
         {!duzenlemeModu && (
           <>
-            <label htmlFor="lisansPaketiId">Lisans Paketi</label>
-            <select
-              id="lisansPaketiId"
-              value={lisansPaketiId}
-              onChange={(e) => setLisansPaketiId(e.target.value)}
-              required
-            >
-              <option value="">Paket seçin</option>
-              {paketler.map((paket) => (
-                <option key={paket.Id} value={paket.Id}>
-                  {paket.PaketAdi} (Kullanıcı: {paket.MaksimumKullaniciSayisi}, Şube:{' '}
-                  {paket.MaksimumSubeSayisi})
-                </option>
-              ))}
-            </select>
-            {secilenPaket && (
-              <p className="bolum-aciklama">
-                Max kullanıcı: {secilenPaket.MaksimumKullaniciSayisi} · Max şube:{' '}
-                {secilenPaket.MaksimumSubeSayisi}
-                {secilenPaket.ModulListesi.length > 0
-                  ? ` · Modüller: ${secilenPaket.ModulListesi.join(', ')}`
-                  : ''}
-              </p>
-            )}
+            <div className="ax-form-section">
+              <h3 className="ax-form-section__title">Lisans ve Şube</h3>
+              <div className="ax-form-grid">
+                <FormField
+                  label="Lisans Paketi"
+                  htmlFor="lisansPaketiId"
+                  zorunluMu
+                  hata={alanHatalari.lisansPaketiId}
+                  className="ax-field--full"
+                >
+                  <Select
+                    id="lisansPaketiId"
+                    value={lisansPaketiId}
+                    onChange={(e) => setLisansPaketiId(e.target.value)}
+                    hataMi={!!alanHatalari.lisansPaketiId}
+                    placeholder="Paket seçin"
+                    options={paketler.map((p) => ({
+                      value: p.Id,
+                      label: `${p.PaketAdi} (Kullanıcı: ${p.MaksimumKullaniciSayisi}, Şube: ${p.MaksimumSubeSayisi})`,
+                    }))}
+                  />
+                </FormField>
 
-            <label htmlFor="ilkSubeAdi">İlk Şube Adı</label>
-            <input
-              id="ilkSubeAdi"
-              type="text"
-              value={ilkSubeAdi}
-              onChange={(e) => setIlkSubeAdi(e.target.value)}
-              required
-            />
+                {secilenPaket && (
+                  <p className="ax-text-muted ax-field--full">
+                    Max kullanıcı: {secilenPaket.MaksimumKullaniciSayisi} · Max şube:{' '}
+                    {secilenPaket.MaksimumSubeSayisi}
+                    {secilenPaket.ModulListesi.length > 0
+                      ? ` · Modüller: ${secilenPaket.ModulListesi.join(', ')}`
+                      : ''}
+                  </p>
+                )}
 
-            <p className="bolum-aciklama">
-              Veritabanı otomatik oluşturulur: aurix_{'{'}altalanadi{'}'}
-            </p>
+                <FormField
+                  label="İlk Şube Adı"
+                  htmlFor="ilkSubeAdi"
+                  zorunluMu
+                  hata={alanHatalari.ilkSubeAdi}
+                  aciklama="Varsayılan: Merkez"
+                >
+                  <Input
+                    id="ilkSubeAdi"
+                    value={ilkSubeAdi}
+                    onChange={(e) => setIlkSubeAdi(e.target.value)}
+                    hataMi={!!alanHatalari.ilkSubeAdi}
+                  />
+                </FormField>
 
-            <label htmlFor="yoneticiAdSoyad">Yönetici Ad Soyad</label>
-            <input
-              id="yoneticiAdSoyad"
-              type="text"
-              value={yoneticiAdSoyad}
-              onChange={(e) => setYoneticiAdSoyad(e.target.value)}
-              required
-            />
+                <FormField
+                  label="Veritabanı"
+                  htmlFor="dbBilgi"
+                  aciklama="Otomatik oluşturulur."
+                >
+                  <Input
+                    id="dbBilgi"
+                    value={altAlanAdi ? `aurix_${altAlanAdi}` : 'aurix_{altalanadi}'}
+                    readOnly
+                  />
+                </FormField>
+              </div>
+            </div>
 
-            <label htmlFor="yoneticiEmail">Yönetici Email</label>
-            <input
-              id="yoneticiEmail"
-              type="email"
-              value={yoneticiEmail}
-              onChange={(e) => setYoneticiEmail(e.target.value)}
-              required
-            />
+            <div className="ax-form-section">
+              <h3 className="ax-form-section__title">Firma Yöneticisi</h3>
+              <div className="ax-form-grid">
+                <FormField
+                  label="Ad Soyad"
+                  htmlFor="yoneticiAdSoyad"
+                  zorunluMu
+                  hata={alanHatalari.yoneticiAdSoyad}
+                >
+                  <Input
+                    id="yoneticiAdSoyad"
+                    value={yoneticiAdSoyad}
+                    onChange={(e) => setYoneticiAdSoyad(e.target.value)}
+                    hataMi={!!alanHatalari.yoneticiAdSoyad}
+                  />
+                </FormField>
 
-            <label htmlFor="yoneticiSifre">Yönetici Şifre</label>
-            <input
-              id="yoneticiSifre"
-              type="password"
-              value={yoneticiSifre}
-              onChange={(e) => setYoneticiSifre(e.target.value)}
-              required
-              autoComplete="new-password"
-              minLength={3}
-            />
+                <FormField
+                  label="E-posta"
+                  htmlFor="yoneticiEmail"
+                  zorunluMu
+                  hata={alanHatalari.yoneticiEmail}
+                >
+                  <Input
+                    id="yoneticiEmail"
+                    type="email"
+                    value={yoneticiEmail}
+                    onChange={(e) => setYoneticiEmail(e.target.value)}
+                    hataMi={!!alanHatalari.yoneticiEmail}
+                  />
+                </FormField>
+
+                <FormField
+                  label="Şifre"
+                  htmlFor="yoneticiSifre"
+                  zorunluMu
+                  hata={alanHatalari.yoneticiSifre}
+                  aciklama="En az 3 karakter."
+                  className="ax-field--full"
+                >
+                  <Input
+                    id="yoneticiSifre"
+                    type="password"
+                    value={yoneticiSifre}
+                    onChange={(e) => setYoneticiSifre(e.target.value)}
+                    autoComplete="new-password"
+                    hataMi={!!alanHatalari.yoneticiSifre}
+                  />
+                </FormField>
+              </div>
+            </div>
           </>
         )}
 
         <Bildirim tip="hata" mesaj={hata} />
         <Bildirim tip="basari" mesaj={basari} />
 
-        <div className="form-aksiyonlar">
-          <button className="birincil-dugme" type="submit" disabled={kaydediliyor}>
-            {kaydediliyor ? 'Kaydediliyor...' : 'Kaydet'}
-          </button>
-          <Link className="ikincil-dugme" to="/yonetim/firmalar">
+        <div className="ax-form-actions">
+          <Button type="submit" variant="primary" loading={kaydediliyor}>
+            Kaydet
+          </Button>
+          <Link to="/yonetim/firmalar" className="ax-btn ax-btn--secondary">
             İptal
           </Link>
         </div>

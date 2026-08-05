@@ -2,6 +2,14 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Bildirim from '../components/Bildirim'
+import {
+  Button,
+  FormField,
+  Input,
+  Loading,
+  Select,
+  Textarea,
+} from '../components/ui'
 import { bosSubeFormu } from '../models/FirmaSube'
 import {
   firmaSubeGetir,
@@ -20,6 +28,9 @@ function SubeForm() {
   const [yukleniyor, setYukleniyor] = useState(duzenlemeMi)
   const [kaydediliyor, setKaydediliyor] = useState(false)
   const [hata, setHata] = useState('')
+  const [alanHatalari, setAlanHatalari] = useState<Record<string, string>>({})
+
+  const geriYol = `/yonetim/firmalar/detay/${firmaId}?sekme=subeler`
 
   useEffect(() => {
     if (!duzenlemeMi) {
@@ -58,13 +69,9 @@ function SubeForm() {
           })
         }
       } catch {
-        if (!iptal) {
-          setHata('Şube bilgileri yüklenemedi.')
-        }
+        if (!iptal) setHata('Şube bilgileri yüklenemedi.')
       } finally {
-        if (!iptal) {
-          setYukleniyor(false)
-        }
+        if (!iptal) setYukleniyor(false)
       }
     }
 
@@ -85,8 +92,12 @@ function SubeForm() {
       return
     }
 
-    if (!form.SubeAdi.trim() || !form.SubeKodu.trim()) {
-      setHata('Şube adı ve şube kodu zorunludur.')
+    const hatalar: Record<string, string> = {}
+    if (!form.SubeAdi.trim()) hatalar.SubeAdi = 'Şube adı zorunludur.'
+    if (!form.SubeKodu.trim()) hatalar.SubeKodu = 'Şube kodu zorunludur.'
+    setAlanHatalari(hatalar)
+    if (Object.keys(hatalar).length > 0) {
+      setHata(Object.values(hatalar)[0])
       return
     }
 
@@ -137,120 +148,142 @@ function SubeForm() {
 
   if (yukleniyor) {
     return (
-      <div className="sayfa">
-        <p className="bolum-aciklama">Yükleniyor...</p>
+      <div className="ax-page">
+        <Loading blokMu metin="Şube bilgileri yükleniyor…" />
       </div>
     )
   }
 
   return (
-    <div className="sayfa">
+    <div className="ax-page">
       <Bildirim tip="hata" mesaj={hata} />
 
-      <div className="ust-araclar">
-        <Link className="ikincil-dugme" to={`/yonetim/firmalar/detay/${firmaId}?sekme=subeler`}>
-          Geri
-        </Link>
-      </div>
+      <form className="ax-form-card" onSubmit={(e) => void kaydet(e)} noValidate>
+        <div className="ax-page__header" style={{ marginBottom: 0 }}>
+          <div>
+            <h2 className="ax-form-card__title">
+              {duzenlemeMi ? 'Şube Düzenle' : 'Yeni Şube'}
+            </h2>
+            <p className="ax-text-muted">Şube iletişim ve vergi bilgilerini yönetin.</p>
+          </div>
+          <Link to={geriYol} className="ax-btn ax-btn--secondary ax-btn--sm">
+            Geri
+          </Link>
+        </div>
 
-      <form className="form-kutu genis" onSubmit={(e) => void kaydet(e)} noValidate>
-        <h2>{duzenlemeMi ? 'Şube Düzenle' : 'Yeni Şube'}</h2>
+        <div className="ax-form-section" style={{ borderTop: 0, paddingTop: 0 }}>
+          <h3 className="ax-form-section__title">Temel Bilgiler</h3>
+          <div className="ax-form-grid">
+            <FormField label="Şube Adı" htmlFor="subeAdi" zorunluMu hata={alanHatalari.SubeAdi}>
+              <Input
+                id="subeAdi"
+                value={form.SubeAdi}
+                onChange={(e) => alanGuncelle('SubeAdi', e.target.value)}
+                hataMi={!!alanHatalari.SubeAdi}
+              />
+            </FormField>
+            <FormField label="Şube Kodu" htmlFor="subeKodu" zorunluMu hata={alanHatalari.SubeKodu}>
+              <Input
+                id="subeKodu"
+                value={form.SubeKodu}
+                onChange={(e) => alanGuncelle('SubeKodu', e.target.value)}
+                hataMi={!!alanHatalari.SubeKodu}
+              />
+            </FormField>
+            <FormField label="Yetkili Kişi" htmlFor="yetkiliKisi">
+              <Input
+                id="yetkiliKisi"
+                value={form.YetkiliKisi}
+                onChange={(e) => alanGuncelle('YetkiliKisi', e.target.value)}
+              />
+            </FormField>
+            {!duzenlemeMi && (
+              <FormField label="Durum" htmlFor="aktifMi">
+                <Select
+                  id="aktifMi"
+                  value={form.AktifMi ? 'aktif' : 'pasif'}
+                  onChange={(e) => alanGuncelle('AktifMi', e.target.value === 'aktif')}
+                  options={[
+                    { value: 'aktif', label: 'Aktif' },
+                    { value: 'pasif', label: 'Pasif' },
+                  ]}
+                />
+              </FormField>
+            )}
+          </div>
+        </div>
 
-        <label htmlFor="subeAdi">Şube Adı</label>
-        <input
-          id="subeAdi"
-          value={form.SubeAdi}
-          onChange={(e) => alanGuncelle('SubeAdi', e.target.value)}
-          required
-        />
+        <div className="ax-form-section">
+          <h3 className="ax-form-section__title">İletişim</h3>
+          <div className="ax-form-grid">
+            <FormField label="Telefon" htmlFor="telefon">
+              <Input
+                id="telefon"
+                value={form.Telefon}
+                onChange={(e) => alanGuncelle('Telefon', e.target.value)}
+              />
+            </FormField>
+            <FormField label="E-posta" htmlFor="email">
+              <Input
+                id="email"
+                type="email"
+                value={form.Email}
+                onChange={(e) => alanGuncelle('Email', e.target.value)}
+              />
+            </FormField>
+            <FormField label="Adres" htmlFor="adres" className="ax-field--full">
+              <Textarea
+                id="adres"
+                rows={3}
+                value={form.Adres}
+                onChange={(e) => alanGuncelle('Adres', e.target.value)}
+              />
+            </FormField>
+            <FormField label="İl" htmlFor="il">
+              <Input id="il" value={form.Il} onChange={(e) => alanGuncelle('Il', e.target.value)} />
+            </FormField>
+            <FormField label="İlçe" htmlFor="ilce">
+              <Input
+                id="ilce"
+                value={form.Ilce}
+                onChange={(e) => alanGuncelle('Ilce', e.target.value)}
+              />
+            </FormField>
+            <FormField label="Posta Kodu" htmlFor="postaKodu">
+              <Input
+                id="postaKodu"
+                value={form.PostaKodu}
+                onChange={(e) => alanGuncelle('PostaKodu', e.target.value)}
+              />
+            </FormField>
+          </div>
+        </div>
 
-        <label htmlFor="subeKodu">Şube Kodu</label>
-        <input
-          id="subeKodu"
-          value={form.SubeKodu}
-          onChange={(e) => alanGuncelle('SubeKodu', e.target.value)}
-          required
-        />
+        <div className="ax-form-section">
+          <h3 className="ax-form-section__title">Vergi</h3>
+          <div className="ax-form-grid">
+            <FormField label="Vergi Dairesi" htmlFor="vergiDairesi">
+              <Input
+                id="vergiDairesi"
+                value={form.VergiDairesi}
+                onChange={(e) => alanGuncelle('VergiDairesi', e.target.value)}
+              />
+            </FormField>
+            <FormField label="Vergi No" htmlFor="vergiNo">
+              <Input
+                id="vergiNo"
+                value={form.VergiNo}
+                onChange={(e) => alanGuncelle('VergiNo', e.target.value)}
+              />
+            </FormField>
+          </div>
+        </div>
 
-        <label htmlFor="yetkiliKisi">Yetkili Kişi</label>
-        <input
-          id="yetkiliKisi"
-          value={form.YetkiliKisi}
-          onChange={(e) => alanGuncelle('YetkiliKisi', e.target.value)}
-        />
-
-        <label htmlFor="telefon">Telefon</label>
-        <input
-          id="telefon"
-          value={form.Telefon}
-          onChange={(e) => alanGuncelle('Telefon', e.target.value)}
-        />
-
-        <label htmlFor="email">E-posta</label>
-        <input
-          id="email"
-          type="email"
-          value={form.Email}
-          onChange={(e) => alanGuncelle('Email', e.target.value)}
-        />
-
-        <label htmlFor="adres">Adres</label>
-        <input
-          id="adres"
-          value={form.Adres}
-          onChange={(e) => alanGuncelle('Adres', e.target.value)}
-        />
-
-        <label htmlFor="il">İl</label>
-        <input id="il" value={form.Il} onChange={(e) => alanGuncelle('Il', e.target.value)} />
-
-        <label htmlFor="ilce">İlçe</label>
-        <input
-          id="ilce"
-          value={form.Ilce}
-          onChange={(e) => alanGuncelle('Ilce', e.target.value)}
-        />
-
-        <label htmlFor="postaKodu">Posta Kodu</label>
-        <input
-          id="postaKodu"
-          value={form.PostaKodu}
-          onChange={(e) => alanGuncelle('PostaKodu', e.target.value)}
-        />
-
-        <label htmlFor="vergiDairesi">Vergi Dairesi</label>
-        <input
-          id="vergiDairesi"
-          value={form.VergiDairesi}
-          onChange={(e) => alanGuncelle('VergiDairesi', e.target.value)}
-        />
-
-        <label htmlFor="vergiNo">Vergi No</label>
-        <input
-          id="vergiNo"
-          value={form.VergiNo}
-          onChange={(e) => alanGuncelle('VergiNo', e.target.value)}
-        />
-
-        {!duzenlemeMi && (
-          <>
-            <label htmlFor="aktifMi">Aktif Mi</label>
-            <select
-              id="aktifMi"
-              value={form.AktifMi ? 'aktif' : 'pasif'}
-              onChange={(e) => alanGuncelle('AktifMi', e.target.value === 'aktif')}
-            >
-              <option value="aktif">Aktif</option>
-              <option value="pasif">Pasif</option>
-            </select>
-          </>
-        )}
-
-        <div className="form-aksiyonlar">
-          <button className="birincil-dugme" type="submit" disabled={kaydediliyor}>
-            {kaydediliyor ? 'Kaydediliyor...' : 'Kaydet'}
-          </button>
-          <Link className="ikincil-dugme" to={`/yonetim/firmalar/detay/${firmaId}?sekme=subeler`}>
+        <div className="ax-form-actions">
+          <Button type="submit" variant="primary" loading={kaydediliyor}>
+            Kaydet
+          </Button>
+          <Link to={geriYol} className="ax-btn ax-btn--secondary">
             İptal
           </Link>
         </div>
