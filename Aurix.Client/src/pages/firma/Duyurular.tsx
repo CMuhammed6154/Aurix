@@ -8,8 +8,8 @@ function Duyurular() {
         <div>
           <h1>Duyurular</h1>
           <p>
-            Firma içi duyuru paylaşın. Kayıt anında tüm kullanıcıların topbar
-            bildirimlerine düşer.
+            Firma içi duyuru paylaşın. Yalnızca buradan veya admin panelinden
+            kaydedilen duyurular kullanıcılara iletilir.
           </p>
         </div>
       </div>

@@ -79,6 +79,10 @@ public class AurixMerkezDbContext : DbContext
             e.HasIndex(b => b.KullaniciId);
             e.HasIndex(b => b.OkunduMu);
             e.HasIndex(b => b.AktifMi);
+            e.Property(b => b.AdminKaynakliMi).HasDefaultValue(false);
+            e.HasIndex(b => b.AdminKaynakliMi);
+            e.Property(b => b.DuyuruMu).HasDefaultValue(false);
+            e.HasIndex(b => b.DuyuruMu);
         });
 
         modelBuilder.Entity<HataLog>(e =>

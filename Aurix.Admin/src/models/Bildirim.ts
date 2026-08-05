@@ -11,6 +11,7 @@ export type Bildirim = {
   OlusturmaTarihi: string
   OkunmaTarihi: string | null
   AktifMi: boolean
+  AdminKaynakliMi?: boolean
 }
 
 export type BildirimListe = {

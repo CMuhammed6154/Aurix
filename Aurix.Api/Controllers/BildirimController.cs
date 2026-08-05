@@ -73,6 +73,7 @@ public class BildirimController : ControllerBase
     public async Task<ActionResult<BildirimOlusturSonucDto>> Olustur([FromBody] BildirimOlusturDto dto)
     {
         var (firmaId, kullaniciId) = KimlikCozumle();
+        var adminKaynakliMi = false;
 
         // Firma: yalnızca kendi tenant'ı + Ayarlar.Guncelle / yönetici
         if (firmaId.HasValue)
@@ -91,6 +92,7 @@ public class BildirimController : ControllerBase
             dto.FirmaId = firmaId;
             dto.KullaniciId = null;
             dto.TumFirmalaraMi = false;
+            adminKaynakliMi = false;
         }
         else if (!KimlikYardimcisi.SistemYoneticisiIdAl(User).HasValue)
         {
@@ -99,13 +101,22 @@ public class BildirimController : ControllerBase
                 "Geçersiz kimlik ile bildirim oluşturma denemesi.");
             return YetkiYanitYardimcisi.ForbidSonucu(httpContext: HttpContext);
         }
-        else if (dto.TumFirmalaraMi)
+        else
         {
-            dto.FirmaId = null;
-            dto.KullaniciId = null;
+            adminKaynakliMi = true;
+            if (dto.TumFirmalaraMi)
+            {
+                dto.FirmaId = null;
+                dto.KullaniciId = null;
+            }
+            else if (!dto.FirmaId.HasValue)
+            {
+                // Sistem yöneticilerine duyuru
+                dto.KullaniciId = null;
+            }
         }
 
-        var (sonuc, hata) = await _bildirimService.OlusturAsync(dto);
+        var (sonuc, hata) = await _bildirimService.OlusturAsync(dto, adminKaynakliMi, duyuruMu: true);
         if (hata is not null)
         {
             return BadRequest(new { mesaj = hata });

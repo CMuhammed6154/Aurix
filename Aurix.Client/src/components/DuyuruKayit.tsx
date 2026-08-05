@@ -116,8 +116,8 @@ function DuyuruKayit() {
       <form className="ax-form-card" onSubmit={(e) => void kaydet(e)} noValidate>
         <h2 className="ax-form-card__title">Firma içi duyuru paylaş</h2>
         <p className="ax-text-muted">
-          Bu duyuru yalnızca kendi firmanızdaki kullanıcılara görünür. Anlık olarak
-          kaydedilir.
+          Bu duyuru yalnızca kendi firmanızdaki kullanıcılara görünür. Kullanıcı /
+          ayar değişiklikleri duyuru olarak paylaşılmaz.
         </p>
 
         <div className="ax-form-grid">

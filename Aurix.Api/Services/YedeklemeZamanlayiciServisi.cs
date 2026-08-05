@@ -63,7 +63,6 @@ public class YedeklemeZamanlayiciServisi : BackgroundService
         var ayarService = scope.ServiceProvider.GetRequiredService<IYedeklemeAyarService>();
         var yedekleme = scope.ServiceProvider.GetRequiredService<IYedeklemeService>();
         var kayitRepo = scope.ServiceProvider.GetRequiredService<IYedekKayitRepository>();
-        var bildirim = scope.ServiceProvider.GetRequiredService<IBildirimService>();
         var log = scope.ServiceProvider.GetRequiredService<ISistemLogServisi>();
 
         var simdi = DateTime.UtcNow;
@@ -76,7 +75,7 @@ public class YedeklemeZamanlayiciServisi : BackgroundService
 
             try
             {
-                await TekAyarCalistirAsync(ayar, ayarService, yedekleme, kayitRepo, bildirim, log, simdi);
+                await TekAyarCalistirAsync(ayar, ayarService, yedekleme, kayitRepo, log, simdi);
             }
             catch (Exception ex)
             {
@@ -94,20 +93,10 @@ public class YedeklemeZamanlayiciServisi : BackgroundService
                         $"Otomatik yedek hatası. AyarId={ayar.Id}, FirmaId={ayar.FirmaId}, Hata={ex.Message}",
                         ayar.FirmaId,
                         basariliMi: false);
-
-                    await bildirim.OlusturAsync(new BildirimOlusturDto
-                    {
-                        FirmaId = null,
-                        Baslik = "Otomatik yedekleme hatası",
-                        Mesaj = ayar.FirmaId.HasValue
-                            ? $"FirmaId={ayar.FirmaId} için otomatik yedek alınamadı."
-                            : "Merkez veritabanı otomatik yedeği alınamadı.",
-                        BildirimTuru = BildirimTurleri.Hata
-                    });
                 }
                 catch (Exception logEx)
                 {
-                    _logger.LogWarning(logEx, "Otomatik yedek hata bildirimi yazılamadı.");
+                    _logger.LogWarning(logEx, "Otomatik yedek hata logu yazılamadı.");
                 }
 
                 // Bir sonraki turda tekrar denemesin diye damgayı ilerlet
@@ -128,7 +117,6 @@ public class YedeklemeZamanlayiciServisi : BackgroundService
         IYedeklemeAyarService ayarService,
         IYedeklemeService yedekleme,
         IYedekKayitRepository kayitRepo,
-        IBildirimService bildirim,
         ISistemLogServisi log,
         DateTime simdi)
     {
@@ -158,16 +146,6 @@ public class YedeklemeZamanlayiciServisi : BackgroundService
                 : $"Otomatik yedek başarısız. {hedef}, Hata={hata ?? kayit?.HataMesaji}",
             ayar.FirmaId,
             basariliMi: basarili);
-
-        await bildirim.OlusturAsync(new BildirimOlusturDto
-        {
-            FirmaId = null,
-            Baslik = basarili ? "Otomatik yedek alındı" : "Otomatik yedekleme hatası",
-            Mesaj = basarili
-                ? $"{hedef} için otomatik yedek oluşturuldu."
-                : $"{hedef} için otomatik yedek alınamadı: {hata ?? kayit?.HataMesaji ?? "bilinmeyen hata"}",
-            BildirimTuru = basarili ? BildirimTurleri.Basari : BildirimTurleri.Hata
-        });
 
         if (basarili && ayar.SaklamaGunSayisi > 0)
         {

@@ -43,6 +43,8 @@ public class BildirimDto
     public DateTime OlusturmaTarihi { get; set; }
     public DateTime? OkunmaTarihi { get; set; }
     public bool AktifMi { get; set; }
+    public bool AdminKaynakliMi { get; set; }
+    public bool DuyuruMu { get; set; }
 }
 
 public class BildirimListeDto

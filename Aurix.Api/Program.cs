@@ -221,6 +221,43 @@ builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
+// Mevcut merkez DB: Bildirimler.AdminKaynakliMi + DuyuruMu
+await using (var semaScope = app.Services.CreateAsyncScope())
+{
+    var db = semaScope.ServiceProvider.GetRequiredService<AurixMerkezDbContext>();
+    await db.Database.ExecuteSqlRawAsync(
+        """
+        ALTER TABLE "Bildirimler"
+            ADD COLUMN IF NOT EXISTS "AdminKaynakliMi" BOOLEAN NOT NULL DEFAULT FALSE;
+        ALTER TABLE "Bildirimler"
+            ADD COLUMN IF NOT EXISTS "DuyuruMu" BOOLEAN NOT NULL DEFAULT FALSE;
+        UPDATE "Bildirimler"
+        SET "AdminKaynakliMi" = TRUE
+        WHERE "FirmaId" IS NULL AND "AdminKaynakliMi" = FALSE;
+        UPDATE "Bildirimler"
+        SET "DuyuruMu" = FALSE
+        WHERE "Baslik" IN (
+            'Yeni kullanıcı oluşturuldu',
+            'Yetki değiştirildi',
+            'Otomatik yedek alındı',
+            'Otomatik yedekleme hatası'
+        );
+        UPDATE "Bildirimler"
+        SET "DuyuruMu" = TRUE
+        WHERE "DuyuruMu" = FALSE
+          AND "Baslik" NOT IN (
+            'Yeni kullanıcı oluşturuldu',
+            'Yetki değiştirildi',
+            'Otomatik yedek alındı',
+            'Otomatik yedekleme hatası'
+          );
+        CREATE INDEX IF NOT EXISTS "IX_Bildirimler_AdminKaynakliMi"
+            ON "Bildirimler" ("AdminKaynakliMi");
+        CREATE INDEX IF NOT EXISTS "IX_Bildirimler_DuyuruMu"
+            ON "Bildirimler" ("DuyuruMu");
+        """);
+}
+
 // uploads/ public StaticFiles ile yayınlanmaz; erişim yalnızca /api/dosyalar/{id}/indir
 var uploadsKok = builder.Configuration["DosyaDepolama:KokDizin"] ?? "uploads";
 var uploadsTamYol = Path.IsPathRooted(uploadsKok)

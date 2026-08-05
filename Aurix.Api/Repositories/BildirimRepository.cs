@@ -37,9 +37,10 @@ public class BildirimRepository : IBildirimRepository
     public async Task<List<Bildirim>> YonetimListeleAsync(int limit = 50)
     {
         var adet = Math.Clamp(limit, 1, 100);
+        // Yalnızca Admin panelinden gönderilenler (firma içi duyurular gizlenir)
         return await _db.Bildirimler
             .AsNoTracking()
-            .Where(b => b.AktifMi)
+            .Where(b => b.AktifMi && b.AdminKaynakliMi && b.DuyuruMu)
             .OrderByDescending(b => b.OlusturmaTarihi)
             .Take(adet)
             .ToListAsync();
@@ -99,7 +100,9 @@ public class BildirimRepository : IBildirimRepository
 
     private IQueryable<Bildirim> HedefSorgu(int? firmaId, int? kullaniciId)
     {
-        var sorgu = _db.Bildirimler.AsQueryable().Where(b => b.AktifMi);
+        // Yalnızca duyuru formu / admin duyuru ile kaydedilenler
+        var sorgu = _db.Bildirimler.AsQueryable()
+            .Where(b => b.AktifMi && b.DuyuruMu);
 
         if (firmaId.HasValue)
         {

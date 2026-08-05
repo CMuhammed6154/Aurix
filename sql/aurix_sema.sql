@@ -214,9 +214,42 @@ CREATE TABLE IF NOT EXISTS "Bildirimler"
     "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
     "OkunmaTarihi" TIMESTAMP NULL,
     "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "AdminKaynakliMi" BOOLEAN NOT NULL DEFAULT FALSE,
+    "DuyuruMu" BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT "FK_Bildirimler_Firma" FOREIGN KEY ("FirmaId")
         REFERENCES "Firma" ("Id") ON DELETE CASCADE
 );
+
+ALTER TABLE "Bildirimler"
+    ADD COLUMN IF NOT EXISTS "AdminKaynakliMi" BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE "Bildirimler"
+    ADD COLUMN IF NOT EXISTS "DuyuruMu" BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Sistem (FirmaId null) kayıtları admin kaynaklı kabul edilir
+UPDATE "Bildirimler"
+SET "AdminKaynakliMi" = TRUE
+WHERE "FirmaId" IS NULL AND "AdminKaynakliMi" = FALSE;
+
+-- Eski otomatik olay bildirimlerini duyuru dışı bırak; gerçek duyuruları işaretle
+UPDATE "Bildirimler"
+SET "DuyuruMu" = FALSE
+WHERE "Baslik" IN (
+    'Yeni kullanıcı oluşturuldu',
+    'Yetki değiştirildi',
+    'Otomatik yedek alındı',
+    'Otomatik yedekleme hatası'
+);
+
+UPDATE "Bildirimler"
+SET "DuyuruMu" = TRUE
+WHERE "DuyuruMu" = FALSE
+  AND "Baslik" NOT IN (
+    'Yeni kullanıcı oluşturuldu',
+    'Yetki değiştirildi',
+    'Otomatik yedek alındı',
+    'Otomatik yedekleme hatası'
+  );
 
 CREATE INDEX IF NOT EXISTS "IX_Bildirimler_FirmaId"
     ON "Bildirimler" ("FirmaId");
@@ -232,6 +265,12 @@ CREATE INDEX IF NOT EXISTS "IX_Bildirimler_AktifMi"
 
 CREATE INDEX IF NOT EXISTS "IX_Bildirimler_OlusturmaTarihi"
     ON "Bildirimler" ("OlusturmaTarihi" DESC);
+
+CREATE INDEX IF NOT EXISTS "IX_Bildirimler_AdminKaynakliMi"
+    ON "Bildirimler" ("AdminKaynakliMi");
+
+CREATE INDEX IF NOT EXISTS "IX_Bildirimler_DuyuruMu"
+    ON "Bildirimler" ("DuyuruMu");
 
 
 CREATE TABLE IF NOT EXISTS "HataLoglari"

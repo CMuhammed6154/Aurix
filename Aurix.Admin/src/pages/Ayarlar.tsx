@@ -47,9 +47,10 @@ function tarihKisa(deger: string): string {
   }
 }
 
-function hedefEtiket(b: Bildirim): string {
+function hedefEtiket(b: Bildirim, firmalar: Firma[]): string {
   if (b.FirmaId == null) return 'Sistem yöneticileri'
-  return `Firma #${b.FirmaId}`
+  const firma = firmalar.find((f) => f.Id === b.FirmaId)
+  return firma ? firma.FirmaAdi : `Firma #${b.FirmaId}`
 }
 
 function Ayarlar() {
@@ -238,12 +239,15 @@ function Ayarlar() {
 
       <div className="ax-form-card" style={{ marginTop: 'var(--ax-space-6)' }}>
         <h2 className="ax-form-card__title">Son gönderilenler</h2>
-        <p className="ax-text-muted">Veritabanındaki son duyuru ve bildirimler.</p>
+        <p className="ax-text-muted">
+          Yalnızca admin panelinden gönderilen duyurular. Firma içi duyurular burada
+          görünmez.
+        </p>
 
         {liste.length === 0 ? (
           <EmptyState
-            baslik="Henüz duyuru yok"
-            aciklama="Yukarıdaki formdan veya SQL INSERT ile ilk kaydı oluşturabilirsiniz."
+            baslik="Henüz admin duyurusu yok"
+            aciklama="Yukarıdaki formdan sistem, belirli firma veya tüm firmalara duyuru gönderin."
           />
         ) : (
           <div className="ax-bildirim-yonetim-liste">
@@ -255,7 +259,7 @@ function Ayarlar() {
                 </div>
                 {b.Mesaj && <p className="ax-bildirim-yonetim-oge__mesaj">{b.Mesaj}</p>}
                 <div className="ax-bildirim-yonetim-oge__meta">
-                  <span>{hedefEtiket(b)}</span>
+                  <span>{hedefEtiket(b, firmalar)}</span>
                   <span>{tarihKisa(b.OlusturmaTarihi)}</span>
                 </div>
               </div>

@@ -12,7 +12,10 @@ public interface IBildirimService
     Task<BildirimListeDto> YonetimListeleAsync();
     Task<(BildirimDto? Bildirim, string? Hata)> OkunduYapAsync(Guid id, int? firmaId, int? kullaniciId);
     Task<int> TumuOkunduYapAsync(int? firmaId, int? kullaniciId);
-    Task<(BildirimOlusturSonucDto? Sonuc, string? Hata)> OlusturAsync(BildirimOlusturDto dto);
+    Task<(BildirimOlusturSonucDto? Sonuc, string? Hata)> OlusturAsync(
+        BildirimOlusturDto dto,
+        bool adminKaynakliMi = false,
+        bool duyuruMu = false);
     Task<(bool Basarili, string? Hata)> PasifYapAsync(Guid id, int? firmaId, int? kullaniciId);
 }
 
@@ -80,7 +83,10 @@ public class BildirimService : IBildirimService
         return _repository.TumuOkunduYapAsync(firmaId, kullaniciId);
     }
 
-    public async Task<(BildirimOlusturSonucDto? Sonuc, string? Hata)> OlusturAsync(BildirimOlusturDto dto)
+    public async Task<(BildirimOlusturSonucDto? Sonuc, string? Hata)> OlusturAsync(
+        BildirimOlusturDto dto,
+        bool adminKaynakliMi = false,
+        bool duyuruMu = false)
     {
         if (string.IsNullOrWhiteSpace(dto.Baslik))
         {
@@ -94,6 +100,11 @@ public class BildirimService : IBildirimService
 
         if (dto.TumFirmalaraMi)
         {
+            if (!adminKaynakliMi)
+            {
+                return (null, "Tüm firmalara yalnızca sistem yöneticisi duyuru gönderebilir.");
+            }
+
             var firmaIds = await _db.Firma
                 .AsNoTracking()
                 .Where(f => f.AktifMi)
@@ -115,7 +126,9 @@ public class BildirimService : IBildirimService
                 BildirimTuru = tur,
                 OkunduMu = false,
                 OlusturmaTarihi = simdi,
-                AktifMi = true
+                AktifMi = true,
+                AdminKaynakliMi = true,
+                DuyuruMu = duyuruMu
             }).ToList();
 
             await _repository.EkleCokluAsync(kayitlar);
@@ -124,6 +137,21 @@ public class BildirimService : IBildirimService
                 Bildirim = DtoCevir(kayitlar[0]),
                 Adet = kayitlar.Count
             }, null);
+        }
+
+        if (adminKaynakliMi && dto.FirmaId.HasValue)
+        {
+            var firmaVar = await _db.Firma.AsNoTracking()
+                .AnyAsync(f => f.Id == dto.FirmaId.Value && f.AktifMi);
+            if (!firmaVar)
+            {
+                return (null, "Seçilen firma bulunamadı veya pasif.");
+            }
+        }
+
+        if (!adminKaynakliMi && !dto.FirmaId.HasValue)
+        {
+            return (null, "Firma duyurusu için firma bilgisi zorunludur.");
         }
 
         var kayit = new Bildirim
@@ -136,7 +164,9 @@ public class BildirimService : IBildirimService
             BildirimTuru = tur,
             OkunduMu = false,
             OlusturmaTarihi = simdi,
-            AktifMi = true
+            AktifMi = true,
+            AdminKaynakliMi = adminKaynakliMi,
+            DuyuruMu = duyuruMu
         };
 
         await _repository.EkleAsync(kayit);
@@ -172,12 +202,13 @@ public class BildirimService : IBildirimService
     {
         if (firmaId.HasValue)
         {
+            // Firma: yalnızca kendi duyurularını (admin + firma kaynaklı) okuyabilir/pasifleştirebilir
             return kayit.FirmaId == firmaId.Value &&
                    (kayit.KullaniciId == null || kayit.KullaniciId == kullaniciId);
         }
 
-        // Admin: kendi sistem bildirimlerini veya yönetimde pasifleştirme için firma bildirimleri
-        return kayit.FirmaId == null &&
+        // Admin: yalnızca kendi gönderdiği (AdminKaynakliMi) kayıtlar
+        return kayit.AdminKaynakliMi &&
                (kayit.KullaniciId == null || kayit.KullaniciId == kullaniciId);
     }
 
@@ -194,7 +225,9 @@ public class BildirimService : IBildirimService
             OkunduMu = kayit.OkunduMu,
             OlusturmaTarihi = kayit.OlusturmaTarihi,
             OkunmaTarihi = kayit.OkunmaTarihi,
-            AktifMi = kayit.AktifMi
+            AktifMi = kayit.AktifMi,
+            AdminKaynakliMi = kayit.AdminKaynakliMi,
+            DuyuruMu = kayit.DuyuruMu
         };
     }
 }

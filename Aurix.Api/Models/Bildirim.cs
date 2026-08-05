@@ -14,6 +14,10 @@ public class Bildirim
     public DateTime OlusturmaTarihi { get; set; } = DateTime.UtcNow;
     public DateTime? OkunmaTarihi { get; set; }
     public bool AktifMi { get; set; } = true;
+    /// <summary>true: Admin panelinden gönderildi (yönetim listesinde görünür). false: firma içi duyuru.</summary>
+    public bool AdminKaynakliMi { get; set; }
+    /// <summary>true: Elle kaydedilen duyuru (firma/admin duyuru formu). false: sistem olayı (listeye girmez).</summary>
+    public bool DuyuruMu { get; set; }
 
     public Firma? Firma { get; set; }
 }
