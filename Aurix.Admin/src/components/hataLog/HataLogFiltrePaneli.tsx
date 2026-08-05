@@ -40,7 +40,7 @@ function HataLogFiltrePaneli({
       </div>
 
       <div className="ax-filtre-panel__grid">
-        <FormField label="BaÅŸlangÄ±Ã§ tarihi" htmlFor="hata-baslangic">
+        <FormField label="Başlangıç tarihi" htmlFor="hata-baslangic">
           <DatePicker
             id="hata-baslangic"
             value={filtre.BaslangicTarihi ?? ''}
@@ -49,7 +49,7 @@ function HataLogFiltrePaneli({
             }
           />
         </FormField>
-        <FormField label="BitiÅŸ tarihi" htmlFor="hata-bitis">
+        <FormField label="Bitiş tarihi" htmlFor="hata-bitis">
           <DatePicker
             id="hata-bitis"
             value={filtre.BitisTarihi ?? ''}
@@ -63,10 +63,10 @@ function HataLogFiltrePaneli({
             id="hata-firma"
             value={String(filtre.FirmaId ?? '')}
             onChange={(e) => onFiltre((f) => ({ ...f, FirmaId: e.target.value }))}
-            placeholder="TÃ¼mÃ¼"
+            placeholder="Tümü"
             aranabilirMi
             options={[
-              { value: '', label: 'TÃ¼mÃ¼' },
+              { value: '', label: 'Tümü' },
               ...firmalar.map((f) => ({
                 value: String(f.Id),
                 label: f.FirmaAdi,
@@ -86,7 +86,7 @@ function HataLogFiltrePaneli({
           <Input
             id="hata-kodu"
             type="search"
-            placeholder="Ã–rn. ERR_500"
+            placeholder="Örn. ERR_500"
             value={filtre.HataKodu ?? ''}
             onChange={(e) => onFiltre((f) => ({ ...f, HataKodu: e.target.value }))}
             onKeyDown={(e) => {
