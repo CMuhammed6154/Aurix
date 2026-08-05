@@ -1,8 +1,8 @@
-using Aurix.Api.DTOs;
-using Aurix.Api.Exceptions;
-using Aurix.Api.Helpers;
-using Aurix.Api.Models;
-using Aurix.Api.Services;
+﻿using Aurix.Application.DTOs;
+using Aurix.Application.Exceptions;
+using Aurix.Application.Helpers;
+using Aurix.Domain.Entities;
+using Aurix.Infrastructure.Services;
 using Microsoft.AspNetCore.Diagnostics;
 
 namespace Aurix.Api.Middleware;

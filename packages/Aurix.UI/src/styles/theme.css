@@ -1,0 +1,6 @@
+/**
+ * Aurix UI — tema girişi (token + base)
+ * Uygulama özel bileşen stilleri (components.css) her app'te kalır.
+ */
+@import '../tokens/index.css';
+@import './base.css';

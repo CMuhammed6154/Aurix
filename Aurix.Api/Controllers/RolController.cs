@@ -1,6 +1,6 @@
-using Aurix.Api.DTOs;
+﻿using Aurix.Application.DTOs;
 using Aurix.Api.Filters;
-using Aurix.Api.Services;
+using Aurix.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

@@ -1,4 +1,4 @@
-using Aurix.Api.DTOs;
+﻿using Aurix.Application.DTOs;
 
 namespace Aurix.Api.Tests;
 

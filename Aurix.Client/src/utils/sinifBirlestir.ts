@@ -1,6 +1,2 @@
-/** Koşullu className birleştirici */
-export function sinifBirlestir(
-  ...siniflar: Array<string | false | null | undefined>
-): string {
-  return siniflar.filter(Boolean).join(' ')
-}
+/** Koşullu className birleştirici — kaynak @aurix/ui */
+export { sinifBirlestir } from '@aurix/ui'

@@ -1,5 +1,5 @@
-using System.Text.Json;
-using Aurix.Api.DTOs;
+﻿using System.Text.Json;
+using Aurix.Application.DTOs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace Aurix.Api.Authorization;

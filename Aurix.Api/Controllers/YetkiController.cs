@@ -1,8 +1,8 @@
-using Aurix.Api.Authorization;
-using Aurix.Api.DTOs;
+﻿using Aurix.Application.Authorization;
+using Aurix.Application.DTOs;
 using Aurix.Api.Filters;
-using Aurix.Api.Helpers;
-using Aurix.Api.Services;
+using Aurix.Application.Helpers;
+using Aurix.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -35,12 +35,12 @@ public class FirmaOturumController : ControllerBase
 {
     private readonly IFirmaOturumSubeServisi _subeServisi;
     private readonly ISistemLogServisi _logServisi;
-    private readonly SubeContext.ISubeContextAccessor _subeContext;
+    private readonly ISubeContextAccessor _subeContext;
 
     public FirmaOturumController(
         IFirmaOturumSubeServisi subeServisi,
         ISistemLogServisi logServisi,
-        SubeContext.ISubeContextAccessor subeContext)
+        ISubeContextAccessor subeContext)
     {
         _subeServisi = subeServisi;
         _logServisi = logServisi;

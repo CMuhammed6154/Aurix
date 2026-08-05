@@ -99,11 +99,29 @@ CREATE TABLE IF NOT EXISTS "SistemYoneticisi"
     "Email" VARCHAR(200) NOT NULL,
     "SifreHash" TEXT NOT NULL,
     "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
-    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "BasarisizGirisSayisi" INTEGER NOT NULL DEFAULT 0,
+    "SonBasarisizGirisTarihi" TIMESTAMP NULL,
+    "KilitBitisTarihi" TIMESTAMP NULL
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_SistemYoneticisi_Email"
     ON "SistemYoneticisi" ("Email");
+
+-- Merkez DB migration takip (V1 öncesi Madde 5)
+CREATE TABLE IF NOT EXISTS "SistemVersiyonlari"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "Versiyon" INTEGER NOT NULL,
+    "Aciklama" VARCHAR(500) NOT NULL DEFAULT '',
+    "UygulamaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_SistemVersiyonlari_Versiyon"
+    ON "SistemVersiyonlari" ("Versiyon");
+
+CREATE INDEX IF NOT EXISTS "IX_SistemVersiyonlari_UygulamaTarihi"
+    ON "SistemVersiyonlari" ("UygulamaTarihi" DESC);
 
 
 CREATE TABLE IF NOT EXISTS "Guncelleme"
@@ -450,6 +468,9 @@ CREATE TABLE IF NOT EXISTS "Kullanici"
     "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
     "VarsayilanSubeId" INTEGER NULL,
     "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "BasarisizGirisSayisi" INTEGER NOT NULL DEFAULT 0,
+    "SonBasarisizGirisTarihi" TIMESTAMP NULL,
+    "KilitBitisTarihi" TIMESTAMP NULL,
     CONSTRAINT "FK_Kullanici_VarsayilanSube" FOREIGN KEY ("VarsayilanSubeId")
         REFERENCES "Subeler" ("Id") ON DELETE SET NULL
 );
@@ -572,22 +593,23 @@ CREATE TABLE IF NOT EXISTS "RefreshToken"
 (
     "Id" SERIAL PRIMARY KEY,
     "KullaniciId" INTEGER NOT NULL,
-    "Token" TEXT NOT NULL,
-    "SonKullanmaTarihi" TIMESTAMP NOT NULL,
+    "TokenHash" TEXT NOT NULL,
     "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
-    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "BitisTarihi" TIMESTAMP NOT NULL,
+    "KullanildiMi" BOOLEAN NOT NULL DEFAULT FALSE,
+    "IptalEdildiMi" BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT "FK_RefreshToken_Kullanici" FOREIGN KEY ("KullaniciId")
         REFERENCES "Kullanici" ("Id") ON DELETE CASCADE
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS "IX_RefreshToken_Token"
-    ON "RefreshToken" ("Token");
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_RefreshToken_TokenHash"
+    ON "RefreshToken" ("TokenHash");
 
 CREATE INDEX IF NOT EXISTS "IX_RefreshToken_KullaniciId"
     ON "RefreshToken" ("KullaniciId");
 
-CREATE INDEX IF NOT EXISTS "IX_RefreshToken_Aktif_SonKullanma"
-    ON "RefreshToken" ("AktifMi", "SonKullanmaTarihi");
+CREATE INDEX IF NOT EXISTS "IX_RefreshToken_Gecerlilik"
+    ON "RefreshToken" ("KullanildiMi", "IptalEdildiMi", "BitisTarihi");
 
 
 CREATE TABLE IF NOT EXISTS "FirmaAyar"

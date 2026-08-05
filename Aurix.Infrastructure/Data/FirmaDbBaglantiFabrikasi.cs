@@ -1,0 +1,79 @@
+﻿using System.Security.Claims;
+using Aurix.Application.Interfaces;
+using Aurix.Infrastructure.Tenant;
+using Aurix.Infrastructure.Services;
+using Npgsql;
+
+namespace Aurix.Infrastructure.Data;
+
+/// <summary>
+/// Firma DB bağlantı fabrikası (FirmaDbConnectionFactory).
+/// TenantContext → düz connection string; oturum / şifreli yollar mevcut servislerle uyumlu.
+/// </summary>
+public sealed class FirmaDbBaglantiFabrikasi : IFirmaDbBaglantiFabrikasi
+{
+    private readonly ITenantContextAccessor _tenantAccessor;
+    private readonly IFirmaOturumBaglantiServisi _oturumBaglanti;
+    private readonly IFirmaDatabaseBaglantiServisi _sifreliBaglanti;
+
+    public FirmaDbBaglantiFabrikasi(
+        ITenantContextAccessor tenantAccessor,
+        IFirmaOturumBaglantiServisi oturumBaglanti,
+        IFirmaDatabaseBaglantiServisi sifreliBaglanti)
+    {
+        _tenantAccessor = tenantAccessor;
+        _oturumBaglanti = oturumBaglanti;
+        _sifreliBaglanti = sifreliBaglanti;
+    }
+
+    public async Task<NpgsqlConnection> AcTenantAsync(CancellationToken iptalToken = default)
+    {
+        var tenant = _tenantAccessor.Gerekli();
+        return await AcDuzAsync(tenant.ConnectionString, iptalToken);
+    }
+
+    public Task<NpgsqlConnection> AcOturumAsync(
+        ClaimsPrincipal kullanici,
+        CancellationToken iptalToken = default)
+    {
+        // Tenant varsa FirmaOturumBaglantiServisi zaten TenantContext kullanır.
+        _ = iptalToken;
+        return _oturumBaglanti.AcAsync(kullanici);
+    }
+
+    public Task<NpgsqlConnection> AcSifreliAsync(
+        string sifreliBaglantiBilgisi,
+        CancellationToken iptalToken = default)
+    {
+        _ = iptalToken;
+        return _sifreliBaglanti.AcAsync(sifreliBaglantiBilgisi);
+    }
+
+    public async Task<NpgsqlConnection> AcDuzAsync(
+        string baglantiDizesi,
+        CancellationToken iptalToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(baglantiDizesi))
+        {
+            throw new InvalidOperationException("Firma bağlantı dizesi boş.");
+        }
+
+        var baglanti = new NpgsqlConnection(baglantiDizesi);
+        await baglanti.OpenAsync(iptalToken);
+        return baglanti;
+    }
+
+    public async Task<IFirmaDbOturum> OturumAcTenantAsync(CancellationToken iptalToken = default)
+    {
+        var baglanti = await AcTenantAsync(iptalToken);
+        return new FirmaDbOturum(baglanti, baglantiyiKapat: true);
+    }
+
+    public async Task<IFirmaDbOturum> OturumAcAsync(
+        ClaimsPrincipal kullanici,
+        CancellationToken iptalToken = default)
+    {
+        var baglanti = await AcOturumAsync(kullanici, iptalToken);
+        return new FirmaDbOturum(baglanti, baglantiyiKapat: true);
+    }
+}

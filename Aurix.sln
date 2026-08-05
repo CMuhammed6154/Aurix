@@ -1,0 +1,46 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurix.Domain", "Aurix.Domain\Aurix.Domain.csproj", "{6A699E2B-03F4-445E-9D7B-E360D84FF7D9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurix.Application", "Aurix.Application\Aurix.Application.csproj", "{A81F5798-A75F-4479-A009-0144B71F5B14}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurix.Infrastructure", "Aurix.Infrastructure\Aurix.Infrastructure.csproj", "{EAFFF44B-9490-4EE1-887C-3DFB7E575B5F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurix.Api", "Aurix.Api\Aurix.Api.csproj", "{43907639-A491-499E-908B-465E39C66913}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurix.Api.Tests", "Aurix.Api.Tests\Aurix.Api.Tests.csproj", "{FA0EC545-40F0-4F38-9F9E-8325352EDCEE}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6A699E2B-03F4-445E-9D7B-E360D84FF7D9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6A699E2B-03F4-445E-9D7B-E360D84FF7D9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6A699E2B-03F4-445E-9D7B-E360D84FF7D9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6A699E2B-03F4-445E-9D7B-E360D84FF7D9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A81F5798-A75F-4479-A009-0144B71F5B14}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A81F5798-A75F-4479-A009-0144B71F5B14}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A81F5798-A75F-4479-A009-0144B71F5B14}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A81F5798-A75F-4479-A009-0144B71F5B14}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EAFFF44B-9490-4EE1-887C-3DFB7E575B5F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EAFFF44B-9490-4EE1-887C-3DFB7E575B5F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EAFFF44B-9490-4EE1-887C-3DFB7E575B5F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EAFFF44B-9490-4EE1-887C-3DFB7E575B5F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{43907639-A491-499E-908B-465E39C66913}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{43907639-A491-499E-908B-465E39C66913}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{43907639-A491-499E-908B-465E39C66913}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{43907639-A491-499E-908B-465E39C66913}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FA0EC545-40F0-4F38-9F9E-8325352EDCEE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FA0EC545-40F0-4F38-9F9E-8325352EDCEE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FA0EC545-40F0-4F38-9F9E-8325352EDCEE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FA0EC545-40F0-4F38-9F9E-8325352EDCEE}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

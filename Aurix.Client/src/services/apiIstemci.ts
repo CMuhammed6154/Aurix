@@ -13,6 +13,11 @@ export async function apiIstek(yol: string, init: RequestInit = {}): Promise<Res
       basliklar.set('Authorization', `Bearer ${oturum.AccessToken}`)
     }
 
+    // Tenant çözümleme — API Host'ta subdomain yoksa X-AltAlanAdi ile taşınır
+    if (!basliklar.has('X-AltAlanAdi') && oturum?.AltAlanAdi) {
+      basliklar.set('X-AltAlanAdi', oturum.AltAlanAdi)
+    }
+
     // Aktif şube bağlamı — V1 ERP istekleri için zorunlu olacak
     if (!basliklar.has('X-Sube-Id') && oturum?.AktifSubeId != null) {
       const aktif = oturum.Subeler.find((s) => s.SubeId === oturum.AktifSubeId)

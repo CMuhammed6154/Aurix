@@ -1,5 +1,5 @@
-using Aurix.Api.DTOs;
-using Aurix.Api.FirmaDatabase.Migrasyon;
+﻿using Aurix.Application.DTOs;
+using Aurix.Infrastructure.FirmaDatabase.Migrasyon;
 
 namespace Aurix.Api.Tests;
 
@@ -15,16 +15,28 @@ public class FirmaMigrasyonKayitDefteriTests
     }
 
     [Fact]
-    public void EksikleriBul_baseline_sonrasi_bos()
+    public void EksikleriBul_baseline_sonrasi_sonraki_migrationlar()
     {
         var eksikler = FirmaMigrasyonKayitDefteri.EksikleriBul(FirmaMigrasyonKayitDefteri.BaselineVersiyon);
+        Assert.Equal(2, eksikler.Count);
+        Assert.Equal(2, eksikler[0].Versiyon);
+        Assert.Equal("20260805_002_RefreshTokenHash", eksikler[0].MigrationAdi);
+        Assert.Equal(3, eksikler[1].Versiyon);
+        Assert.Equal("20260805_003_KullaniciGirisGuvenlik", eksikler[1].MigrationAdi);
+    }
+
+    [Fact]
+    public void EksikleriBul_hedef_versiyon_sonrasi_bos()
+    {
+        var eksikler = FirmaMigrasyonKayitDefteri.EksikleriBul(FirmaMigrasyonKayitDefteri.HedefVersiyon);
         Assert.Empty(eksikler);
     }
 
     [Fact]
-    public void HedefVersiyon_baseline_ile_ayni()
+    public void HedefVersiyon_en_az_baseline()
     {
-        Assert.Equal(FirmaMigrasyonKayitDefteri.BaselineVersiyon, FirmaMigrasyonKayitDefteri.HedefVersiyon);
+        Assert.True(FirmaMigrasyonKayitDefteri.HedefVersiyon >= FirmaMigrasyonKayitDefteri.BaselineVersiyon);
+        Assert.Equal(3, FirmaMigrasyonKayitDefteri.HedefVersiyon);
     }
 
     [Fact]

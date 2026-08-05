@@ -16,6 +16,12 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
+    "baseUrl": ".",
+    "paths": {
+      "@aurix/ui": ["../packages/Aurix.UI/src"],
+      "@aurix/ui/*": ["../packages/Aurix.UI/src/*"]
+    },
+
     /* Linting */
     "noUnusedLocals": true,
     "noUnusedParameters": true,

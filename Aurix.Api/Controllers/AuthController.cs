@@ -1,5 +1,5 @@
-using Aurix.Api.DTOs;
-using Aurix.Api.Services;
+﻿using Aurix.Application.DTOs;
+using Aurix.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -79,6 +79,11 @@ public class AuthController : ControllerBase
                 sonuc.HataKodu == FirmaGirisHataKodlari.LisansGecersiz)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new { Mesaj = mesaj });
+            }
+
+            if (sonuc.HataKodu == FirmaGirisHataKodlari.HesapKilitli)
+            {
+                return StatusCode(StatusCodes.Status423Locked, new { Mesaj = mesaj });
             }
 
             return Unauthorized(new { Mesaj = mesaj });

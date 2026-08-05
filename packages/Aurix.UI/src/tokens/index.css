@@ -1,0 +1,7 @@
+/**
+ * Aurix Design System — Ortak token girişi
+ * colors + typography + spacing
+ */
+@import './colors.css';
+@import './typography.css';
+@import './spacing.css';

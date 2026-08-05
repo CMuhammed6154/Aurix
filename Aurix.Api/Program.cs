@@ -1,18 +1,22 @@
-using System.Text;
+﻿using System.Text;
 using System.Text.Json;
-using Aurix.Api.Authorization;
-using Aurix.Api.Data;
-using Aurix.Api.DTOs;
+using Aurix.Application.Authorization;
+using Aurix.Infrastructure.Data;
+using Aurix.Application.DTOs;
 using Aurix.Api.Filters;
-using Aurix.Api.FirmaDatabase;
-using Aurix.Api.FirmaDatabase.Migrasyon;
-using Aurix.Api.FirmaDatabase.Transaction;
-using Aurix.Api.Helpers;
+using Aurix.Infrastructure.FirmaDatabase;
+using Aurix.Infrastructure.FirmaDatabase.Migrasyon;
+using Aurix.Infrastructure.FirmaDatabase.Transaction;
+using Aurix.Infrastructure.Database.Migrasyon;
+using Aurix.Application.Options;
+using Aurix.Infrastructure.Data;
+using Aurix.Infrastructure.Tenant;
+using Aurix.Application.Interfaces;
+using Aurix.Application.Helpers;
 using Aurix.Api.Middleware;
-using Aurix.Api.Options;
-using Aurix.Api.Repositories;
-using Aurix.Api.Services;
-using Aurix.Api.SubeContext;
+using Aurix.Infrastructure.Repositories;
+using Aurix.Infrastructure.Services;
+using Aurix.Application.SubeContext;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -37,7 +41,7 @@ builder.Services.AddControllers(options =>
     });
 
 builder.Services.AddFluentValidationAutoValidation();
-builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+builder.Services.AddValidatorsFromAssemblyContaining<GirisIstekDtoValidator>();
 
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
@@ -67,6 +71,12 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 });
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.Configure<GirisGuvenlikAyarlari>(
+    builder.Configuration.GetSection(GirisGuvenlikAyarlari.BolumAdi));
+builder.Services.AddSingleton<IMerkezMigrasyonDosyaOkuyucu, MerkezMigrasyonDosyaOkuyucu>();
+builder.Services.AddScoped<IMerkezMigrasyonCalistirici, MerkezMigrasyonCalistirici>();
+builder.Services.AddScoped<ITenantContextAccessor, TenantContextAccessor>();
+builder.Services.AddScoped<ITenantCozumlemeServisi, TenantCozumlemeServisi>();
 builder.Services.AddScoped<ISubeContextAccessor, SubeContextAccessor>();
 builder.Services.AddScoped<ISubeContextDogrulayici, SubeContextDogrulayici>();
 builder.Services.AddCors(options =>
@@ -137,7 +147,7 @@ builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, AurixAuthor
 
 builder.Services.AddAuthorization(options =>
 {
-    // Firma JWT + tenant (FirmaId claim)
+    // Firma JWT + authenticated (tenant subdomain/header ile çözülür; FirmaId claim geçişte kalır)
     options.AddPolicy("FirmaKullanici", policy =>
         policy.AddAuthenticationSchemes("FirmaBearer")
             .RequireAuthenticatedUser()
@@ -182,6 +192,7 @@ builder.Services.AddScoped<IDashboardYonetimServisi, DashboardYonetimServisi>();
 builder.Services.AddScoped<IKimlikDogrulamaServisi, KimlikDogrulamaServisi>();
 builder.Services.AddScoped<IFirmaBulmaServisi, FirmaBulmaServisi>();
 builder.Services.AddScoped<IFirmaDatabaseBaglantiServisi, FirmaDatabaseBaglantiServisi>();
+builder.Services.AddScoped<IFirmaDbBaglantiFabrikasi, FirmaDbBaglantiFabrikasi>();
 builder.Services.AddScoped<IFirmaDbTransactionServisi, FirmaDbTransactionServisi>();
 builder.Services.AddScoped<IFirmaTokenServisi, FirmaTokenServisi>();
 builder.Services.AddScoped<IFirmaRefreshTokenServisi, FirmaRefreshTokenServisi>();
@@ -221,41 +232,21 @@ builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
-// Mevcut merkez DB: Bildirimler.AdminKaynakliMi + DuyuruMu
+// Merkez DB versiyonlu migration (Program.cs içinde kalıcı ALTER yok)
 await using (var semaScope = app.Services.CreateAsyncScope())
 {
-    var db = semaScope.ServiceProvider.GetRequiredService<AurixMerkezDbContext>();
-    await db.Database.ExecuteSqlRawAsync(
-        """
-        ALTER TABLE "Bildirimler"
-            ADD COLUMN IF NOT EXISTS "AdminKaynakliMi" BOOLEAN NOT NULL DEFAULT FALSE;
-        ALTER TABLE "Bildirimler"
-            ADD COLUMN IF NOT EXISTS "DuyuruMu" BOOLEAN NOT NULL DEFAULT FALSE;
-        UPDATE "Bildirimler"
-        SET "AdminKaynakliMi" = TRUE
-        WHERE "FirmaId" IS NULL AND "AdminKaynakliMi" = FALSE;
-        UPDATE "Bildirimler"
-        SET "DuyuruMu" = FALSE
-        WHERE "Baslik" IN (
-            'Yeni kullanıcı oluşturuldu',
-            'Yetki değiştirildi',
-            'Otomatik yedek alındı',
-            'Otomatik yedekleme hatası'
-        );
-        UPDATE "Bildirimler"
-        SET "DuyuruMu" = TRUE
-        WHERE "DuyuruMu" = FALSE
-          AND "Baslik" NOT IN (
-            'Yeni kullanıcı oluşturuldu',
-            'Yetki değiştirildi',
-            'Otomatik yedek alındı',
-            'Otomatik yedekleme hatası'
-          );
-        CREATE INDEX IF NOT EXISTS "IX_Bildirimler_AdminKaynakliMi"
-            ON "Bildirimler" ("AdminKaynakliMi");
-        CREATE INDEX IF NOT EXISTS "IX_Bildirimler_DuyuruMu"
-            ON "Bildirimler" ("DuyuruMu");
-        """);
+    var merkezMigrasyon = semaScope.ServiceProvider.GetRequiredService<IMerkezMigrasyonCalistirici>();
+    var sonuc = await merkezMigrasyon.UygulaEksikleriAsync();
+    if (sonuc.Uygulananlar.Count > 0)
+    {
+        var logger = semaScope.ServiceProvider.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("MerkezMigrasyon");
+        logger.LogInformation(
+            "Merkez migration: {Onceki} → {Yeni}. Uygulanan: {Liste}",
+            sonuc.OncekiVersiyon,
+            sonuc.YeniVersiyon,
+            string.Join(", ", sonuc.Uygulananlar));
+    }
 }
 
 // uploads/ public StaticFiles ile yayınlanmaz; erişim yalnızca /api/dosyalar/{id}/indir
@@ -270,6 +261,7 @@ app.UseMiddleware<IstekIdMiddleware>();
 app.UseMiddleware<YavasIstekMiddleware>();
 app.UseCors("YonetimPaneli");
 app.UseHttpsRedirection();
+app.UseMiddleware<TenantMiddleware>();
 app.UseAuthentication();
 app.UseMiddleware<SubeContextMiddleware>();
 app.UseAuthorization();

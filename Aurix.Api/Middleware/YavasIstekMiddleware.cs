@@ -1,5 +1,5 @@
-using System.Diagnostics;
-using Aurix.Api.Services;
+﻿using System.Diagnostics;
+using Aurix.Infrastructure.Services;
 
 namespace Aurix.Api.Middleware;
 

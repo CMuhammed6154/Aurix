@@ -1,6 +1,7 @@
+﻿using Aurix.Application.Interfaces;
 using System.Data;
-using Aurix.Api.FirmaDatabase.Transaction;
-using Aurix.Api.Exceptions;
+using Aurix.Infrastructure.FirmaDatabase.Transaction;
+using Aurix.Application.Exceptions;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Aurix.Api.Tests;

@@ -1,7 +1,7 @@
-using Aurix.Api.Authorization;
-using Aurix.Api.DTOs;
-using Aurix.Api.Helpers;
-using Aurix.Api.SubeContext;
+﻿using Aurix.Application.Authorization;
+using Aurix.Application.DTOs;
+using Aurix.Application.Helpers;
+using Aurix.Application.SubeContext;
 
 namespace Aurix.Api.Middleware;
 

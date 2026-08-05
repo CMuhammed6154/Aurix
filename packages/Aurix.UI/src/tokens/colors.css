@@ -1,0 +1,86 @@
+/**
+ * Aurix Design System — Renk tokenları
+ * Kuyumcu ticari yazılımı: altın + koyu lacivert + nötr yüzeyler
+ */
+:root {
+  /* —— Altın (ana marka) —— */
+  --ax-gold-50: #fbf7ee;
+  --ax-gold-100: #f3e8cf;
+  --ax-gold-200: #e6d0a0;
+  --ax-gold-300: #d4b56a;
+  --ax-gold-400: #c9a227;
+  --ax-gold-500: #b8922a;
+  --ax-gold-600: #9a7a1f;
+  --ax-gold-700: #7a6018;
+  --ax-gold-800: #5c4812;
+
+  /* —— Koyu lacivert (yapı / menü) —— */
+  --ax-navy-950: #070f1a;
+  --ax-navy-900: #0a1628;
+  --ax-navy-800: #0f1c2a;
+  --ax-navy-700: #152238;
+  --ax-navy-600: #1a2f4a;
+  --ax-navy-500: #243d5c;
+  --ax-navy-400: #3d5a7a;
+
+  /* —— Nötr —— */
+  --ax-white: #ffffff;
+  --ax-gray-50: #f5f7fa;
+  --ax-gray-100: #eef1f5;
+  --ax-gray-200: #e2e7ee;
+  --ax-gray-300: #cdd5e0;
+  --ax-gray-400: #9aa6b5;
+  --ax-gray-500: #6b7a8d;
+  --ax-gray-600: #5a6b7d;
+  --ax-gray-700: #3d4a5c;
+  --ax-gray-800: #243041;
+
+  /* —— Anlam renkleri —— */
+  --ax-success: #1b7a4a;
+  --ax-success-bg: #e8f5ee;
+  --ax-success-border: #b7dfc8;
+  --ax-warning: #b7791f;
+  --ax-warning-bg: #fff8e8;
+  --ax-warning-border: #f0d59a;
+  --ax-error: #b91c1c;
+  --ax-error-bg: #feeeee;
+  --ax-error-border: #f0b4b4;
+  --ax-info: #1d5a8a;
+  --ax-info-bg: #eaf3f9;
+
+  /* —— Semantik alias —— */
+  --ax-color-primary: var(--ax-gold-500);
+  --ax-color-primary-hover: var(--ax-gold-600);
+  --ax-color-primary-active: var(--ax-gold-700);
+  --ax-color-primary-contrast: var(--ax-navy-900);
+  --ax-color-secondary: var(--ax-navy-800);
+  --ax-color-secondary-hover: var(--ax-navy-700);
+  --ax-color-bg: var(--ax-gray-50);
+  --ax-color-surface: var(--ax-white);
+  --ax-color-border: var(--ax-gray-300);
+  --ax-color-border-subtle: var(--ax-gray-200);
+  --ax-color-text: var(--ax-navy-800);
+  --ax-color-text-muted: var(--ax-gray-600);
+  --ax-color-text-inverse: var(--ax-gray-100);
+  --ax-color-sidebar: var(--ax-navy-900);
+  --ax-color-sidebar-text: #a8b8c8;
+  --ax-color-sidebar-active: var(--ax-gold-400);
+  --ax-color-table-header: var(--ax-gray-100);
+  --ax-color-focus-ring: rgba(184, 146, 42, 0.35);
+  --ax-color-overlay: rgba(10, 22, 40, 0.48);
+
+  /* —— Legacy köprü (mevcut ekranlar bozulmasın) —— */
+  --zemin: var(--ax-color-bg);
+  --yazi: var(--ax-color-text);
+  --yazi-soluk: var(--ax-color-text-muted);
+  --vurgu: var(--ax-color-primary);
+  --vurgu-hover: var(--ax-color-primary-hover);
+  --kenar: var(--ax-color-border);
+  --beyaz: var(--ax-color-surface);
+  --menu-zemin: var(--ax-color-sidebar);
+  --menu-yazi: var(--ax-color-sidebar-text);
+  --tablo-baslik: var(--ax-color-table-header);
+  --hata: var(--ax-error);
+  --basari: var(--ax-success);
+  --menu-kenar: var(--ax-color-border-subtle);
+}

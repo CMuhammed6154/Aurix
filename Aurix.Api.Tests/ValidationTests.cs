@@ -1,5 +1,5 @@
-using Aurix.Api.DTOs;
-using Aurix.Api.Validation.Validators;
+﻿using Aurix.Application.DTOs;
+using Aurix.Application.Validators;
 using FluentValidation.TestHelper;
 
 namespace Aurix.Api.Tests;

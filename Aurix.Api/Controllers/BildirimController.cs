@@ -1,7 +1,7 @@
-using Aurix.Api.Authorization;
-using Aurix.Api.DTOs;
-using Aurix.Api.Helpers;
-using Aurix.Api.Services;
+﻿using Aurix.Application.Authorization;
+using Aurix.Application.DTOs;
+using Aurix.Application.Helpers;
+using Aurix.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

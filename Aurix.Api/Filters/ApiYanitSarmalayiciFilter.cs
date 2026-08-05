@@ -1,4 +1,4 @@
-using Aurix.Api.DTOs;
+﻿using Aurix.Application.DTOs;
 using Aurix.Api.Middleware;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;

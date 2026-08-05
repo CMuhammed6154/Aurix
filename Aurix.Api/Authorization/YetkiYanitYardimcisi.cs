@@ -1,7 +1,7 @@
-using Aurix.Api.DTOs;
-using Aurix.Api.Helpers;
+﻿using Aurix.Application.DTOs;
+using Aurix.Application.Helpers;
 using Aurix.Api.Middleware;
-using Aurix.Api.Services;
+using Aurix.Infrastructure.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Aurix.Api.Authorization;

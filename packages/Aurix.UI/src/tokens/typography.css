@@ -1,0 +1,113 @@
+/**
+ * Aurix Design System — Tipografi
+ * Gövde: Source Sans 3 (okunabilir ticari UI)
+ * Marka / vurgu başlık: Cormorant Garamond
+ */
+:root {
+  --ax-font-sans: 'Source Sans 3', 'Segoe UI', sans-serif;
+  --ax-font-display: 'Cormorant Garamond', 'Georgia', serif;
+
+  --ax-text-xs: 0.75rem; /* 12 — küçük açıklama */
+  --ax-text-sm: 0.875rem; /* 14 — tablo, yardımcı */
+  --ax-text-md: 0.95rem; /* ~15 — gövde */
+  --ax-text-base: 1rem; /* 16 — form / normal */
+  --ax-text-lg: 1.125rem; /* 18 — alt başlık */
+  --ax-text-xl: 1.25rem; /* 20 — sayfa başlığı */
+  --ax-text-2xl: 1.5rem; /* 24 — bölüm */
+  --ax-text-3xl: 1.75rem; /* 28 — istatistik değeri */
+  --ax-text-brand: 1.75rem;
+
+  --ax-leading-tight: 1.25;
+  --ax-leading-normal: 1.5;
+  --ax-leading-relaxed: 1.65;
+
+  --ax-weight-regular: 400;
+  --ax-weight-medium: 500;
+  --ax-weight-semibold: 600;
+  --ax-weight-bold: 700;
+}
+
+.ax-text-display {
+  font-family: var(--ax-font-display);
+  font-size: var(--ax-text-2xl);
+  font-weight: var(--ax-weight-semibold);
+  line-height: var(--ax-leading-tight);
+  letter-spacing: 0.02em;
+  color: var(--ax-color-text);
+}
+
+.ax-text-h1 {
+  font-family: var(--ax-font-sans);
+  font-size: var(--ax-text-xl);
+  font-weight: var(--ax-weight-semibold);
+  line-height: var(--ax-leading-tight);
+  color: var(--ax-color-text);
+  margin: 0;
+}
+
+.ax-text-h2 {
+  font-family: var(--ax-font-sans);
+  font-size: var(--ax-text-lg);
+  font-weight: var(--ax-weight-semibold);
+  line-height: var(--ax-leading-tight);
+  color: var(--ax-color-text);
+  margin: 0;
+}
+
+.ax-text-h3 {
+  font-family: var(--ax-font-sans);
+  font-size: var(--ax-text-base);
+  font-weight: var(--ax-weight-semibold);
+  line-height: var(--ax-leading-normal);
+  color: var(--ax-color-text);
+  margin: 0;
+}
+
+.ax-text-body {
+  font-family: var(--ax-font-sans);
+  font-size: var(--ax-text-md);
+  font-weight: var(--ax-weight-regular);
+  line-height: var(--ax-leading-normal);
+  color: var(--ax-color-text);
+}
+
+.ax-text-muted {
+  font-family: var(--ax-font-sans);
+  font-size: var(--ax-text-sm);
+  font-weight: var(--ax-weight-regular);
+  line-height: var(--ax-leading-normal);
+  color: var(--ax-color-text-muted);
+}
+
+.ax-text-caption {
+  font-family: var(--ax-font-sans);
+  font-size: var(--ax-text-xs);
+  font-weight: var(--ax-weight-regular);
+  line-height: var(--ax-leading-normal);
+  color: var(--ax-color-text-muted);
+}
+
+.ax-text-table {
+  font-family: var(--ax-font-sans);
+  font-size: var(--ax-text-sm);
+  font-weight: var(--ax-weight-regular);
+  line-height: var(--ax-leading-normal);
+  color: var(--ax-color-text);
+}
+
+.ax-text-label {
+  font-family: var(--ax-font-sans);
+  font-size: var(--ax-text-sm);
+  font-weight: var(--ax-weight-medium);
+  line-height: var(--ax-leading-normal);
+  color: var(--ax-color-text);
+}
+
+.ax-text-value {
+  font-family: var(--ax-font-sans);
+  font-size: var(--ax-text-3xl);
+  font-weight: var(--ax-weight-bold);
+  line-height: var(--ax-leading-tight);
+  color: var(--ax-color-text);
+  letter-spacing: -0.02em;
+}

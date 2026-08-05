@@ -1,5 +1,6 @@
-using Aurix.Api.Authorization;
-using Aurix.Api.Helpers;
+﻿using Aurix.Application.Authorization;
+using Aurix.Application.Helpers;
+using Aurix.Infrastructure.Helpers;
 
 namespace Aurix.Api.Tests;
 

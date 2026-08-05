@@ -1,5 +1,5 @@
-using Aurix.Api.Authorization;
-using Aurix.Api.Helpers;
+﻿using Aurix.Application.Authorization;
+using Aurix.Application.Helpers;
 using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace Aurix.Api.Filters;

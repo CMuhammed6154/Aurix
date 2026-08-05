@@ -1,0 +1,149 @@
+﻿using System.Text.RegularExpressions;
+
+namespace Aurix.Infrastructure.Database.Migrasyon;
+
+/// <summary>
+/// Merkez migration SQL dosyalarını okur.
+/// Öncelik: ContentRoot/sql/merkez-migrasyon → çıktı dizini → gömülü kaynak.
+/// Dosya adı: 001_Aciklama.sql veya V001__Aciklama.sql
+/// </summary>
+public sealed class MerkezMigrasyonDosyaOkuyucu : IMerkezMigrasyonDosyaOkuyucu
+{
+    private static readonly Regex DosyaDeseni = new(
+        @"^(?:V)?(?<no>\d+)(?:__|_)(?<ad>.+)\.sql$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private readonly IHostEnvironment _ortam;
+    private readonly ILogger<MerkezMigrasyonDosyaOkuyucu> _logger;
+
+    public MerkezMigrasyonDosyaOkuyucu(
+        IHostEnvironment ortam,
+        ILogger<MerkezMigrasyonDosyaOkuyucu> logger)
+    {
+        _ortam = ortam;
+        _logger = logger;
+    }
+
+    public IReadOnlyList<MerkezMigrasyonTanimi> Oku()
+    {
+        foreach (var klasor in AdayKlasorler())
+        {
+            if (!Directory.Exists(klasor))
+            {
+                continue;
+            }
+
+            var dosyalar = Directory.GetFiles(klasor, "*.sql", SearchOption.TopDirectoryOnly);
+            if (dosyalar.Length == 0)
+            {
+                continue;
+            }
+
+            var liste = dosyalar
+                .Select(ParseEt)
+                .Where(t => t is not null)
+                .Cast<MerkezMigrasyonTanimi>()
+                .OrderBy(t => t.Versiyon)
+                .ToList();
+
+            if (liste.Count > 0)
+            {
+                _logger.LogInformation(
+                    "Merkez migration dosyaları okundu. Klasor={Klasor} Adet={Adet}",
+                    klasor,
+                    liste.Count);
+                return liste;
+            }
+        }
+
+        _logger.LogWarning("Merkez migration SQL klasörü bulunamadı; gömülü kayıt defteri kullanılıyor.");
+        return MerkezMigrasyonKayitDefteri.Gomulu;
+    }
+
+    private IEnumerable<string> AdayKlasorler()
+    {
+        yield return Path.Combine(_ortam.ContentRootPath, "sql", "merkez-migrasyon");
+        yield return Path.Combine(AppContext.BaseDirectory, "sql", "merkez-migrasyon");
+
+        // Geliştirme: repo kökü sql/merkez-migrasyon (Aurix.Api üstü)
+        var ust = Directory.GetParent(_ortam.ContentRootPath)?.FullName;
+        if (!string.IsNullOrEmpty(ust))
+        {
+            yield return Path.Combine(ust, "sql", "merkez-migrasyon");
+        }
+    }
+
+    private static MerkezMigrasyonTanimi? ParseEt(string yol)
+    {
+        var ad = Path.GetFileName(yol);
+        var m = DosyaDeseni.Match(ad);
+        if (!m.Success)
+        {
+            return null;
+        }
+
+        var no = int.Parse(m.Groups["no"].Value, System.Globalization.CultureInfo.InvariantCulture);
+        var aciklama = m.Groups["ad"].Value.Replace('_', ' ').Trim();
+        var sql = File.ReadAllText(yol);
+        return new MerkezMigrasyonTanimi(no, ad, aciklama, sql);
+    }
+}
+
+/// <summary>Dosya yoksa kullanılacak gömülü merkez migration'lar.</summary>
+public static class MerkezMigrasyonKayitDefteri
+{
+    public static IReadOnlyList<MerkezMigrasyonTanimi> Gomulu { get; } =
+    [
+        new(
+            1,
+            "001_BildirimDuyuruVeGirisGuvenlik.sql",
+            "Bildirim duyuru alanları ve admin giriş güvenlik kolonları",
+            MerkezMigrasyonSql.V001)
+    ];
+}
+
+internal static class MerkezMigrasyonSql
+{
+    public const string V001 =
+        """
+        ALTER TABLE "Bildirimler"
+            ADD COLUMN IF NOT EXISTS "AdminKaynakliMi" BOOLEAN NOT NULL DEFAULT FALSE;
+        ALTER TABLE "Bildirimler"
+            ADD COLUMN IF NOT EXISTS "DuyuruMu" BOOLEAN NOT NULL DEFAULT FALSE;
+
+        ALTER TABLE "SistemYoneticisi"
+            ADD COLUMN IF NOT EXISTS "BasarisizGirisSayisi" INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE "SistemYoneticisi"
+            ADD COLUMN IF NOT EXISTS "SonBasarisizGirisTarihi" TIMESTAMP NULL;
+        ALTER TABLE "SistemYoneticisi"
+            ADD COLUMN IF NOT EXISTS "KilitBitisTarihi" TIMESTAMP NULL;
+
+        UPDATE "Bildirimler"
+        SET "AdminKaynakliMi" = TRUE
+        WHERE "FirmaId" IS NULL AND "AdminKaynakliMi" = FALSE;
+
+        UPDATE "Bildirimler"
+        SET "DuyuruMu" = FALSE
+        WHERE "Baslik" IN (
+            'Yeni kullanıcı oluşturuldu',
+            'Yetki değiştirildi',
+            'Otomatik yedek alındı',
+            'Otomatik yedekleme hatası'
+        );
+
+        UPDATE "Bildirimler"
+        SET "DuyuruMu" = TRUE
+        WHERE "DuyuruMu" = FALSE
+          AND "Baslik" NOT IN (
+            'Yeni kullanıcı oluşturuldu',
+            'Yetki değiştirildi',
+            'Otomatik yedek alındı',
+            'Otomatik yedekleme hatası'
+          );
+
+        CREATE INDEX IF NOT EXISTS "IX_Bildirimler_AdminKaynakliMi"
+            ON "Bildirimler" ("AdminKaynakliMi");
+        CREATE INDEX IF NOT EXISTS "IX_Bildirimler_DuyuruMu"
+            ON "Bildirimler" ("DuyuruMu");
+        """;
+}

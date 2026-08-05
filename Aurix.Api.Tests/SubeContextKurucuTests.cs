@@ -1,5 +1,5 @@
-using Aurix.Api.DTOs;
-using Aurix.Api.SubeContext;
+﻿using Aurix.Application.DTOs;
+using Aurix.Application.SubeContext;
 
 namespace Aurix.Api.Tests;
 
@@ -128,7 +128,7 @@ public class SubeContextKurucuTests
     public void Accessor_gerekli_header_yoksa_ERR_SUBE_REQUIRED()
     {
         var accessor = new SubeContextAccessor();
-        var ex = Assert.Throws<Aurix.Api.Exceptions.AurixSubeException>(() => accessor.Gerekli());
+        var ex = Assert.Throws<Aurix.Application.Exceptions.AurixSubeException>(() => accessor.Gerekli());
         Assert.Equal(HataKodlari.SubeRequired, ex.Kod);
         Assert.Equal(400, ex.StatusCode);
     }

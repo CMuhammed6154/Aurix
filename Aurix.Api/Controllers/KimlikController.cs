@@ -1,6 +1,6 @@
-using Aurix.Api.DTOs;
-using Aurix.Api.Helpers;
-using Aurix.Api.Services;
+﻿using Aurix.Application.DTOs;
+using Aurix.Application.Helpers;
+using Aurix.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -28,20 +28,33 @@ public class KimlikController : ControllerBase
             return BadRequest("Email ve Sifre zorunludur.");
         }
 
-        var yanit = await _kimlikDogrulamaServisi.GirisYapAsync(istek);
-        if (yanit is null)
+        var sonuc = await _kimlikDogrulamaServisi.GirisYapAsync(istek);
+        if (!sonuc.Basarili || sonuc.Yanit is null)
         {
             await _logServisi.EkleAsync(new SistemLogEkleDto
             {
                 Islem = "AdminGiris",
                 Modul = "Kimlik",
-                Aciklama = $"Başarısız giriş denemesi. Email: {istek.Email.Trim()}",
+                Aciklama = sonuc.HesapKilitliMi
+                    ? $"Kilitli hesap giriş denemesi. Email: {istek.Email.Trim()}"
+                    : $"Başarısız giriş denemesi. Email: {istek.Email.Trim()}",
                 BasariliMi = false,
                 KullaniciAdi = istek.Email.Trim()
             });
-            return Unauthorized(new { Mesaj = "E-posta veya şifre hatalı." });
+
+            if (sonuc.HesapKilitliMi)
+            {
+                return StatusCode(StatusCodes.Status423Locked, new
+                {
+                    Mesaj = sonuc.HataMesaji ?? "Hesap geçici olarak kilitlendi.",
+                    KilitBitisTarihi = sonuc.KilitBitisTarihi
+                });
+            }
+
+            return Unauthorized(new { Mesaj = sonuc.HataMesaji ?? "E-posta veya şifre hatalı." });
         }
 
+        var yanit = sonuc.Yanit;
         await _logServisi.EkleAsync(new SistemLogEkleDto
         {
             KullaniciId = yanit.SistemYoneticisiId,

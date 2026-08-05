@@ -1,6 +1,6 @@
-using Aurix.Api.DTOs;
+﻿using Aurix.Application.DTOs;
 using Aurix.Api.Middleware;
-using Aurix.Api.SubeContext;
+using Aurix.Application.SubeContext;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
