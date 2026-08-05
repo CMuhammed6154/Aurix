@@ -1,23 +1,8 @@
+/* Renk / tipografi tokenları: styles/theme */
 :root {
-  --zemin: #e9eef3;
-  --yazi: #0f1c2a;
-  --yazi-soluk: #5a6b7d;
-  --vurgu: #0d3b66;
-  --vurgu-hover: #092c4c;
-  --kenar: #c5d0db;
-  --beyaz: #ffffff;
-  --menu-zemin: #0a1628;
-  --menu-yazi: #a8b8c8;
-  --tablo-baslik: #f2f5f8;
-  --hata: #9b2c2c;
-  --basari: #1b5e3b;
-  font-family: "Source Sans 3", "Segoe UI", sans-serif;
+  font-family: var(--ax-font-sans);
   color: var(--yazi);
   background: var(--zemin);
-}
-
-* {
-  box-sizing: border-box;
 }
 
 body {
@@ -39,24 +24,26 @@ a {
   place-items: center;
   padding: 24px;
   background:
-    linear-gradient(160deg, #0a1628 0%, #0d3b66 48%, #e9eef3 48%);
+    linear-gradient(160deg, var(--ax-navy-900) 0%, var(--ax-navy-700) 48%, var(--ax-gray-50) 48%);
 }
 
 .giris-kutu {
   width: min(100%, 420px);
   background: var(--beyaz);
   border: 1px solid var(--kenar);
+  border-radius: var(--ax-radius-lg);
   padding: 40px 36px;
   display: grid;
   gap: 10px;
-  box-shadow: 0 12px 40px rgba(10, 22, 40, 0.12);
+  box-shadow: var(--ax-shadow-lg);
 }
 
 .marka {
-  font-size: 1.6rem;
-  font-weight: 700;
+  font-family: var(--ax-font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
   letter-spacing: 0.12em;
-  color: var(--vurgu);
+  color: var(--ax-gold-600);
 }
 
 .giris-kutu h1 {
@@ -81,7 +68,7 @@ a {
 }
 
 .giris-kutu input:focus {
-  outline: 2px solid rgba(13, 59, 102, 0.25);
+  outline: 2px solid var(--ax-color-focus-ring);
   border-color: var(--vurgu);
 }
 
@@ -89,10 +76,11 @@ a {
   margin-top: 12px;
   border: 0;
   background: var(--vurgu);
-  color: #fff;
+  color: var(--ax-color-primary-contrast);
   padding: 12px 14px;
   cursor: pointer;
   font-weight: 600;
+  border-radius: var(--ax-radius-md);
 }
 
 .giris-kutu button:hover {
@@ -132,15 +120,18 @@ a {
   height: 32px;
   display: grid;
   place-items: center;
-  background: var(--vurgu);
-  color: #fff;
+  background: var(--ax-color-primary);
+  color: var(--ax-color-primary-contrast);
+  font-family: var(--ax-font-display);
   font-weight: 700;
+  border-radius: var(--ax-radius-sm);
 }
 
 .logo-yazi {
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-family: var(--ax-font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 
 .menu-nav {
@@ -156,8 +147,8 @@ a {
 
 .menu-link.aktif,
 .menu-link:hover {
-  background: rgba(13, 59, 102, 0.55);
-  color: #fff;
+  background: rgba(184, 146, 42, 0.18);
+  color: var(--ax-color-sidebar-active);
 }
 
 .panel-ana {
@@ -310,8 +301,9 @@ a.ikincil-dugme {
 
 .birincil-dugme {
   background: var(--vurgu);
-  color: #fff;
+  color: var(--ax-color-primary-contrast);
   border-color: var(--vurgu);
+  border-radius: var(--ax-radius-md);
 }
 
 .birincil-dugme:hover {
@@ -322,6 +314,7 @@ a.ikincil-dugme {
   background: #fff;
   color: var(--yazi);
   border-color: var(--kenar);
+  border-radius: var(--ax-radius-md);
 }
 
 .tablo-sarici {
@@ -457,7 +450,7 @@ td > button {
 }
 
 .tiklanabilir-satir:hover {
-  background: #f3f6f8;
+  background: var(--ax-gold-50);
 }
 
 .sekme-bar {
@@ -476,7 +469,7 @@ td > button {
 
 .sekme-dugme.aktif {
   background: var(--vurgu);
-  color: #fff;
+  color: var(--ax-color-primary-contrast);
   border-color: var(--vurgu);
 }
 

@@ -1,0 +1,183 @@
+import type { ReactNode } from 'react'
+import { sinifBirlestir } from '../../utils/sinifBirlestir'
+import EmptyState from './EmptyState'
+import Loading from './Loading'
+import Button from './Button'
+
+export type TableColumn<T> = {
+  id: string
+  baslik: string
+  siralanabilirMi?: boolean
+  hizala?: 'left' | 'right' | 'center'
+  genislik?: string
+  hucre: (satir: T) => ReactNode
+}
+
+export type SortDurumu = {
+  kolonId: string
+  yon: 'asc' | 'desc'
+} | null
+
+type Props<T> = {
+  kolonlar: TableColumn<T>[]
+  veriler: T[]
+  anahtar: (satir: T) => string | number
+  baslik?: string
+  filtreAlani?: ReactNode
+  ustAksiyon?: ReactNode
+  siralama?: SortDurumu
+  onSiralamaDegisti?: (sonraki: SortDurumu) => void
+  sayfa?: number
+  sayfaBoyutu?: number
+  toplamKayit?: number
+  onSayfaDegisti?: (sayfa: number) => void
+  yukleniyorMu?: boolean
+  bosBaslik?: string
+  bosAciklama?: string
+  className?: string
+}
+
+function Table<T>({
+  kolonlar,
+  veriler,
+  anahtar,
+  baslik,
+  filtreAlani,
+  ustAksiyon,
+  siralama,
+  onSiralamaDegisti,
+  sayfa = 1,
+  sayfaBoyutu = 10,
+  toplamKayit,
+  onSayfaDegisti,
+  yukleniyorMu = false,
+  bosBaslik = 'Kayıt bulunamadı',
+  bosAciklama = 'Filtreleri değiştirerek tekrar deneyin.',
+  className,
+}: Props<T>) {
+  const toplam = toplamKayit ?? veriler.length
+  const toplamSayfa = Math.max(1, Math.ceil(toplam / sayfaBoyutu))
+  const baslangic = toplam === 0 ? 0 : (sayfa - 1) * sayfaBoyutu + 1
+  const bitis = Math.min(sayfa * sayfaBoyutu, toplam)
+
+  function siralaTikla(kolonId: string) {
+    if (!onSiralamaDegisti) return
+    if (siralama?.kolonId === kolonId) {
+      onSiralamaDegisti(siralama.yon === 'asc' ? { kolonId, yon: 'desc' } : null)
+    } else {
+      onSiralamaDegisti({ kolonId, yon: 'asc' })
+    }
+  }
+
+  return (
+    <div className={sinifBirlestir('ax-table-shell', className)}>
+      {(baslik || filtreAlani || ustAksiyon) && (
+        <div className="ax-table-toolbar">
+          <div>
+            {baslik && <h2 className="ax-table-toolbar__title">{baslik}</h2>}
+          </div>
+          <div className="ax-table-toolbar__filters">
+            {filtreAlani}
+            {ustAksiyon}
+          </div>
+        </div>
+      )}
+
+      <div className="ax-table-wrap">
+        {yukleniyorMu ? (
+          <Loading blokMu metin="Tablo yükleniyor…" />
+        ) : veriler.length === 0 ? (
+          <EmptyState baslik={bosBaslik} aciklama={bosAciklama} />
+        ) : (
+          <table className="ax-table">
+            <thead>
+              <tr>
+                {kolonlar.map((kolon) => {
+                  const aktif = siralama?.kolonId === kolon.id
+                  return (
+                    <th
+                      key={kolon.id}
+                      style={{
+                        width: kolon.genislik,
+                        textAlign: kolon.hizala,
+                      }}
+                      className={sinifBirlestir(
+                        kolon.siralanabilirMi && 'ax-table__sortable',
+                      )}
+                      onClick={() =>
+                        kolon.siralanabilirMi && siralaTikla(kolon.id)
+                      }
+                      aria-sort={
+                        aktif
+                          ? siralama?.yon === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : undefined
+                      }
+                    >
+                      {kolon.baslik}
+                      {kolon.siralanabilirMi && (
+                        <span
+                          className={sinifBirlestir(
+                            'ax-table__sort',
+                            aktif && 'ax-table__sort--active',
+                          )}
+                        >
+                          {aktif ? (siralama?.yon === 'asc' ? '↑' : '↓') : '↕'}
+                        </span>
+                      )}
+                    </th>
+                  )
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {veriler.map((satir) => (
+                <tr key={anahtar(satir)}>
+                  {kolonlar.map((kolon) => (
+                    <td key={kolon.id} style={{ textAlign: kolon.hizala }}>
+                      {kolon.hucre(satir)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {onSayfaDegisti && (
+        <div className="ax-table-pagination">
+          <span>
+            {toplam === 0
+              ? '0 kayıt'
+              : `${baslangic}–${bitis} / ${toplam} kayıt`}
+          </span>
+          <div className="ax-table-pagination__controls">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={sayfa <= 1}
+              onClick={() => onSayfaDegisti(sayfa - 1)}
+            >
+              Önceki
+            </Button>
+            <span>
+              {sayfa} / {toplamSayfa}
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={sayfa >= toplamSayfa}
+              onClick={() => onSayfaDegisti(sayfa + 1)}
+            >
+              Sonraki
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default Table
