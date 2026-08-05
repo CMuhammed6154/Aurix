@@ -12,7 +12,7 @@ import {
 import type { Bildirim } from '../../models/Bildirim'
 import { bildirimleriGetir } from '../../services/BildirimService'
 import { kullanicilariGetir } from '../../services/KullaniciService'
-import { SayfaKodlari, sayfaGorebilirMi } from '../../utils/yetkiYardimcisi'
+import { SayfaKodlari, firmaYoneticiMi, sayfaGorebilirMi } from '../../utils/yetkiYardimcisi'
 
 function tarihKisa(deger: string): string {
   try {
@@ -32,10 +32,7 @@ function Dashboard() {
   const [kullaniciSayisi, setKullaniciSayisi] = useState<number | null>(null)
   const [duyurular, setDuyurular] = useState<Bildirim[]>([])
 
-  const yoneticiMi =
-    oturum?.Roller.some(
-      (r) => r === 'Admin' || r === 'Yönetici' || r === 'Firma Sahibi',
-    ) ?? false
+  const yoneticiMi = firmaYoneticiMi(oturum?.Roller)
   const ayarlarGorebilir =
     yoneticiMi || sayfaGorebilirMi(oturum?.Yetkiler, SayfaKodlari.AYARLAR)
 

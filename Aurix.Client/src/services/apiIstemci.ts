@@ -13,6 +13,14 @@ export async function apiIstek(yol: string, init: RequestInit = {}): Promise<Res
       basliklar.set('Authorization', `Bearer ${oturum.AccessToken}`)
     }
 
+    // Aktif şube bağlamı — V1 ERP istekleri için zorunlu olacak
+    if (!basliklar.has('X-Sube-Id') && oturum?.AktifSubeId != null) {
+      const aktif = oturum.Subeler.find((s) => s.SubeId === oturum.AktifSubeId)
+      if (aktif?.SubeGuid) {
+        basliklar.set('X-Sube-Id', aktif.SubeGuid)
+      }
+    }
+
     if (init.body && !(init.body instanceof FormData) && !basliklar.has('Content-Type')) {
       basliklar.set('Content-Type', 'application/json')
     }

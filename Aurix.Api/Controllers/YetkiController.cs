@@ -35,11 +35,34 @@ public class FirmaOturumController : ControllerBase
 {
     private readonly IFirmaOturumSubeServisi _subeServisi;
     private readonly ISistemLogServisi _logServisi;
+    private readonly SubeContext.ISubeContextAccessor _subeContext;
 
-    public FirmaOturumController(IFirmaOturumSubeServisi subeServisi, ISistemLogServisi logServisi)
+    public FirmaOturumController(
+        IFirmaOturumSubeServisi subeServisi,
+        ISistemLogServisi logServisi,
+        SubeContext.ISubeContextAccessor subeContext)
     {
         _subeServisi = subeServisi;
         _logServisi = logServisi;
+        _subeContext = subeContext;
+    }
+
+    /// <summary>
+    /// Aktif şube bağlamını döner (Sprint 0 altyapı doğrulama).
+    /// X-Sube-Id zorunlu. ERP ekranı değildir.
+    /// </summary>
+    [HttpGet("sube-baglam")]
+    [SubeContextGerekli]
+    public ActionResult<object> SubeBaglam()
+    {
+        var ctx = _subeContext.Gerekli();
+        return Ok(new
+        {
+            firmaId = ctx.FirmaId,
+            kullaniciId = ctx.KullaniciId,
+            subeId = ctx.SubeId,
+            subeGuid = ctx.SubeGuid
+        });
     }
 
     /// <summary>Aktif şubeler (kullanıcı atama / seçim listeleri).</summary>

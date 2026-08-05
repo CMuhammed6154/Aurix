@@ -26,6 +26,12 @@ public static class HataKodlari
     public const string Forbidden = "ERR_403";
     /// <summary>Yetki / izin reddi (standart 403 gövdesi).</summary>
     public const string Yetki = "ERR_YETKI";
+    /// <summary>Şube bağlamı zorunlu; X-Sube-Id eksik veya geçersiz format.</summary>
+    public const string SubeRequired = "ERR_SUBE_REQUIRED";
+    /// <summary>Şube başka firmaya ait veya kullanıcının yetkisi yok.</summary>
+    public const string SubeYetki = "ERR_SUBE_YETKI";
+    /// <summary>Şube pasif.</summary>
+    public const string SubePasif = "ERR_SUBE_PASIF";
     public const string NotFound = "ERR_404";
     public const string Conflict = "ERR_CONFLICT";
     public const string Business = "ERR_BUSINESS";

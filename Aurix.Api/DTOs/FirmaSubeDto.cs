@@ -56,6 +56,7 @@ public class FirmaSubeGuncelleDto
 public class FirmaSubeOzetDto
 {
     public int SubeId { get; set; }
+    public Guid SubeGuid { get; set; }
     public string SubeAdi { get; set; } = string.Empty;
 }
 

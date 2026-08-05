@@ -1,7 +1,7 @@
 namespace Aurix.Api.Authorization;
 
 /// <summary>
-/// Ortak yetki kodları. V1 modülleri Module.Action biçimini kullanır.
+/// Ortak yetki kodları. V1: <c>Modul.Islem</c> (örn. Cari.Goruntule).
 /// Geriye uyumluluk: Sayfa tabanlı CARI_GORUNTULE / CARI_DUZENLE eşdeğer kabul edilir.
 /// </summary>
 public static class YetkiKodlari
@@ -20,6 +20,8 @@ public static class YetkiKodlari
         public const string Ekle = "Stok.Ekle";
         public const string Guncelle = "Stok.Guncelle";
         public const string Sil = "Stok.Sil";
+        /// <summary>Stok giriş/çıkış hareketi (Degistir ile birlikte JWT'ye yazılır).</summary>
+        public const string Hareket = "Stok.Hareket";
     }
 
     public static class Urun
@@ -36,6 +38,8 @@ public static class YetkiKodlari
         public const string Ekle = "Satis.Ekle";
         public const string Guncelle = "Satis.Guncelle";
         public const string Sil = "Satis.Sil";
+        /// <summary>Satış belgesi oluşturma (Ekle ile eşdeğer; API'de tercih edilen kod).</summary>
+        public const string Olustur = "Satis.Olustur";
     }
 
     public static class Alis
@@ -44,6 +48,7 @@ public static class YetkiKodlari
         public const string Ekle = "Alis.Ekle";
         public const string Guncelle = "Alis.Guncelle";
         public const string Sil = "Alis.Sil";
+        public const string Olustur = "Alis.Olustur";
     }
 
     public static class Kasa
@@ -72,6 +77,23 @@ public static class YetkiKodlari
         public const string Sil = "Ayarlar.Sil";
     }
 
+    /// <summary>V1 ERP modül adları (Yetki + Lisans eşlemesi).</summary>
+    public static readonly string[] ErpModuller =
+    [
+        "Cari", "Stok", "Alis", "Satis", "Kasa", "Rapor", "Urun", "Dashboard", "Ayarlar"
+    ];
+
+    /// <summary>Temel ERP yetki kataloğu (dokümantasyon / test / seed doğrulama).</summary>
+    public static IReadOnlyList<string> ErpYetkiKatalogu { get; } =
+    [
+        Cari.Goruntule, Cari.Ekle, Cari.Guncelle, Cari.Sil,
+        Stok.Goruntule, Stok.Ekle, Stok.Guncelle, Stok.Sil, Stok.Hareket,
+        Alis.Goruntule, Alis.Ekle, Alis.Guncelle, Alis.Sil, Alis.Olustur,
+        Satis.Goruntule, Satis.Ekle, Satis.Guncelle, Satis.Sil, Satis.Olustur,
+        Kasa.Goruntule, Kasa.Ekle, Kasa.Guncelle, Kasa.Sil,
+        Rapor.Goruntule
+    ];
+
     /// <summary>Sayfa (RolSayfaYetki) → JWT claim listesi (V1 + legacy).</summary>
     public static IEnumerable<string> SayfadanUret(string sayfaKodu, bool gorebilirMi, bool degistirebilirMi)
     {
@@ -90,6 +112,16 @@ public static class YetkiKodlari
             yield return $"{modul}.Guncelle";
             yield return $"{modul}.Sil";
             yield return $"{sayfa}_DUZENLE";
+
+            if (sayfa == "STOK")
+            {
+                yield return Stok.Hareket;
+            }
+
+            if (sayfa is "SATIS" or "ALIS")
+            {
+                yield return $"{modul}.Olustur";
+            }
         }
     }
 
@@ -115,12 +147,22 @@ public static class YetkiKodlari
             {
                 yield return $"{sayfa}_GORUNTULE";
             }
-            else if (aksiyon is "Ekle" or "Guncelle" or "Sil")
+            else if (aksiyon is "Ekle" or "Guncelle" or "Sil" or "Hareket" or "Olustur")
             {
                 yield return $"{sayfa}_DUZENLE";
                 yield return $"{modul}.Ekle";
                 yield return $"{modul}.Guncelle";
                 yield return $"{modul}.Sil";
+                if (modul.Equals("Stok", StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return Stok.Hareket;
+                }
+
+                if (modul.Equals("Satis", StringComparison.OrdinalIgnoreCase) ||
+                    modul.Equals("Alis", StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return $"{modul}.Olustur";
+                }
             }
 
             yield break;
@@ -138,10 +180,47 @@ public static class YetkiKodlari
             yield return $"{modul}.Ekle";
             yield return $"{modul}.Guncelle";
             yield return $"{modul}.Sil";
+            if (sayfa.Equals("STOK", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return Stok.Hareket;
+            }
+
+            if (sayfa is "SATIS" or "ALIS")
+            {
+                yield return $"{modul}.Olustur";
+            }
         }
     }
 
-    private static string SayfaModulAdi(string sayfaKodu)
+    /// <summary>Yetki kodundan ERP/lisans modül adını çıkarır (Cari.Ekle → Cari).</summary>
+    public static string? ModulAdiAl(string? yetkiKodu)
+    {
+        if (string.IsNullOrWhiteSpace(yetkiKodu))
+        {
+            return null;
+        }
+
+        var kod = yetkiKodu.Trim();
+        var nokta = kod.IndexOf('.');
+        if (nokta > 0)
+        {
+            return kod[..nokta];
+        }
+
+        if (kod.EndsWith("_GORUNTULE", StringComparison.OrdinalIgnoreCase))
+        {
+            return SayfaModulAdi(kod[..^"_GORUNTULE".Length]);
+        }
+
+        if (kod.EndsWith("_DUZENLE", StringComparison.OrdinalIgnoreCase))
+        {
+            return SayfaModulAdi(kod[..^"_DUZENLE".Length]);
+        }
+
+        return null;
+    }
+
+    public static string SayfaModulAdi(string sayfaKodu)
     {
         if (string.IsNullOrWhiteSpace(sayfaKodu))
         {
@@ -164,7 +243,7 @@ public static class YetkiKodlari
         };
     }
 
-    private static string ModulSayfaKodu(string modul)
+    public static string ModulSayfaKodu(string modul)
     {
         return modul.Trim().ToUpperInvariant() switch
         {

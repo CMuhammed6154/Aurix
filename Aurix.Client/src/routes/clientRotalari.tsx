@@ -35,8 +35,14 @@ export function ClientRotalari() {
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.STOK} />}>
             <Route path="stok" element={<PlaceholderSayfa baslik="Stok" />} />
           </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.ALIS} />}>
+            <Route path="alis" element={<PlaceholderSayfa baslik="Alış" />} />
+          </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.SATIS} />}>
             <Route path="satis" element={<PlaceholderSayfa baslik="Satış" />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KASA} />}>
+            <Route path="kasa" element={<PlaceholderSayfa baslik="Kasa" />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.RAPOR} />}>
             <Route path="raporlar" element={<PlaceholderSayfa baslik="Raporlar" />} />

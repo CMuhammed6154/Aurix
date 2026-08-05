@@ -12,7 +12,7 @@ import {
 import { Avatar, Button } from '../components/ui'
 import BildirimPaneli from '../components/BildirimPaneli'
 import { loginYoluOlustur } from '../utils/altAlanAdi'
-import { SayfaKodlari, sayfaGorebilirMi } from '../utils/yetkiYardimcisi'
+import { SayfaKodlari, firmaYoneticiMi, sayfaGorebilirMi } from '../utils/yetkiYardimcisi'
 
 const sayfaBasliklari: Record<string, string> = {
   '/firma/dashboard': 'Dashboard',
@@ -24,7 +24,9 @@ const sayfaBasliklari: Record<string, string> = {
   '/firma/cari': 'Cari',
   '/firma/urunler': 'Ürünler',
   '/firma/stok': 'Stok',
+  '/firma/alis': 'Alış',
   '/firma/satis': 'Satış',
+  '/firma/kasa': 'Kasa',
   '/firma/raporlar': 'Raporlar',
 }
 
@@ -44,14 +46,22 @@ function FirmaLayout() {
   const { oturum, aktifSube, aktifSubeSec, cikisYap } = useAuth()
   const cokluSube = (oturum?.Subeler.length ?? 0) > 1
 
-  const yoneticiMi =
-    oturum?.Roller.some(
-      (r) => r === 'Admin' || r === 'Yönetici' || r === 'Firma Sahibi',
-    ) ?? false
+  const yoneticiMi = firmaYoneticiMi(oturum?.Roller)
   const ayarlarGorebilir =
     yoneticiMi || sayfaGorebilirMi(oturum?.Yetkiler, SayfaKodlari.AYARLAR)
 
   const menu = useMemo(() => {
+    const yetkiler = oturum?.Yetkiler
+    const erpSayfalar: { yol: string; etiket: string; kod: string }[] = [
+      { yol: '/firma/cari', etiket: 'Cari', kod: SayfaKodlari.CARI },
+      { yol: '/firma/urunler', etiket: 'Ürünler', kod: SayfaKodlari.URUN },
+      { yol: '/firma/stok', etiket: 'Stok', kod: SayfaKodlari.STOK },
+      { yol: '/firma/alis', etiket: 'Alış', kod: SayfaKodlari.ALIS },
+      { yol: '/firma/satis', etiket: 'Satış', kod: SayfaKodlari.SATIS },
+      { yol: '/firma/kasa', etiket: 'Kasa', kod: SayfaKodlari.KASA },
+      { yol: '/firma/raporlar', etiket: 'Raporlar', kod: SayfaKodlari.RAPOR },
+    ]
+
     const ogeler: SidebarMenuOgesi[] = [
       {
         yol: '/firma/dashboard',
@@ -60,6 +70,12 @@ function FirmaLayout() {
         ikon: <IkonDashboard />,
       },
     ]
+
+    for (const s of erpSayfalar) {
+      if (yoneticiMi || sayfaGorebilirMi(yetkiler, s.kod)) {
+        ogeler.push({ yol: s.yol, etiket: s.etiket })
+      }
+    }
 
     if (ayarlarGorebilir) {
       ogeler.push({
@@ -81,7 +97,7 @@ function FirmaLayout() {
     }
 
     return ogeler
-  }, [ayarlarGorebilir])
+  }, [ayarlarGorebilir, yoneticiMi, oturum?.Yetkiler])
 
   async function cikis() {
     const loginYolu = loginYoluOlustur(oturum?.AltAlanAdi)

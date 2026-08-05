@@ -49,6 +49,27 @@ public static class KimlikYardimcisi
         return int.TryParse(deger, out var id) ? id : null;
     }
 
+    /// <summary>JWT içindeki tüm yetkili şube Id'leri (aktif şube değil).</summary>
+    public static IReadOnlyList<int> SubeIdleriAl(ClaimsPrincipal? kullanici)
+    {
+        if (kullanici is null)
+        {
+            return Array.Empty<int>();
+        }
+
+        return kullanici.FindAll("SubeId")
+            .Select(c => int.TryParse(c.Value, out var id) ? id : (int?)null)
+            .Where(id => id.HasValue && id.Value > 0)
+            .Select(id => id!.Value)
+            .Distinct()
+            .ToList();
+    }
+
+    public static bool SubeYetkisiVarMi(ClaimsPrincipal? kullanici, int subeId)
+    {
+        return subeId > 0 && SubeIdleriAl(kullanici).Contains(subeId);
+    }
+
     public static bool YetkiVarMi(ClaimsPrincipal? kullanici, string yetkiKodu)
     {
         if (kullanici is null || string.IsNullOrWhiteSpace(yetkiKodu))

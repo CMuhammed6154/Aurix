@@ -139,6 +139,7 @@ public class FirmaOturumSubeServisi : IFirmaOturumSubeServisi
         return merkez.Select(s => new FirmaOturumSubeDto
         {
             SubeId = s.Id,
+            SubeGuid = s.Guid,
             SubeAdi = s.SubeAdi,
             SubeKodu = s.SubeKodu,
             YetkiliKisi = s.YetkiliKisi,
@@ -159,7 +160,7 @@ public class FirmaOturumSubeServisi : IFirmaOturumSubeServisi
         bool sadeceAktif)
     {
         var sql = """
-            SELECT "Id", "SubeAdi", "SubeKodu", "YetkiliKisi", "Telefon", "Email",
+            SELECT "Id", "Guid", "SubeAdi", "SubeKodu", "YetkiliKisi", "Telefon", "Email",
                    "Adres", "Il", "Ilce", "PostaKodu", "VergiDairesi", "VergiNo", "AktifMi"
             FROM "Subeler"
             """;
@@ -178,18 +179,19 @@ public class FirmaOturumSubeServisi : IFirmaOturumSubeServisi
             liste.Add(new FirmaOturumSubeDto
             {
                 SubeId = okuyucu.GetInt32(0),
-                SubeAdi = okuyucu.GetString(1),
-                SubeKodu = okuyucu.IsDBNull(2) ? string.Empty : okuyucu.GetString(2),
-                YetkiliKisi = okuyucu.IsDBNull(3) ? string.Empty : okuyucu.GetString(3),
-                Telefon = okuyucu.IsDBNull(4) ? string.Empty : okuyucu.GetString(4),
-                Email = okuyucu.IsDBNull(5) ? string.Empty : okuyucu.GetString(5),
-                Adres = okuyucu.IsDBNull(6) ? string.Empty : okuyucu.GetString(6),
-                Il = okuyucu.IsDBNull(7) ? string.Empty : okuyucu.GetString(7),
-                Ilce = okuyucu.IsDBNull(8) ? string.Empty : okuyucu.GetString(8),
-                PostaKodu = okuyucu.IsDBNull(9) ? string.Empty : okuyucu.GetString(9),
-                VergiDairesi = okuyucu.IsDBNull(10) ? string.Empty : okuyucu.GetString(10),
-                VergiNo = okuyucu.IsDBNull(11) ? string.Empty : okuyucu.GetString(11),
-                AktifMi = okuyucu.GetBoolean(12)
+                SubeGuid = okuyucu.GetGuid(1),
+                SubeAdi = okuyucu.GetString(2),
+                SubeKodu = okuyucu.IsDBNull(3) ? string.Empty : okuyucu.GetString(3),
+                YetkiliKisi = okuyucu.IsDBNull(4) ? string.Empty : okuyucu.GetString(4),
+                Telefon = okuyucu.IsDBNull(5) ? string.Empty : okuyucu.GetString(5),
+                Email = okuyucu.IsDBNull(6) ? string.Empty : okuyucu.GetString(6),
+                Adres = okuyucu.IsDBNull(7) ? string.Empty : okuyucu.GetString(7),
+                Il = okuyucu.IsDBNull(8) ? string.Empty : okuyucu.GetString(8),
+                Ilce = okuyucu.IsDBNull(9) ? string.Empty : okuyucu.GetString(9),
+                PostaKodu = okuyucu.IsDBNull(10) ? string.Empty : okuyucu.GetString(10),
+                VergiDairesi = okuyucu.IsDBNull(11) ? string.Empty : okuyucu.GetString(11),
+                VergiNo = okuyucu.IsDBNull(12) ? string.Empty : okuyucu.GetString(12),
+                AktifMi = okuyucu.GetBoolean(13)
             });
         }
 

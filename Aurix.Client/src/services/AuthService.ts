@@ -19,6 +19,8 @@ type AuthApiYaniti = {
   yetkiler?: string[]
   subeler?: {
     subeId: number
+    subeGuid?: string
+    SubeGuid?: string
     subeAdi: string
   }[]
 }
@@ -32,6 +34,7 @@ type HataYaniti = {
 function subeleriCevir(subeler: AuthApiYaniti['subeler']): FirmaSubeOzet[] {
   return (subeler ?? []).map((s) => ({
     SubeId: s.subeId,
+    SubeGuid: String(s.subeGuid ?? s.SubeGuid ?? ''),
     SubeAdi: s.subeAdi,
   }))
 }

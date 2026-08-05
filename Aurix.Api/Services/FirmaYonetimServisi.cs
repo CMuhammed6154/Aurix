@@ -1,5 +1,6 @@
 using Aurix.Api.Data;
 using Aurix.Api.DTOs;
+using Aurix.Api.FirmaDatabase.Migrasyon;
 using Aurix.Api.Helpers;
 using Aurix.Api.Models;
 using Aurix.Api.Repositories;
@@ -11,11 +12,16 @@ public class FirmaYonetimServisi : IFirmaYonetimServisi
 {
     private readonly IFirmaRepository _firmaRepository;
     private readonly AurixMerkezDbContext _db;
+    private readonly IFirmaDbMigrasyonServisi _migrasyonServisi;
 
-    public FirmaYonetimServisi(IFirmaRepository firmaRepository, AurixMerkezDbContext db)
+    public FirmaYonetimServisi(
+        IFirmaRepository firmaRepository,
+        AurixMerkezDbContext db,
+        IFirmaDbMigrasyonServisi migrasyonServisi)
     {
         _firmaRepository = firmaRepository;
         _db = db;
+        _migrasyonServisi = migrasyonServisi;
     }
 
     public async Task<SayfalamaYanit<FirmaDto>> ListeleAsync(
@@ -161,7 +167,8 @@ public class FirmaYonetimServisi : IFirmaYonetimServisi
             AktifMi = firma.AktifMi,
             OlusturmaTarihi = firma.OlusturmaTarihi,
             Lisanslar = lisanslar,
-            Subeler = subeler
+            Subeler = subeler,
+            VeritabaniDurum = await _migrasyonServisi.DurumGetirAsync(id)
         };
     }
 

@@ -100,6 +100,7 @@ public class FirmaRolYetkiGuncelleDto
 public class FirmaOturumSubeDto
 {
     public int SubeId { get; set; }
+    public Guid SubeGuid { get; set; }
     public string SubeAdi { get; set; } = string.Empty;
     public string SubeKodu { get; set; } = string.Empty;
     public string YetkiliKisi { get; set; } = string.Empty;

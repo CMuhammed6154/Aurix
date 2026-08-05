@@ -1,0 +1,78 @@
+using Aurix.Api.Authorization;
+using Aurix.Api.DTOs;
+using Aurix.Api.Helpers;
+using Aurix.Api.SubeContext;
+
+namespace Aurix.Api.Middleware;
+
+/// <summary>
+/// Firma JWT isteklerinde X-Sube-Id varsa doğrular ve ISubeContextAccessor'a yazar.
+/// Header yoksa bağlam boş kalır (opsiyonel); zorunluluk [SubeContextGerekli] ile.
+/// </summary>
+public sealed class SubeContextMiddleware
+{
+    private readonly RequestDelegate _next;
+    private readonly ILogger<SubeContextMiddleware> _logger;
+
+    public SubeContextMiddleware(RequestDelegate next, ILogger<SubeContextMiddleware> logger)
+    {
+        _next = next;
+        _logger = logger;
+    }
+
+    public async Task InvokeAsync(
+        HttpContext context,
+        ISubeContextAccessor accessor,
+        ISubeContextDogrulayici dogrulayici)
+    {
+        accessor.Current = null;
+
+        var firmaId = KimlikYardimcisi.FirmaIdAl(context.User);
+        if (firmaId is null or <= 0)
+        {
+            await _next(context);
+            return;
+        }
+
+        context.Request.Headers.TryGetValue(SubeContextKurucu.HeaderAdi, out var headerValues);
+        var header = headerValues.FirstOrDefault();
+        var sonuc = await dogrulayici.DogrulaHeaderAsync(context.User, header, context.RequestAborted);
+
+        if (sonuc is null)
+        {
+            await _next(context);
+            return;
+        }
+
+        if (!sonuc.Basarili || sonuc.Context is null)
+        {
+            await HataYazAsync(context, sonuc);
+            return;
+        }
+
+        accessor.Current = sonuc.Context;
+        await _next(context);
+    }
+
+    private async Task HataYazAsync(HttpContext context, SubeContextDogrulamaSonucu sonuc)
+    {
+        var kod = sonuc.HataKodu ?? HataKodlari.SubeYetki;
+        var mesaj = sonuc.Mesaj ?? "Şube bağlamı geçersiz.";
+        var status = sonuc.StatusCode;
+
+        _logger.LogWarning(
+            "Şube bağlamı reddedildi. Kod={Kod} Path={Path}",
+            kod,
+            context.Request.Path);
+
+        if (kod is HataKodlari.SubeYetki or HataKodlari.SubePasif)
+        {
+            YetkiYanitYardimcisi.YetkiReddiLogla(context, $"SubeContext:{kod} {mesaj}");
+        }
+
+        var istekId = IstekIdMiddleware.Al(context);
+        context.Response.StatusCode = status;
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsJsonAsync(ApiYanitFabrikasi.Hata(istekId, kod, mesaj));
+    }
+}

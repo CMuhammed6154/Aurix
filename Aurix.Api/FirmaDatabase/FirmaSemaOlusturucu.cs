@@ -1,3 +1,4 @@
+using Aurix.Api.Authorization;
 using Aurix.Api.Helpers;
 using Npgsql;
 
@@ -11,21 +12,23 @@ public class FirmaSemaOlusturucu
         ("CARI", "Cari", 20),
         ("URUN", "Ürünler", 30),
         ("STOK", "Stok", 40),
+        ("ALIS", "Alış", 45),
         ("SATIS", "Satış", 50),
+        ("KASA", "Kasa", 55),
         ("RAPOR", "Raporlar", 60),
         ("AYARLAR", "Ayarlar", 70)
     ];
 
     private static readonly (string RolAdi, string Aciklama)[] VarsayilanRoller =
     [
-        ("Admin", "Tüm sayfaları görüntüleme ve düzenleme"),
-        ("Yönetici", "Operasyon sayfalarında tam yetki"),
-        ("Personel", "Sayfaları görüntüleme, sınırlı düzenleme"),
-        ("Kasiyer", "Satış odaklı yetki")
+        (ErpVarsayilanRoller.Admin, "Sistem admin — tüm sayfalar (ilk yönetici)"),
+        (ErpVarsayilanRoller.FirmaYonetici, "Firma yöneticisi — tüm ERP ve ayarlar"),
+        (ErpVarsayilanRoller.SatisPersoneli, "Satış odaklı — cari görüntüleme, satış/kasa"),
+        (ErpVarsayilanRoller.DepoPersoneli, "Depo — stok, ürün, alış"),
+        (ErpVarsayilanRoller.Muhasebe, "Muhasebe — cari, kasa, rapor, alış/satış görüntüleme")
     ];
 
-    public static readonly string[] VarsayilanRolAdlari =
-        ["Admin", "Yönetici", "Personel", "Kasiyer"];
+    public static readonly string[] VarsayilanRolAdlari = ErpVarsayilanRoller.SeedRolleri;
 
     public async Task TablolariOlusturAsync(string baglantiDizesi)
     {
@@ -201,6 +204,24 @@ public class FirmaSemaOlusturucu
             );
 
             CREATE UNIQUE INDEX "IX_FirmaAyar_TekKayit" ON "FirmaAyar" ((1));
+
+            CREATE TABLE "SistemVersiyon"
+            (
+                "Id" SERIAL PRIMARY KEY,
+                "Versiyon" INTEGER NOT NULL,
+                "MigrationAdi" VARCHAR(200) NOT NULL,
+                "UygulamaVersiyonu" VARCHAR(50) NOT NULL DEFAULT '',
+                "BasariliMi" BOOLEAN NOT NULL DEFAULT TRUE,
+                "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+                "HataMesaji" TEXT NULL
+            );
+
+            CREATE UNIQUE INDEX "IX_SistemVersiyon_Versiyon_Basarili"
+                ON "SistemVersiyon" ("Versiyon")
+                WHERE "BasariliMi" = TRUE;
+
+            CREATE INDEX "IX_SistemVersiyon_OlusturmaTarihi"
+                ON "SistemVersiyon" ("OlusturmaTarihi" DESC);
             """, baglanti);
 
         await komut.ExecuteNonQueryAsync();
@@ -248,10 +269,11 @@ public class FirmaSemaOlusturucu
         await using var baglanti = new NpgsqlConnection(baglantiDizesi);
         await baglanti.OpenAsync();
 
-        await TumSayfalariAtaAsync(baglanti, "Admin", gorebilir: true, degistirebilir: true, ayarlarHaric: false);
-        await TumSayfalariAtaAsync(baglanti, "Yönetici", gorebilir: true, degistirebilir: true, ayarlarHaric: false);
-        await PersonelYetkileriniAtaAsync(baglanti);
-        await KasiyerYetkileriniAtaAsync(baglanti);
+        await TumSayfalariAtaAsync(baglanti, ErpVarsayilanRoller.Admin, gorebilir: true, degistirebilir: true, ayarlarHaric: false);
+        await TumSayfalariAtaAsync(baglanti, ErpVarsayilanRoller.FirmaYonetici, gorebilir: true, degistirebilir: true, ayarlarHaric: false);
+        await SatisPersoneliYetkileriniAtaAsync(baglanti);
+        await DepoPersoneliYetkileriniAtaAsync(baglanti);
+        await MuhasebeYetkileriniAtaAsync(baglanti);
     }
 
     public async Task<int> IlkYoneticiOlusturAsync(
@@ -386,32 +408,53 @@ public class FirmaSemaOlusturucu
         await komut.ExecuteNonQueryAsync();
     }
 
-    private static async Task PersonelYetkileriniAtaAsync(NpgsqlConnection baglanti)
+    private static async Task SatisPersoneliYetkileriniAtaAsync(NpgsqlConnection baglanti)
     {
+        // Dashboard, Cari (görüntüle), Satış (tam), Kasa (tam), Rapor (görüntüle)
         await using var komut = new NpgsqlCommand(
             """
             INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
             SELECT r."Id", s."Id", TRUE,
-                   CASE WHEN s."SayfaKodu" IN ('SATIS', 'CARI') THEN TRUE ELSE FALSE END
+                   CASE WHEN s."SayfaKodu" IN ('SATIS', 'KASA') THEN TRUE ELSE FALSE END
             FROM "Rol" r
             CROSS JOIN "Sayfa" s
-            WHERE r."RolAdi" = 'Personel'
-              AND s."SayfaKodu" <> 'AYARLAR'
+            WHERE r."RolAdi" = @rolAdi
+              AND s."SayfaKodu" IN ('DASHBOARD', 'CARI', 'SATIS', 'KASA', 'RAPOR')
             """, baglanti);
+        komut.Parameters.AddWithValue("rolAdi", ErpVarsayilanRoller.SatisPersoneli);
         await komut.ExecuteNonQueryAsync();
     }
 
-    private static async Task KasiyerYetkileriniAtaAsync(NpgsqlConnection baglanti)
+    private static async Task DepoPersoneliYetkileriniAtaAsync(NpgsqlConnection baglanti)
     {
+        // Dashboard, Stok/Ürün/Alış (tam)
         await using var komut = new NpgsqlCommand(
             """
             INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
             SELECT r."Id", s."Id", TRUE, TRUE
             FROM "Rol" r
             CROSS JOIN "Sayfa" s
-            WHERE r."RolAdi" = 'Kasiyer'
-              AND s."SayfaKodu" IN ('DASHBOARD', 'SATIS')
+            WHERE r."RolAdi" = @rolAdi
+              AND s."SayfaKodu" IN ('DASHBOARD', 'STOK', 'URUN', 'ALIS')
             """, baglanti);
+        komut.Parameters.AddWithValue("rolAdi", ErpVarsayilanRoller.DepoPersoneli);
+        await komut.ExecuteNonQueryAsync();
+    }
+
+    private static async Task MuhasebeYetkileriniAtaAsync(NpgsqlConnection baglanti)
+    {
+        // Cari/Kasa/Rapor tam; Alış/Satış görüntüle
+        await using var komut = new NpgsqlCommand(
+            """
+            INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
+            SELECT r."Id", s."Id", TRUE,
+                   CASE WHEN s."SayfaKodu" IN ('CARI', 'KASA', 'RAPOR') THEN TRUE ELSE FALSE END
+            FROM "Rol" r
+            CROSS JOIN "Sayfa" s
+            WHERE r."RolAdi" = @rolAdi
+              AND s."SayfaKodu" IN ('DASHBOARD', 'CARI', 'KASA', 'RAPOR', 'ALIS', 'SATIS')
+            """, baglanti);
+        komut.Parameters.AddWithValue("rolAdi", ErpVarsayilanRoller.Muhasebe);
         await komut.ExecuteNonQueryAsync();
     }
 }

@@ -20,8 +20,8 @@
 
 ## SQL
 
-1. Her firma DB: `sql/subeler_v1_migration.sql`
-2. Seed üretimi (merkez): `sql/subeler_seed_uretec.sql` veya Admin şube listesi (otomatik sync)
+1. Her firma DB: `sql/aurix_sema.sql` BÖLÜM 2 (`Subeler` + FK’ler)
+2. Seed: Admin şube listesi (otomatik sync) veya yeni firma oluşturma pipeline
 3. Yeni firmalar: `FirmaSemaOlusturucu` zaten `Subeler` ile kurar
 
 ## API senkron

@@ -11,7 +11,7 @@ public static class YetkiSeviyeleri
     public const string NormalKullanici = "NormalKullanici";
     public const string SaltOkuma = "SaltOkuma";
 
-    public static readonly string[] FirmaYoneticiRolleri = ["Admin", "Yönetici", "Firma Sahibi"];
+    public static readonly string[] FirmaYoneticiRolleri = ErpVarsayilanRoller.YoneticiRolleri;
 
     public static string Belirle(ClaimsPrincipal? kullanici)
     {

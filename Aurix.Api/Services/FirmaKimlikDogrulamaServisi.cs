@@ -374,7 +374,7 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
             var liste = new List<FirmaSubeOzetDto>();
             await using var komut = new NpgsqlCommand(
                 """
-                SELECT s."Id", s."SubeAdi"
+                SELECT s."Id", s."Guid", s."SubeAdi"
                 FROM "KullaniciSube" ks
                 INNER JOIN "Subeler" s ON s."Id" = ks."SubeId"
                 WHERE ks."KullaniciId" = @kullaniciId
@@ -388,7 +388,8 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
                 liste.Add(new FirmaSubeOzetDto
                 {
                     SubeId = okuyucu.GetInt32(0),
-                    SubeAdi = okuyucu.GetString(1)
+                    SubeGuid = okuyucu.GetGuid(1),
+                    SubeAdi = okuyucu.GetString(2)
                 });
             }
 
@@ -434,6 +435,7 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
             .Select(s => new FirmaSubeOzetDto
             {
                 SubeId = s.Id,
+                SubeGuid = s.Guid,
                 SubeAdi = s.SubeAdi
             })
             .ToListAsync();

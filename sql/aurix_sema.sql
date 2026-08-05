@@ -2,10 +2,14 @@
 -- Aurix — Tek şema dosyası (yalnızca CREATE)
 -- INSERT / seed / test yok.
 --
--- 1) Merkez:  CREATE DATABASE sonrası aurix_merkez'e bağlanın
--- 2) Firma:   Her firma DB'sinde "BÖLÜM 2" çalıştırılır
+-- Seed (rol/sayfa/yetki, şube): API / FirmaSemaOlusturucu / Admin sync.
+-- Mevcut tenant güncellemesi: bu dosyadaki CREATE IF NOT EXISTS
+--   ilgili DB'de yeniden çalıştırılabilir (idempotent).
+--
+-- 1) Merkez:  CREATE DATABASE sonrası aurix_merkez'e bağlanın → BÖLÜM 1
+-- 2) Firma:   Her firma DB'sinde BÖLÜM 2 çalıştırılır
 -- ============================================================
- 
+
 
 
 -- ============================================================
@@ -414,6 +418,12 @@ CREATE TABLE IF NOT EXISTS "Kullanici"
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_Kullanici_Email"
     ON "Kullanici" ("Email");
 
+CREATE INDEX IF NOT EXISTS "IX_Kullanici_AktifMi"
+    ON "Kullanici" ("AktifMi");
+
+CREATE INDEX IF NOT EXISTS "IX_Kullanici_AdSoyad"
+    ON "Kullanici" ("AdSoyad");
+
 CREATE INDEX IF NOT EXISTS "IX_Kullanici_VarsayilanSubeId"
     ON "Kullanici" ("VarsayilanSubeId");
 
@@ -429,6 +439,9 @@ CREATE TABLE IF NOT EXISTS "Rol"
 
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_Rol_RolAdi"
     ON "Rol" ("RolAdi");
+
+CREATE INDEX IF NOT EXISTS "IX_Rol_AktifMi"
+    ON "Rol" ("AktifMi");
 
 
 CREATE TABLE IF NOT EXISTS "Sayfa"
@@ -567,3 +580,22 @@ CREATE UNIQUE INDEX IF NOT EXISTS "IX_FirmaAyar_TekKayit"
 
 CREATE INDEX IF NOT EXISTS "IX_FirmaAyar_VarsayilanSubeId"
     ON "FirmaAyar" ("VarsayilanSubeId");
+
+-- Tenant şema sürüm takibi (V1 Sprint 0)
+CREATE TABLE IF NOT EXISTS "SistemVersiyon"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "Versiyon" INTEGER NOT NULL,
+    "MigrationAdi" VARCHAR(200) NOT NULL,
+    "UygulamaVersiyonu" VARCHAR(50) NOT NULL DEFAULT '',
+    "BasariliMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "HataMesaji" TEXT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_SistemVersiyon_Versiyon_Basarili"
+    ON "SistemVersiyon" ("Versiyon")
+    WHERE "BasariliMi" = TRUE;
+
+CREATE INDEX IF NOT EXISTS "IX_SistemVersiyon_OlusturmaTarihi"
+    ON "SistemVersiyon" ("OlusturmaTarihi" DESC);

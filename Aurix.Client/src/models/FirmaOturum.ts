@@ -1,5 +1,6 @@
 export type FirmaSubeOzet = {
   SubeId: number
+  SubeGuid: string
   SubeAdi: string
 }
 

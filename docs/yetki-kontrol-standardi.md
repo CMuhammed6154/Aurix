@@ -1,4 +1,4 @@
-# Yetki Kontrol Standardı (V0)
+# Yetki Kontrol Standardı
 
 ## Akış
 
@@ -9,7 +9,7 @@ Authentication → Firma doğrulaması → Rol kontrolü → İzin (Yetki) kontr
 | Seviye | Nasıl |
 |--------|--------|
 | SistemYoneticisi | Admin JWT + `SistemYoneticisiId` |
-| FirmaYoneticisi | Firma JWT + rol Admin/Yönetici/Firma Sahibi |
+| FirmaYoneticisi | Firma JWT + `Admin` / `FirmaYonetici` / `Yönetici` / `Firma Sahibi` |
 | NormalKullanici | Firma JWT + yazma yetkisi |
 | SaltOkuma | Firma JWT + yalnızca `*.Goruntule` |
 
@@ -20,10 +20,22 @@ Authentication → Firma doğrulaması → Rol kontrolü → İzin (Yetki) kontr
 - `FirmaYoneticisi` — FirmaBearer + yönetici rolü
 - FallbackPolicy = SistemYoneticisi
 
-## Yetki kodları
+## Yetki kodları (V1)
 
-V1: `Cari.Goruntule`, `Cari.Ekle`, `Cari.Guncelle`, `Cari.Sil`, …  
-Legacy eşdeğer: `CARI_GORUNTULE` / `CARI_DUZENLE` (JWT’de ikisi de üretilir)
+Format: `Modul.Islem` — örn. `Cari.Goruntule`, `Stok.Hareket`, `Satis.Olustur`  
+Legacy eşdeğer: `CARI_GORUNTULE` / `CARI_DUZENLE` (JWT’de ikisi de üretilir; `Esdegerler` ile kontrol)
+
+Detay: [erp-yetki-standardi.md](erp-yetki-standardi.md)
+
+## Varsayılan roller
+
+Admin, FirmaYonetici, SatisPersoneli, DepoPersoneli, Muhasebe
+
+## Endpoint
+
+```csharp
+[FirmaYetkiGerekli(YetkiKodlari.Cari.Goruntule)]
+```
 
 ## 403
 
@@ -32,3 +44,9 @@ Legacy eşdeğer: `CARI_GORUNTULE` / `CARI_DUZENLE` (JWT’de ikisi de üretilir
 ```
 
 Yetki reddi `YetkiReddi` sistem loguna yazılır.
+
+## Frontend
+
+- Menü: yetkisiz modül gizlenir (`sayfaGorebilirMi` + V1/legacy eşdeğer)
+- Rota: `YetkiKorumaliRoute` → `/firma/yetkisiz`
+- Yönetici rolleri ayarlar menüsüne erişir

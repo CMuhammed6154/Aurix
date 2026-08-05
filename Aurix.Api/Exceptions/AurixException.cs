@@ -64,3 +64,12 @@ public sealed class AurixAuthorizationException : AurixException
     {
     }
 }
+
+/// <summary>Şube bağlamı hataları (ERR_SUBE_*).</summary>
+public sealed class AurixSubeException : AurixException
+{
+    public AurixSubeException(string kod, string mesaj, int statusCode = 403)
+        : base(mesaj, kod, DTOs.HataKategorileri.Authorization, statusCode)
+    {
+    }
+}

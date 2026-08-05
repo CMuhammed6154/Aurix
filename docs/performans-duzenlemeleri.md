@@ -47,7 +47,7 @@ Yardımcı: `SayfalamaYardimcisi` (`NormalizeEt`, `Olustur`, `SorgulaAsync`).
 
 ## Index’ler
 
-Merkez: `sql/performans_indexleri.sql` (+ `aurix_sema.sql` güncellendi).
+Merkez + firma indexleri: `sql/aurix_sema.sql` (tek şema dosyası).
 
 Yeni firma DB: `FirmaSemaOlusturucu` içinde `Kullanici`/`Rol` AktifMi ve AdSoyad index’leri.
 

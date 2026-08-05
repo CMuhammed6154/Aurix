@@ -12,6 +12,8 @@ public class FirmaDetayDto
     public DateTime OlusturmaTarihi { get; set; }
     public List<FirmaLisansOzetDto> Lisanslar { get; set; } = new();
     public List<FirmaSubeDto> Subeler { get; set; } = new();
+    /// <summary>Tenant DB migration + şube sync özeti (Admin detay hazırlığı).</summary>
+    public FirmaVeritabaniDurumDto? VeritabaniDurum { get; set; }
 }
 
 public class FirmaLisansOzetDto

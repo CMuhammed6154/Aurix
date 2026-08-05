@@ -44,7 +44,7 @@ V0 bilerek **Cari / Ürün / Stok / Alış / Satış / Kasa / Rapor** domain tab
 
 | Seviye | Eksik |
 |--------|--------|
-| Yüksek | Mevcut ortamlarda `performans_indexleri` / `subeler_v1_migration` uygulanma durumu doğrulanmamış |
+| Yüksek | Mevcut ortamlarda `aurix_sema.sql` (CREATE IF NOT EXISTS) uygulanma durumu doğrulanmamış |
 | Yüksek | Şube sync hata yutma → merkez ↔ tenant Id drift riski |
 | Yüksek | Aktif şube seçimi Client’ta local; API isteklerine taşınmıyor |
 | Orta | Entegrasyon / auth / tenant testleri yok |
@@ -106,8 +106,8 @@ V0 bilerek **Cari / Ürün / Stok / Alış / Satış / Kasa / Rapor** domain tab
 
 ## 7. V1 Öncesi Yapılması Zorunlu İşler
 
-1. Merkez DB’de `sql/performans_indexleri.sql` uygulandığını doğrula.
-2. Her mevcut firma DB’de `sql/subeler_v1_migration.sql` (+ seed/sync) uygulandığını doğrula.
+1. Merkez DB’de `sql/aurix_sema.sql` BÖLÜM 1 uygulandığını doğrula.
+2. Her mevcut firma DB’de `sql/aurix_sema.sql` BÖLÜM 2 (+ Admin şube sync) uygulandığını doğrula.
 3. Örnek firmada `FirmaSube.Id` ↔ `Subeler.Id` eşleşmesini kontrol et.
 4. V1 kod standardını kilitle: aktif şube request bağlamı (ör. `X-Sube-Id`) + sunucu tarafı doğrulama (kullanıcının şube yetkisi).
 5. **Public prod’a açılacaksa** (V1’den bağımsız): CORS origins, HTTPS API URL, Admin≠Firma secret, login rate-limit.

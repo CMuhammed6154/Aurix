@@ -1,4 +1,5 @@
 using Aurix.Api.DTOs;
+using Aurix.Api.FirmaDatabase.Migrasyon;
 using Aurix.Api.Helpers;
 using Aurix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -13,15 +14,18 @@ public class FirmaController : ControllerBase
 {
     private readonly IFirmaYonetimServisi _firmaYonetimServisi;
     private readonly IFirmaOlusturmaServisi _firmaOlusturmaServisi;
+    private readonly IFirmaDbMigrasyonServisi _migrasyonServisi;
     private readonly ISistemLogServisi _logServisi;
 
     public FirmaController(
         IFirmaYonetimServisi firmaYonetimServisi,
         IFirmaOlusturmaServisi firmaOlusturmaServisi,
+        IFirmaDbMigrasyonServisi migrasyonServisi,
         ISistemLogServisi logServisi)
     {
         _firmaYonetimServisi = firmaYonetimServisi;
         _firmaOlusturmaServisi = firmaOlusturmaServisi;
+        _migrasyonServisi = migrasyonServisi;
         _logServisi = logServisi;
     }
 
@@ -147,5 +151,50 @@ public class FirmaController : ControllerBase
             firma.Id);
 
         return Ok(firma);
+    }
+
+    /// <summary>Firma tenant DB migration + şube sync durumu.</summary>
+    [HttpGet("{id:int}/veritabani-durum")]
+    public async Task<ActionResult<FirmaVeritabaniDurumDto>> VeritabaniDurum(int id)
+    {
+        var firma = await _firmaYonetimServisi.GetirAsync(id);
+        if (firma is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(await _migrasyonServisi.DurumGetirAsync(id));
+    }
+
+    /// <summary>Eksik migration'ları sırayla uygular; hata olursa güvenli durur.</summary>
+    [HttpPost("{id:int}/veritabani/migrasyon")]
+    public async Task<ActionResult<FirmaMigrasyonUygulaSonucDto>> MigrasyonUygula(int id)
+    {
+        var firma = await _firmaYonetimServisi.GetirAsync(id);
+        if (firma is null)
+        {
+            return NotFound();
+        }
+
+        var sonuc = await _migrasyonServisi.EksikleriUygulaAsync(id);
+        if (!sonuc.Basarili && !string.IsNullOrWhiteSpace(sonuc.HataMesaji))
+        {
+            await _logServisi.EkleAsync(
+                KimlikYardimcisi.SistemYoneticisiIdAl(User),
+                "FirmaDbMigrasyon",
+                $"FirmaId={id} migration isteği: {sonuc.HataMesaji}",
+                id,
+                basariliMi: false);
+            return BadRequest(sonuc);
+        }
+
+        await _logServisi.EkleAsync(
+            KimlikYardimcisi.SistemYoneticisiIdAl(User),
+            "FirmaDbMigrasyon",
+            $"FirmaId={id} uygulanan={sonuc.UygulananSayisi} versiyon={sonuc.DatabaseVersiyon}",
+            id,
+            basariliMi: true);
+
+        return Ok(sonuc);
     }
 }

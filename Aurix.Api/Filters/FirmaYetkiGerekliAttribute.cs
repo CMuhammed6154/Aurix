@@ -6,7 +6,7 @@ namespace Aurix.Api.Filters;
 
 /// <summary>
 /// Firma JWT + izin (Yetki) kontrolü.
-/// Firma yöneticisi rolleri (Admin / Yönetici / Firma Sahibi) izin kontrolünü geçer.
+/// Firma yöneticisi rolleri (Admin / FirmaYonetici / Yönetici / Firma Sahibi) izin kontrolünü geçer.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
 public sealed class FirmaYetkiGerekliAttribute : Attribute, IAuthorizationFilter
@@ -59,7 +59,7 @@ public sealed class FirmaYetkiGerekliAttribute : Attribute, IAuthorizationFilter
     }
 }
 
-/// <summary>Firma yöneticisi seviyesi (Admin / Yönetici / Firma Sahibi) zorunlu.</summary>
+/// <summary>Firma yöneticisi seviyesi (Admin / FirmaYonetici / Yönetici / Firma Sahibi) zorunlu.</summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public sealed class FirmaYonetimGerekliAttribute : Attribute, IAuthorizationFilter
 {

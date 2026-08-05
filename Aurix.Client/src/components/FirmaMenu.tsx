@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import { SayfaKodlari, sayfaGorebilirMi } from '../utils/yetkiYardimcisi'
+import { SayfaKodlari, firmaYoneticiMi, sayfaGorebilirMi } from '../utils/yetkiYardimcisi'
 
 type MenuOgesi = {
   yol: string
@@ -16,7 +16,9 @@ const menuOgeleri: MenuOgesi[] = [
   { yol: '/firma/cari', etiket: 'Cari', sayfaKodu: SayfaKodlari.CARI },
   { yol: '/firma/urunler', etiket: 'Ürünler', sayfaKodu: SayfaKodlari.URUN },
   { yol: '/firma/stok', etiket: 'Stok', sayfaKodu: SayfaKodlari.STOK },
+  { yol: '/firma/alis', etiket: 'Alış', sayfaKodu: SayfaKodlari.ALIS },
   { yol: '/firma/satis', etiket: 'Satış', sayfaKodu: SayfaKodlari.SATIS },
+  { yol: '/firma/kasa', etiket: 'Kasa', sayfaKodu: SayfaKodlari.KASA },
   { yol: '/firma/raporlar', etiket: 'Raporlar', sayfaKodu: SayfaKodlari.RAPOR },
   {
     yol: '/firma/ayarlar',
@@ -34,10 +36,7 @@ const menuOgeleri: MenuOgesi[] = [
 function FirmaMenu() {
   const location = useLocation()
   const { oturum } = useAuth()
-  const yoneticiMi =
-    oturum?.Roller.some(
-      (r) => r === 'Admin' || r === 'Yönetici' || r === 'Firma Sahibi',
-    ) ?? false
+  const yoneticiMi = firmaYoneticiMi(oturum?.Roller)
 
   const ayarlarAktif = location.pathname.startsWith('/firma/ayarlar')
   const [ayarlarAcik, setAyarlarAcik] = useState(ayarlarAktif)

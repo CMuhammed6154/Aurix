@@ -5,11 +5,14 @@ using Aurix.Api.Data;
 using Aurix.Api.DTOs;
 using Aurix.Api.Filters;
 using Aurix.Api.FirmaDatabase;
+using Aurix.Api.FirmaDatabase.Migrasyon;
+using Aurix.Api.FirmaDatabase.Transaction;
 using Aurix.Api.Helpers;
 using Aurix.Api.Middleware;
 using Aurix.Api.Options;
 using Aurix.Api.Repositories;
 using Aurix.Api.Services;
+using Aurix.Api.SubeContext;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -64,6 +67,8 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 });
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ISubeContextAccessor, SubeContextAccessor>();
+builder.Services.AddScoped<ISubeContextDogrulayici, SubeContextDogrulayici>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("YonetimPaneli", policy =>
@@ -164,6 +169,8 @@ builder.Services.AddScoped<IFirmaYonetimServisi, FirmaYonetimServisi>();
 builder.Services.AddSingleton<FirmaDatabaseOlusturucu>();
 builder.Services.AddSingleton<FirmaSemaOlusturucu>();
 builder.Services.AddScoped<IFirmaSemaOlusturmaServisi, FirmaSemaOlusturmaServisi>();
+builder.Services.AddScoped<IFirmaDbMigrasyonServisi, FirmaDbMigrasyonServisi>();
+builder.Services.AddScoped<IFirmaSubeSyncKontrolServisi, FirmaSubeSyncKontrolServisi>();
 builder.Services.AddScoped<IFirmaOlusturmaServisi, FirmaOlusturmaServisi>();
 builder.Services.AddScoped<ILisansRepository, LisansRepository>();
 builder.Services.AddScoped<ILisansYonetimServisi, LisansYonetimServisi>();
@@ -175,6 +182,7 @@ builder.Services.AddScoped<IDashboardYonetimServisi, DashboardYonetimServisi>();
 builder.Services.AddScoped<IKimlikDogrulamaServisi, KimlikDogrulamaServisi>();
 builder.Services.AddScoped<IFirmaBulmaServisi, FirmaBulmaServisi>();
 builder.Services.AddScoped<IFirmaDatabaseBaglantiServisi, FirmaDatabaseBaglantiServisi>();
+builder.Services.AddScoped<IFirmaDbTransactionServisi, FirmaDbTransactionServisi>();
 builder.Services.AddScoped<IFirmaTokenServisi, FirmaTokenServisi>();
 builder.Services.AddScoped<IFirmaRefreshTokenServisi, FirmaRefreshTokenServisi>();
 builder.Services.AddScoped<IFirmaKimlikDogrulamaServisi, FirmaKimlikDogrulamaServisi>();
@@ -226,6 +234,7 @@ app.UseMiddleware<YavasIstekMiddleware>();
 app.UseCors("YonetimPaneli");
 app.UseHttpsRedirection();
 app.UseAuthentication();
+app.UseMiddleware<SubeContextMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 

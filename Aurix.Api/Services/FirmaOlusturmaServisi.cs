@@ -1,6 +1,7 @@
 using Aurix.Api.Data;
 using Aurix.Api.DTOs;
 using Aurix.Api.FirmaDatabase;
+using Aurix.Api.FirmaDatabase.Migrasyon;
 using Aurix.Api.Helpers;
 using Aurix.Api.Models;
 using Microsoft.EntityFrameworkCore;
@@ -12,15 +13,18 @@ public class FirmaOlusturmaServisi : IFirmaOlusturmaServisi
     private readonly AurixMerkezDbContext _db;
     private readonly FirmaDatabaseOlusturucu _databaseOlusturucu;
     private readonly IFirmaSemaOlusturmaServisi _semaOlusturmaServisi;
+    private readonly IFirmaDbMigrasyonServisi _migrasyonServisi;
 
     public FirmaOlusturmaServisi(
         AurixMerkezDbContext db,
         FirmaDatabaseOlusturucu databaseOlusturucu,
-        IFirmaSemaOlusturmaServisi semaOlusturmaServisi)
+        IFirmaSemaOlusturmaServisi semaOlusturmaServisi,
+        IFirmaDbMigrasyonServisi migrasyonServisi)
     {
         _db = db;
         _databaseOlusturucu = databaseOlusturucu;
         _semaOlusturmaServisi = semaOlusturmaServisi;
+        _migrasyonServisi = migrasyonServisi;
     }
 
     public async Task<(FirmaDto? Firma, string? Hata)> OlusturAsync(FirmaOlusturDto dto)
@@ -152,6 +156,8 @@ public class FirmaOlusturmaServisi : IFirmaOlusturmaServisi
                 sube.Guid,
                 sube.SubeAdi,
                 sube.SubeKodu);
+
+            await _migrasyonServisi.BaselineKaydetAsync(baglantiDizesi);
 
             firma.SifreliBaglantiBilgisi = BaglantiSifrelemeYardimcisi.Sifrele(baglantiDizesi);
             await _db.SaveChangesAsync();

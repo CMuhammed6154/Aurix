@@ -1,20 +1,17 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import { sayfaGorebilirMi, type SayfaKodu } from '../utils/yetkiYardimcisi'
+import { sayfaGorebilirMi, firmaYoneticiMi, type SayfaKodu } from '../utils/yetkiYardimcisi'
 
 type Props = {
   sayfaKodu: SayfaKodu | string
-  /** Yönetim sayfaları için Admin/Yönetici/Firma Sahibi geçişi */
+  /** Yönetim sayfaları için Admin/FirmaYonetici geçişi */
   yonetimMi?: boolean
 }
 
 function YetkiKorumaliRoute({ sayfaKodu, yonetimMi = false }: Props) {
   const { oturum } = useAuth()
 
-  const yoneticiMi =
-    oturum?.Roller.some(
-      (r) => r === 'Admin' || r === 'Yönetici' || r === 'Firma Sahibi',
-    ) ?? false
+  const yoneticiMi = firmaYoneticiMi(oturum?.Roller)
 
   if (yonetimMi && yoneticiMi) {
     return <Outlet />
