@@ -84,7 +84,7 @@ function FirmaLayout() {
         ikon: <IkonBildirim />,
       })
       ogeler.push({
-        yol: '/firma/ayarlar/firma',
+        yol: '/firma/ayarlar',
         etiket: 'Ayarlar',
         ikon: <IkonAyar />,
         aktifOnEk: '/firma/ayarlar',

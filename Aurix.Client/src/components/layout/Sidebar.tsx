@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
 import { sinifBirlestir } from '../../utils/sinifBirlestir'
 import { IkonDaralt, IkonGenislet } from './MenuIkonlari'
 
@@ -44,28 +44,36 @@ function Sidebar({
   onMobilKapat,
 }: Props) {
   const konum = useLocation()
-  const navigate = useNavigate()
+  const oncekiPathRef = useRef(konum.pathname)
 
   const [acikGruplar, setAcikGruplar] = useState<Record<string, boolean>>(() => {
     const baslangic: Record<string, boolean> = {}
     for (const oge of menu) {
       if (oge.altMenuler?.length) {
         const onEk = oge.aktifOnEk ?? oge.yol
-        baslangic[oge.yol] = konum.pathname.startsWith(onEk)
+        baslangic[oge.yol] =
+          konum.pathname === onEk || konum.pathname.startsWith(`${onEk}/`)
       }
     }
     return baslangic
   })
 
   useEffect(() => {
+    const oncekiYol = oncekiPathRef.current
+    oncekiPathRef.current = konum.pathname
+
     setAcikGruplar((onceki) => {
       const sonraki = { ...onceki }
       for (const oge of menu) {
-        if (oge.altMenuler?.length) {
-          const onEk = oge.aktifOnEk ?? oge.yol
-          if (konum.pathname.startsWith(onEk)) {
-            sonraki[oge.yol] = true
-          }
+        if (!oge.altMenuler?.length) continue
+        const onEk = oge.aktifOnEk ?? oge.yol
+        const simdiIcinde =
+          konum.pathname === onEk || konum.pathname.startsWith(`${onEk}/`)
+        const oncekiIcinde =
+          oncekiYol === onEk || oncekiYol.startsWith(`${onEk}/`)
+        // Bölüme yeni girildiğinde alt menüyü aç; kullanıcı kapatmasını ezme
+        if (simdiIcinde && !oncekiIcinde) {
+          sonraki[oge.yol] = true
         }
       }
       return sonraki
@@ -133,12 +141,11 @@ function Sidebar({
                   )}
                   aria-expanded={grupAcik}
                   onClick={() => {
+                    // Yalnızca alt menüyü aç/kapa — sayfaya gitme (firma bilgisi yüklenmesin)
                     setAcikGruplar((onceki) => ({
                       ...onceki,
                       [oge.yol]: !onceki[oge.yol],
                     }))
-                    navigate(oge.yol)
-                    onMobilKapat?.()
                   }}
                 >
                   {oge.ikon && <span className="ax-sidebar__icon">{oge.ikon}</span>}
