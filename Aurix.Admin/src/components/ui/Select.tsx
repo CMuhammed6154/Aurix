@@ -2,12 +2,15 @@ import {
   forwardRef,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ChangeEvent,
+  type CSSProperties,
   type SelectHTMLAttributes,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { sinifBirlestir } from '../../utils/sinifBirlestir'
 
 export type SelectOption = {
@@ -133,7 +136,14 @@ function AranabilirSelect({
   const deger = kontrolDeger !== undefined ? kontrolDeger : icDeger
   const [acik, setAcik] = useState(false)
   const [arama, setArama] = useState('')
+  const [panelStil, setPanelStil] = useState<CSSProperties>({
+    visibility: 'hidden',
+    top: 0,
+    left: 0,
+    width: 200,
+  })
   const kokRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const listeId = useId()
 
   const secili = options.find((o) => o.value === deger)
@@ -145,14 +155,45 @@ function AranabilirSelect({
     )
   }, [arama, options])
 
+  function konumHesapla() {
+    const tetik = kokRef.current
+    if (!tetik) return
+    const rect = tetik.getBoundingClientRect()
+    const panelYukseklik = panelRef.current?.offsetHeight ?? 260
+    const asagiBosluk = window.innerHeight - rect.bottom
+    const yukariMi = asagiBosluk < panelYukseklik + 8 && rect.top > asagiBosluk
+    const top = yukariMi
+      ? Math.max(8, rect.top - panelYukseklik - 4)
+      : Math.min(window.innerHeight - 8, rect.bottom + 4)
+    const width = Math.max(rect.width, 180)
+    let left = rect.left
+    left = Math.min(Math.max(8, left), window.innerWidth - width - 8)
+    setPanelStil({
+      visibility: 'visible',
+      top,
+      left,
+      width,
+    })
+  }
+
+  useLayoutEffect(() => {
+    if (!acik) {
+      setPanelStil({ visibility: 'hidden', top: 0, left: 0, width: 200 })
+      return
+    }
+    konumHesapla()
+  }, [acik, filtrelenmis.length])
+
   useEffect(() => {
     if (!acik) return
 
     function disari(e: MouseEvent) {
-      if (kokRef.current && !kokRef.current.contains(e.target as Node)) {
-        setAcik(false)
-        setArama('')
+      const hedef = e.target as Node
+      if (kokRef.current?.contains(hedef) || panelRef.current?.contains(hedef)) {
+        return
       }
+      setAcik(false)
+      setArama('')
     }
 
     function klavye(e: KeyboardEvent) {
@@ -162,11 +203,19 @@ function AranabilirSelect({
       }
     }
 
+    function yenile() {
+      konumHesapla()
+    }
+
     document.addEventListener('mousedown', disari)
     document.addEventListener('keydown', klavye)
+    window.addEventListener('resize', yenile)
+    window.addEventListener('scroll', yenile, true)
     return () => {
       document.removeEventListener('mousedown', disari)
       document.removeEventListener('keydown', klavye)
+      window.removeEventListener('resize', yenile)
+      window.removeEventListener('scroll', yenile, true)
     }
   }, [acik])
 
@@ -177,6 +226,52 @@ function AranabilirSelect({
     setAcik(false)
     setArama('')
   }
+
+  const panel =
+    acik &&
+    createPortal(
+      <div
+        ref={panelRef}
+        className="ax-select-arama__panel ax-select-arama__panel--portal"
+        role="listbox"
+        id={listeId}
+        style={panelStil}
+      >
+        <input
+          type="search"
+          className="ax-input ax-select-arama__input"
+          placeholder="Ara…"
+          value={arama}
+          autoFocus
+          aria-label="Seçenek ara"
+          onChange={(e) => setArama(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+        />
+        <div className="ax-select-arama__liste">
+          {filtrelenmis.length === 0 ? (
+            <p className="ax-select-arama__bos">Sonuç bulunamadı</p>
+          ) : (
+            filtrelenmis.map((opt) => (
+              <button
+                key={opt.value || '__bos'}
+                type="button"
+                role="option"
+                aria-selected={opt.value === deger}
+                disabled={opt.disabled}
+                className={sinifBirlestir(
+                  'ax-select-arama__oge',
+                  opt.value === deger && 'ax-select-arama__oge--secili',
+                )}
+                onClick={() => sec(opt)}
+              >
+                {opt.label}
+              </button>
+            ))
+          )}
+        </div>
+      </div>,
+      document.body,
+    )
 
   return (
     <div
@@ -212,45 +307,8 @@ function AranabilirSelect({
         </span>
       </button>
 
-      {/* Form gönderimi için gizli native alan */}
       <input type="hidden" name={name} value={deger} required={required} />
-
-      {acik && (
-        <div className="ax-select-arama__panel" role="listbox" id={listeId}>
-          <input
-            type="search"
-            className="ax-input ax-select-arama__input"
-            placeholder="Ara…"
-            value={arama}
-            autoFocus
-            aria-label="Seçenek ara"
-            onChange={(e) => setArama(e.target.value)}
-            onClick={(e) => e.stopPropagation()}
-          />
-          <div className="ax-select-arama__liste">
-            {filtrelenmis.length === 0 ? (
-              <p className="ax-select-arama__bos">Sonuç bulunamadı</p>
-            ) : (
-              filtrelenmis.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="option"
-                  aria-selected={opt.value === deger}
-                  disabled={opt.disabled}
-                  className={sinifBirlestir(
-                    'ax-select-arama__oge',
-                    opt.value === deger && 'ax-select-arama__oge--secili',
-                  )}
-                  onClick={() => sec(opt)}
-                >
-                  {opt.label}
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-      )}
+      {panel}
     </div>
   )
 }

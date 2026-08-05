@@ -125,12 +125,19 @@ builder.Services.AddScoped<IFirmaOturumSubeServisi, FirmaOturumSubeServisi>();
 builder.Services.AddScoped<IFirmaAyarYonetimServisi, FirmaAyarYonetimServisi>();
 builder.Services.Configure<DosyaDepolamaAyarlari>(
     builder.Configuration.GetSection(DosyaDepolamaAyarlari.Bolum));
+builder.Services.Configure<YedeklemeAyarlari>(
+    builder.Configuration.GetSection(YedeklemeAyarlari.Bolum));
 builder.Services.AddScoped<IDosyaRepository, DosyaRepository>();
 builder.Services.AddScoped<IDosyaService, DosyaService>();
 builder.Services.AddScoped<IBildirimRepository, BildirimRepository>();
 builder.Services.AddScoped<IBildirimService, BildirimService>();
 builder.Services.AddScoped<IHataLogRepository, HataLogRepository>();
 builder.Services.AddScoped<IHataLogService, HataLogService>();
+builder.Services.AddScoped<IYedekKayitRepository, YedekKayitRepository>();
+builder.Services.AddScoped<IYedeklemeService, YedeklemeService>();
+builder.Services.AddScoped<IYedeklemeAyarRepository, YedeklemeAyarRepository>();
+builder.Services.AddScoped<IYedeklemeAyarService, YedeklemeAyarService>();
+builder.Services.AddHostedService<YedeklemeZamanlayiciServisi>();
 builder.Services.AddExceptionHandler<Aurix.Api.Middleware.GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 

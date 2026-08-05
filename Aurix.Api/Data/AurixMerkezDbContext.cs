@@ -20,6 +20,8 @@ public class AurixMerkezDbContext : DbContext
     public DbSet<DosyaBilgisi> DosyaBilgileri => Set<DosyaBilgisi>();
     public DbSet<Bildirim> Bildirimler => Set<Bildirim>();
     public DbSet<HataLog> HataLoglari => Set<HataLog>();
+    public DbSet<YedekKayit> YedekKayitlari => Set<YedekKayit>();
+    public DbSet<YedeklemeAyar> YedeklemeAyarlar => Set<YedeklemeAyar>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -92,6 +94,34 @@ public class AurixMerkezDbContext : DbContext
             e.HasIndex(h => h.HataKodu);
             e.HasIndex(h => h.Durum);
             e.HasIndex(h => h.KullaniciId);
+        });
+
+        modelBuilder.Entity<YedekKayit>(e =>
+        {
+            e.ToTable("YedekKayitlari");
+            e.HasKey(y => y.Id);
+            e.HasOne(y => y.Firma)
+                .WithMany()
+                .HasForeignKey(y => y.FirmaId)
+                .OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(y => y.OlusturmaTarihi);
+            e.HasIndex(y => y.FirmaId);
+            e.HasIndex(y => y.Durum);
+            e.HasIndex(y => y.YedekTuru);
+        });
+
+        modelBuilder.Entity<YedeklemeAyar>(e =>
+        {
+            e.ToTable("YedeklemeAyar");
+            e.HasKey(a => a.Id);
+            e.HasOne(a => a.Firma)
+                .WithMany()
+                .HasForeignKey(a => a.FirmaId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.Property(a => a.CalismaSaati).HasColumnType("time");
+            e.HasIndex(a => a.AktifMi);
+            e.HasIndex(a => a.SonrakiCalismaTarihi);
+            e.HasIndex(a => a.FirmaId);
         });
     }
 }

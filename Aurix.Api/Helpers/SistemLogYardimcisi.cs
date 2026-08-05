@@ -66,6 +66,11 @@ public static class SistemLogYardimcisi
             return "Hata";
         }
 
+        if (kod.Contains("Yedek", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Yedekleme";
+        }
+
         return "Sistem";
     }
 

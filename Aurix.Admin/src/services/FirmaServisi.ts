@@ -3,13 +3,20 @@ import type { Firma, FirmaGuncelleIstek, FirmaOlusturIstek } from '../models/Fir
 import { apiIstek } from './apiIstemci'
 
 type FirmaApiYaniti = {
-  id: number
-  firmaAdi: string
-  altAlanAdi: string
-  veritabaniAdi: string
-  sifreliBaglantiBilgisi: string | null
-  aktifMi: boolean
-  olusturmaTarihi: string
+  id?: number
+  Id?: number
+  firmaAdi?: string
+  FirmaAdi?: string
+  altAlanAdi?: string
+  AltAlanAdi?: string
+  veritabaniAdi?: string
+  VeritabaniAdi?: string
+  sifreliBaglantiBilgisi?: string | null
+  SifreliBaglantiBilgisi?: string | null
+  aktifMi?: boolean
+  AktifMi?: boolean
+  olusturmaTarihi?: string
+  OlusturmaTarihi?: string
   lisansPaketAdi?: string | null
   LisansPaketAdi?: string | null
   lisansBitisTarihi?: string | null
@@ -58,13 +65,13 @@ type FirmaDetayApiYaniti = {
 
 function firmayaCevir(kayit: FirmaApiYaniti): Firma {
   return {
-    Id: kayit.id,
-    FirmaAdi: kayit.firmaAdi,
-    AltAlanAdi: kayit.altAlanAdi,
-    VeritabaniAdi: kayit.veritabaniAdi,
-    SifreliBaglantiBilgisi: kayit.sifreliBaglantiBilgisi,
-    AktifMi: kayit.aktifMi,
-    OlusturmaTarihi: kayit.olusturmaTarihi,
+    Id: Number(kayit.id ?? kayit.Id ?? 0),
+    FirmaAdi: String(kayit.firmaAdi ?? kayit.FirmaAdi ?? ''),
+    AltAlanAdi: String(kayit.altAlanAdi ?? kayit.AltAlanAdi ?? ''),
+    VeritabaniAdi: String(kayit.veritabaniAdi ?? kayit.VeritabaniAdi ?? ''),
+    SifreliBaglantiBilgisi: kayit.sifreliBaglantiBilgisi ?? kayit.SifreliBaglantiBilgisi ?? null,
+    AktifMi: Boolean(kayit.aktifMi ?? kayit.AktifMi ?? false),
+    OlusturmaTarihi: String(kayit.olusturmaTarihi ?? kayit.OlusturmaTarihi ?? ''),
     LisansPaketAdi: kayit.lisansPaketAdi ?? kayit.LisansPaketAdi ?? null,
     LisansBitisTarihi: kayit.lisansBitisTarihi ?? kayit.LisansBitisTarihi ?? null,
     LisansAktifMi: kayit.lisansAktifMi ?? kayit.LisansAktifMi ?? null,

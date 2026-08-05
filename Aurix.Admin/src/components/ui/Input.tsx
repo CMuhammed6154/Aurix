@@ -10,6 +10,8 @@ export type InputType =
   | 'search'
   | 'tel'
   | 'url'
+  | 'time'
+  | 'date'
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   hataMi?: boolean

@@ -11,6 +11,7 @@ import {
   IkonLog,
   IkonAnahtar,
   IkonPaket,
+  IkonYedek,
   type SidebarMenuOgesi,
 } from '../components/layout'
 import { Avatar, Button } from '../components/ui'
@@ -27,6 +28,7 @@ const menuOgeleri: SidebarMenuOgesi[] = [
   { yol: '/yonetim/guncellemeler', etiket: 'Güncellemeler', ikon: <IkonGuncelleme /> },
   { yol: '/yonetim/sistem-loglari', etiket: 'Sistem Logları', ikon: <IkonLog /> },
   { yol: '/yonetim/hata-loglari', etiket: 'Hata Logları', ikon: <IkonLog /> },
+  { yol: '/yonetim/yedekleme', etiket: 'Yedekleme', ikon: <IkonYedek /> },
   { yol: '/yonetim/ayarlar', etiket: 'Ayarlar', ikon: <IkonAyar /> },
 ]
 
@@ -44,6 +46,7 @@ const sayfaBasliklari: Record<string, string> = {
   '/yonetim/loglar': 'Sistem Logları',
   '/yonetim/sistem-loglari': 'Sistem Logları',
   '/yonetim/hata-loglari': 'Hata Logları',
+  '/yonetim/yedekleme': 'Yedekleme',
   '/yonetim/ayarlar': 'Ayarlar · Duyurular',
 }
 

@@ -17,6 +17,7 @@ import YeniGuncelleme from '../pages/YeniGuncelleme'
 import Ayarlar from '../pages/Ayarlar'
 import HataLoglari from '../pages/HataLoglari'
 import SistemLoglari from '../pages/SistemLoglari'
+import Yedekleme from '../pages/Yedekleme'
 import Login from '../pages/Login'
 
 export function YonetimRotalari() {
@@ -47,6 +48,7 @@ export function YonetimRotalari() {
           <Route path="loglar" element={<SistemLoglari />} />
           <Route path="sistem-loglari" element={<SistemLoglari />} />
           <Route path="hata-loglari" element={<HataLoglari />} />
+          <Route path="yedekleme" element={<Yedekleme />} />
           <Route path="ayarlar" element={<Ayarlar />} />
         </Route>
       </Route>

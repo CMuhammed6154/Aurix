@@ -28,6 +28,7 @@ const MODULLER = [
   'Guncelleme',
   'Ayar',
   'Sistem',
+  'Yedekleme',
 ]
 
 const bosFiltre: SistemLogFiltre = {
