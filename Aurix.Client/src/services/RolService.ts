@@ -1,0 +1,122 @@
+import type { FirmaRol, FirmaRolSayfaYetki } from '../models/FirmaAyarlar'
+import { apiHataOku, apiIstek } from './apiIstemci'
+
+type RolApi = {
+  id: number
+  rolAdi: string
+  aciklama: string
+  aktifMi: boolean
+  olusturmaTarihi: string
+  kullaniciSayisi: number
+}
+
+type RolSayfaYetkiApi = {
+  sayfaId: number
+  sayfaKodu: string
+  sayfaAdi: string
+  siraNo: number
+  gorebilirMi: boolean
+  degistirebilirMi: boolean
+}
+
+function rolCevir(r: RolApi): FirmaRol {
+  return {
+    Id: r.id,
+    RolAdi: r.rolAdi,
+    Aciklama: r.aciklama,
+    AktifMi: r.aktifMi,
+    OlusturmaTarihi: r.olusturmaTarihi,
+    KullaniciSayisi: r.kullaniciSayisi,
+  }
+}
+
+function sayfaYetkiCevir(y: RolSayfaYetkiApi): FirmaRolSayfaYetki {
+  return {
+    SayfaId: y.sayfaId,
+    SayfaKodu: y.sayfaKodu,
+    SayfaAdi: y.sayfaAdi,
+    SiraNo: y.siraNo,
+    GorebilirMi: y.gorebilirMi,
+    DegistirebilirMi: y.degistirebilirMi,
+  }
+}
+
+export async function rolleriGetir(): Promise<FirmaRol[]> {
+  const yanit = await apiIstek('/api/rol')
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Roller alınamadı.'))
+  }
+  return ((await yanit.json()) as RolApi[]).map(rolCevir)
+}
+
+export async function rolOlustur(istek: {
+  RolAdi: string
+  Aciklama: string
+  AktifMi: boolean
+}): Promise<FirmaRol> {
+  const yanit = await apiIstek('/api/rol', {
+    method: 'POST',
+    body: JSON.stringify({
+      rolAdi: istek.RolAdi,
+      aciklama: istek.Aciklama,
+      aktifMi: istek.AktifMi,
+    }),
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Rol oluşturulamadı.'))
+  }
+  return rolCevir((await yanit.json()) as RolApi)
+}
+
+export async function rolGuncelle(
+  id: number,
+  istek: { RolAdi: string; Aciklama: string; AktifMi: boolean },
+): Promise<FirmaRol> {
+  const yanit = await apiIstek(`/api/rol/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      rolAdi: istek.RolAdi,
+      aciklama: istek.Aciklama,
+      aktifMi: istek.AktifMi,
+    }),
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Rol güncellenemedi.'))
+  }
+  return rolCevir((await yanit.json()) as RolApi)
+}
+
+export async function rolSil(id: number): Promise<void> {
+  const yanit = await apiIstek(`/api/rol/${id}`, { method: 'DELETE' })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Rol silinemedi.'))
+  }
+}
+
+export async function rolSayfaYetkileriniGetir(rolId: number): Promise<FirmaRolSayfaYetki[]> {
+  const yanit = await apiIstek(`/api/rol/${rolId}/yetkiler`)
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Rol yetkileri alınamadı.'))
+  }
+  return ((await yanit.json()) as RolSayfaYetkiApi[]).map(sayfaYetkiCevir)
+}
+
+export async function rolSayfaYetkileriniKaydet(
+  rolId: number,
+  sayfaYetkileri: { SayfaId: number; GorebilirMi: boolean; DegistirebilirMi: boolean }[],
+): Promise<FirmaRolSayfaYetki[]> {
+  const yanit = await apiIstek(`/api/rol/${rolId}/yetkiler`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      sayfaYetkileri: sayfaYetkileri.map((s) => ({
+        sayfaId: s.SayfaId,
+        gorebilirMi: s.GorebilirMi,
+        degistirebilirMi: s.DegistirebilirMi,
+      })),
+    }),
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Rol yetkileri kaydedilemedi.'))
+  }
+  return ((await yanit.json()) as RolSayfaYetkiApi[]).map(sayfaYetkiCevir)
+}

@@ -1,0 +1,24 @@
+using Aurix.Api.DTOs;
+using Aurix.Api.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Aurix.Api.Controllers;
+
+[ApiController]
+[Route("api/dashboard")]
+public class DashboardController : ControllerBase
+{
+    private readonly IDashboardYonetimServisi _dashboardYonetimServisi;
+
+    public DashboardController(IDashboardYonetimServisi dashboardYonetimServisi)
+    {
+        _dashboardYonetimServisi = dashboardYonetimServisi;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<DashboardDto>> Getir()
+    {
+        var veri = await _dashboardYonetimServisi.GetirAsync();
+        return Ok(veri);
+    }
+}

@@ -1,0 +1,69 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
+import KorumaliRoute from '../components/KorumaliRoute'
+import YetkiKorumaliRoute from '../components/YetkiKorumaliRoute'
+import FirmaLayout from '../layouts/FirmaLayout'
+import Dashboard from '../pages/firma/Dashboard'
+import PlaceholderSayfa from '../pages/firma/PlaceholderSayfa'
+import FirmaAyarlari from '../pages/firma/ayarlar/FirmaAyarlari'
+import Kullanicilar from '../pages/firma/ayarlar/Kullanicilar'
+import Roller from '../pages/firma/ayarlar/Roller'
+import RolYetkileri from '../pages/firma/ayarlar/RolYetkileri'
+import Login from '../pages/Login'
+import Yetkisiz from '../pages/Yetkisiz'
+import { loginYoluOlustur } from '../utils/altAlanAdi'
+import { SayfaKodlari } from '../utils/yetkiYardimcisi'
+
+export function ClientRotalari() {
+  const { girisYapildi, oturum } = useAuth()
+
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route element={<KorumaliRoute />}>
+        <Route path="/firma" element={<FirmaLayout />}>
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="yetkisiz" element={<Yetkisiz />} />
+
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.CARI} />}>
+            <Route path="cari" element={<PlaceholderSayfa baslik="Cari" />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.URUN} />}>
+            <Route path="urunler" element={<PlaceholderSayfa baslik="Ürünler" />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.STOK} />}>
+            <Route path="stok" element={<PlaceholderSayfa baslik="Stok" />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.SATIS} />}>
+            <Route path="satis" element={<PlaceholderSayfa baslik="Satış" />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.RAPOR} />}>
+            <Route path="raporlar" element={<PlaceholderSayfa baslik="Raporlar" />} />
+          </Route>
+
+          <Route
+            element={
+              <YetkiKorumaliRoute sayfaKodu={SayfaKodlari.AYARLAR} yonetimMi />
+            }
+          >
+            <Route path="ayarlar" element={<Navigate to="/firma/ayarlar/firma" replace />} />
+            <Route path="ayarlar/firma" element={<FirmaAyarlari />} />
+            <Route path="ayarlar/kullanicilar" element={<Kullanicilar />} />
+            <Route path="ayarlar/roller" element={<Roller />} />
+            <Route path="ayarlar/roller/:id/yetkiler" element={<RolYetkileri />} />
+          </Route>
+        </Route>
+      </Route>
+      <Route path="/dashboard" element={<Navigate to="/firma/dashboard" replace />} />
+      <Route
+        path="*"
+        element={
+          <Navigate
+            to={girisYapildi ? '/firma/dashboard' : loginYoluOlustur(oturum?.AltAlanAdi)}
+            replace
+          />
+        }
+      />
+    </Routes>
+  )
+}

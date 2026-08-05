@@ -1,0 +1,1 @@
+export { firmaGirisYap } from './FirmaAuthService'

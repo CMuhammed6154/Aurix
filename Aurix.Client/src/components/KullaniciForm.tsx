@@ -1,0 +1,116 @@
+import type { FormEvent } from 'react'
+import type { FirmaKullanici, FirmaOturumSube, FirmaRol } from '../models/FirmaAyarlar'
+
+type Props = {
+  baslik: string
+  adSoyad: string
+  email: string
+  sifre: string
+  sifreGoster: boolean
+  aktifMi: boolean
+  rolIdleri: number[]
+  subeIdleri: number[]
+  roller: FirmaRol[]
+  subeler: FirmaOturumSube[]
+  kaydediliyor: boolean
+  onAdSoyad: (v: string) => void
+  onEmail: (v: string) => void
+  onSifre: (v: string) => void
+  onAktifMi: (v: boolean) => void
+  onRolToggle: (id: number) => void
+  onSubeToggle: (id: number) => void
+  onSubmit: (e: FormEvent) => void
+  onIptal: () => void
+}
+
+function KullaniciForm(props: Props) {
+  return (
+    <form className="form-kutu firma-form" onSubmit={props.onSubmit} noValidate>
+      <h3>{props.baslik}</h3>
+
+      <label htmlFor="kullaniciAdSoyad">Ad Soyad</label>
+      <input
+        id="kullaniciAdSoyad"
+        value={props.adSoyad}
+        onChange={(e) => props.onAdSoyad(e.target.value)}
+        required
+      />
+
+      <label htmlFor="kullaniciEmail">Email</label>
+      <input
+        id="kullaniciEmail"
+        type="email"
+        value={props.email}
+        onChange={(e) => props.onEmail(e.target.value)}
+        required
+      />
+
+      {props.sifreGoster && (
+        <>
+          <label htmlFor="kullaniciSifre">Şifre</label>
+          <input
+            id="kullaniciSifre"
+            type="password"
+            value={props.sifre}
+            onChange={(e) => props.onSifre(e.target.value)}
+            required
+            minLength={3}
+            autoComplete="new-password"
+          />
+        </>
+      )}
+
+      <label>Rol Seçimi</label>
+      <div className="secim-listesi">
+        {props.roller
+          .filter((r) => r.AktifMi)
+          .map((rol) => (
+            <label key={rol.Id} className="secim-oge">
+              <input
+                type="checkbox"
+                checked={props.rolIdleri.includes(rol.Id)}
+                onChange={() => props.onRolToggle(rol.Id)}
+              />
+              {rol.RolAdi}
+            </label>
+          ))}
+      </div>
+
+      <label>Şube Seçimi</label>
+      <div className="secim-listesi">
+        {props.subeler.map((sube) => (
+          <label key={sube.SubeId} className="secim-oge">
+            <input
+              type="checkbox"
+              checked={props.subeIdleri.includes(sube.SubeId)}
+              onChange={() => props.onSubeToggle(sube.SubeId)}
+            />
+            {sube.SubeAdi}
+          </label>
+        ))}
+      </div>
+
+      <label htmlFor="kullaniciAktif">Durum</label>
+      <select
+        id="kullaniciAktif"
+        value={props.aktifMi ? 'aktif' : 'pasif'}
+        onChange={(e) => props.onAktifMi(e.target.value === 'aktif')}
+      >
+        <option value="aktif">Aktif</option>
+        <option value="pasif">Pasif</option>
+      </select>
+
+      <div className="form-aksiyonlar">
+        <button className="birincil-dugme" type="submit" disabled={props.kaydediliyor}>
+          {props.kaydediliyor ? 'Kaydediliyor...' : 'Kaydet'}
+        </button>
+        <button type="button" className="ikincil-dugme" onClick={props.onIptal}>
+          İptal
+        </button>
+      </div>
+    </form>
+  )
+}
+
+export type { FirmaKullanici }
+export default KullaniciForm

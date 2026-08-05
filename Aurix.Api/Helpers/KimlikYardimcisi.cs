@@ -1,0 +1,76 @@
+using System.Security.Claims;
+
+namespace Aurix.Api.Helpers;
+
+public static class KimlikYardimcisi
+{
+    public static int? SistemYoneticisiIdAl(ClaimsPrincipal? kullanici)
+    {
+        if (kullanici is null)
+        {
+            return null;
+        }
+
+        var deger = kullanici.FindFirstValue("SistemYoneticisiId");
+        return int.TryParse(deger, out var id) ? id : null;
+    }
+
+    public static string? AdSoyadAl(ClaimsPrincipal? kullanici)
+    {
+        if (kullanici is null)
+        {
+            return null;
+        }
+
+        return kullanici.FindFirstValue("AdSoyad")
+            ?? kullanici.FindFirstValue(ClaimTypes.Name);
+    }
+
+    public static int? FirmaIdAl(ClaimsPrincipal? kullanici)
+    {
+        if (kullanici is null)
+        {
+            return null;
+        }
+
+        var deger = kullanici.FindFirstValue("FirmaId");
+        return int.TryParse(deger, out var id) ? id : null;
+    }
+
+    public static int? KullaniciIdAl(ClaimsPrincipal? kullanici)
+    {
+        if (kullanici is null)
+        {
+            return null;
+        }
+
+        var deger = kullanici.FindFirstValue("KullaniciId");
+        return int.TryParse(deger, out var id) ? id : null;
+    }
+
+    public static bool YetkiVarMi(ClaimsPrincipal? kullanici, string yetkiKodu)
+    {
+        if (kullanici is null || string.IsNullOrWhiteSpace(yetkiKodu))
+        {
+            return false;
+        }
+
+        return kullanici.FindAll("Yetki").Any(c => c.Value == yetkiKodu)
+            || kullanici.FindAll("Yetkiler").Any(c => c.Value == yetkiKodu);
+    }
+
+    public static bool RolVarMi(ClaimsPrincipal? kullanici, params string[] roller)
+    {
+        if (kullanici is null || roller.Length == 0)
+        {
+            return false;
+        }
+
+        var mevcut = kullanici.FindAll("Rol").Select(c => c.Value)
+            .Concat(kullanici.FindAll("Roller").Select(c => c.Value))
+            .Concat(kullanici.FindAll(ClaimTypes.Role).Select(c => c.Value))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return roller.Any(r => mevcut.Contains(r));
+    }
+}

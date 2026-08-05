@@ -1,0 +1,45 @@
+using Aurix.Api.DTOs;
+using Aurix.Api.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Aurix.Api.Controllers;
+
+[ApiController]
+[Route("api/firma-kimlik")]
+public class FirmaKimlikController : ControllerBase
+{
+    private readonly IFirmaKimlikDogrulamaServisi _firmaKimlikDogrulamaServisi;
+
+    public FirmaKimlikController(IFirmaKimlikDogrulamaServisi firmaKimlikDogrulamaServisi)
+    {
+        _firmaKimlikDogrulamaServisi = firmaKimlikDogrulamaServisi;
+    }
+
+    [AllowAnonymous]
+    [HttpPost("giris")]
+    public async Task<ActionResult<FirmaGirisYanitDto>> Giris([FromBody] FirmaGirisIstekDto istek)
+    {
+        if (string.IsNullOrWhiteSpace(istek.Email) ||
+            string.IsNullOrWhiteSpace(istek.Sifre) ||
+            string.IsNullOrWhiteSpace(istek.AltAlanAdi))
+        {
+            return BadRequest("Email, Sifre ve AltAlanAdi zorunludur.");
+        }
+
+        var sonuc = await _firmaKimlikDogrulamaServisi.GirisYapAsync(istek);
+        if (!sonuc.Basarili || sonuc.Yanit is null)
+        {
+            var mesaj = sonuc.HataMesaji ?? "Giriş başarısız.";
+            if (sonuc.HataKodu == FirmaGirisHataKodlari.FirmaPasif ||
+                sonuc.HataKodu == FirmaGirisHataKodlari.LisansGecersiz)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { Mesaj = mesaj });
+            }
+
+            return Unauthorized(new { Mesaj = mesaj });
+        }
+
+        return Ok(sonuc.Yanit);
+    }
+}

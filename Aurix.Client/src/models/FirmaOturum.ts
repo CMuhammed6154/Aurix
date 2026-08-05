@@ -1,0 +1,23 @@
+export type FirmaSubeOzet = {
+  SubeId: number
+  SubeAdi: string
+}
+
+export type FirmaOturum = {
+  Token: string
+  AccessToken: string
+  RefreshToken: string
+  SonKullanma: string
+  KullaniciId: number
+  FirmaId: number
+  FirmaAdi: string
+  AltAlanAdi: string
+  KullaniciAdi: string
+  AdSoyad: string
+  Email: string
+  Roller: string[]
+  Yetkiler: string[]
+  Subeler: FirmaSubeOzet[]
+  AktifSubeId: number | null
+  GirisTarihi: string
+}

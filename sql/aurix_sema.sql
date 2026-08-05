@@ -1,0 +1,344 @@
+-- ============================================================
+-- Aurix — Tek şema dosyası (yalnızca CREATE)
+-- INSERT / seed / test yok.
+--
+-- 1) Merkez:  CREATE DATABASE sonrası aurix_merkez'e bağlanın
+-- 2) Firma:   Her firma DB'sinde "BÖLÜM 2" çalıştırılır
+-- ============================================================
+ 
+
+
+-- ============================================================
+-- BÖLÜM 1 — MERKEZ VERİTABANI (aurix_merkez)
+-- ============================================================
+
+CREATE DATABASE aurix_merkez;
+
+-- Aşağıdaki tabloları aurix_merkez veritabanına bağlıyken çalıştırın.
+
+CREATE TABLE IF NOT EXISTS "Firma"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "Guid" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "FirmaAdi" VARCHAR(200) NOT NULL,
+    "AltAlanAdi" VARCHAR(100) NOT NULL,
+    "VeritabaniAdi" VARCHAR(100) NOT NULL,
+    "SifreliBaglantiBilgisi" TEXT NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Firma_AltAlanAdi"
+    ON "Firma" ("AltAlanAdi");
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Firma_VeritabaniAdi"
+    ON "Firma" ("VeritabaniAdi");
+
+
+CREATE TABLE IF NOT EXISTS "LisansPaketi"
+(
+    "Id" UUID PRIMARY KEY,
+    "PaketAdi" VARCHAR(100) NOT NULL,
+    "Aciklama" TEXT NOT NULL DEFAULT '',
+    "MaksimumKullaniciSayisi" INTEGER NOT NULL DEFAULT 1,
+    "MaksimumSubeSayisi" INTEGER NOT NULL DEFAULT 1,
+    "ModulListesi" TEXT NOT NULL DEFAULT '[]',
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncellemeTarihi" TIMESTAMP NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_LisansPaketi_PaketAdi"
+    ON "LisansPaketi" ("PaketAdi");
+
+
+CREATE TABLE IF NOT EXISTS "Lisans"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "Guid" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "FirmaId" INTEGER NOT NULL,
+    "LisansPaketiId" UUID NOT NULL,
+    "BaslangicTarihi" DATE NOT NULL,
+    "BitisTarihi" DATE NOT NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_Lisans_Firma" FOREIGN KEY ("FirmaId")
+        REFERENCES "Firma" ("Id"),
+    CONSTRAINT "FK_Lisans_LisansPaketi" FOREIGN KEY ("LisansPaketiId")
+        REFERENCES "LisansPaketi" ("Id")
+);
+
+CREATE INDEX IF NOT EXISTS "IX_Lisans_FirmaId"
+    ON "Lisans" ("FirmaId");
+
+CREATE INDEX IF NOT EXISTS "IX_Lisans_LisansPaketiId"
+    ON "Lisans" ("LisansPaketiId");
+
+
+CREATE TABLE IF NOT EXISTS "SistemYoneticisi"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "Guid" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "AdSoyad" VARCHAR(150) NOT NULL,
+    "Email" VARCHAR(200) NOT NULL,
+    "SifreHash" TEXT NOT NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_SistemYoneticisi_Email"
+    ON "SistemYoneticisi" ("Email");
+
+
+CREATE TABLE IF NOT EXISTS "Guncelleme"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "Versiyon" VARCHAR(50) NOT NULL,
+    "YayinTarihi" DATE NOT NULL,
+    "Aciklama" TEXT NOT NULL DEFAULT '',
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Guncelleme_Versiyon"
+    ON "Guncelleme" ("Versiyon");
+
+
+CREATE TABLE IF NOT EXISTS "SistemAyar"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "SistemAdi" VARCHAR(150) NOT NULL DEFAULT 'Aurix',
+    "Logo" TEXT NOT NULL DEFAULT '',
+    "VarsayilanLisansSuresi" INTEGER NOT NULL DEFAULT 365
+);
+
+
+CREATE TABLE IF NOT EXISTS "SistemLog"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "Guid" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "FirmaId" INTEGER NULL,
+    "KullaniciId" INTEGER NULL,
+    "KullaniciAdi" VARCHAR(150) NOT NULL DEFAULT '',
+    "Islem" VARCHAR(100) NOT NULL,
+    "Modul" VARCHAR(100) NOT NULL DEFAULT '',
+    "Aciklama" TEXT NOT NULL DEFAULT '',
+    "IpAdresi" VARCHAR(100) NOT NULL DEFAULT '',
+    "TarayiciBilgisi" TEXT NOT NULL DEFAULT '',
+    "BasariliMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_SistemLog_Firma" FOREIGN KEY ("FirmaId")
+        REFERENCES "Firma" ("Id") ON DELETE SET NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_SistemLog_Guid"
+    ON "SistemLog" ("Guid");
+
+CREATE INDEX IF NOT EXISTS "IX_SistemLog_OlusturmaTarihi"
+    ON "SistemLog" ("OlusturmaTarihi" DESC);
+
+CREATE INDEX IF NOT EXISTS "IX_SistemLog_FirmaId"
+    ON "SistemLog" ("FirmaId");
+
+CREATE INDEX IF NOT EXISTS "IX_SistemLog_Modul"
+    ON "SistemLog" ("Modul");
+
+CREATE INDEX IF NOT EXISTS "IX_SistemLog_KullaniciId"
+    ON "SistemLog" ("KullaniciId");
+
+CREATE INDEX IF NOT EXISTS "IX_SistemLog_BasariliMi"
+    ON "SistemLog" ("BasariliMi");
+
+
+CREATE TABLE IF NOT EXISTS "FirmaSube"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "Guid" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "FirmaId" INTEGER NOT NULL,
+    "SubeAdi" VARCHAR(200) NOT NULL,
+    "SubeKodu" VARCHAR(50) NOT NULL DEFAULT '',
+    "YetkiliKisi" VARCHAR(150) NOT NULL DEFAULT '',
+    "Telefon" VARCHAR(50) NOT NULL DEFAULT '',
+    "Email" VARCHAR(200) NOT NULL DEFAULT '',
+    "Adres" TEXT NOT NULL DEFAULT '',
+    "Il" VARCHAR(100) NOT NULL DEFAULT '',
+    "Ilce" VARCHAR(100) NOT NULL DEFAULT '',
+    "PostaKodu" VARCHAR(20) NOT NULL DEFAULT '',
+    "VergiDairesi" VARCHAR(150) NOT NULL DEFAULT '',
+    "VergiNo" VARCHAR(50) NOT NULL DEFAULT '',
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_FirmaSube_Firma" FOREIGN KEY ("FirmaId")
+        REFERENCES "Firma" ("Id") ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS "IX_FirmaSube_FirmaId"
+    ON "FirmaSube" ("FirmaId");
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_FirmaSube_FirmaId_SubeKodu"
+    ON "FirmaSube" ("FirmaId", LOWER(TRIM("SubeKodu")))
+    WHERE TRIM("SubeKodu") <> '';
+
+
+-- ============================================================
+-- BÖLÜM 2 — FİRMA VERİTABANI
+-- Her firma DB'sine (ör. aurix_pirlanta) bağlıyken çalıştırın.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS "Kullanici"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "Guid" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "AdSoyad" VARCHAR(150) NOT NULL,
+    "Email" VARCHAR(200) NOT NULL,
+    "SifreHash" TEXT NOT NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Kullanici_Email"
+    ON "Kullanici" ("Email");
+
+
+CREATE TABLE IF NOT EXISTS "Rol"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "RolAdi" VARCHAR(100) NOT NULL,
+    "Aciklama" TEXT NOT NULL DEFAULT '',
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Rol_RolAdi"
+    ON "Rol" ("RolAdi");
+
+
+CREATE TABLE IF NOT EXISTS "Sayfa"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "SayfaKodu" VARCHAR(50) NOT NULL,
+    "SayfaAdi" VARCHAR(150) NOT NULL,
+    "SiraNo" INTEGER NOT NULL DEFAULT 0,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Sayfa_SayfaKodu"
+    ON "Sayfa" ("SayfaKodu");
+
+
+CREATE TABLE IF NOT EXISTS "RolSayfaYetki"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "RolId" INTEGER NOT NULL,
+    "SayfaId" INTEGER NOT NULL,
+    "GorebilirMi" BOOLEAN NOT NULL DEFAULT FALSE,
+    "DegistirebilirMi" BOOLEAN NOT NULL DEFAULT FALSE,
+    CONSTRAINT "FK_RolSayfaYetki_Rol" FOREIGN KEY ("RolId")
+        REFERENCES "Rol" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_RolSayfaYetki_Sayfa" FOREIGN KEY ("SayfaId")
+        REFERENCES "Sayfa" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "UQ_RolSayfaYetki" UNIQUE ("RolId", "SayfaId")
+);
+
+CREATE INDEX IF NOT EXISTS "IX_RolSayfaYetki_RolId"
+    ON "RolSayfaYetki" ("RolId");
+
+CREATE INDEX IF NOT EXISTS "IX_RolSayfaYetki_SayfaId"
+    ON "RolSayfaYetki" ("SayfaId");
+
+
+CREATE TABLE IF NOT EXISTS "KullaniciRol"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "Guid" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "KullaniciId" INTEGER NOT NULL,
+    "RolId" INTEGER NOT NULL,
+    CONSTRAINT "FK_KullaniciRol_Kullanici" FOREIGN KEY ("KullaniciId")
+        REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "FK_KullaniciRol_Rol" FOREIGN KEY ("RolId")
+        REFERENCES "Rol" ("Id")
+);
+
+CREATE INDEX IF NOT EXISTS "IX_KullaniciRol_KullaniciId"
+    ON "KullaniciRol" ("KullaniciId");
+
+CREATE INDEX IF NOT EXISTS "IX_KullaniciRol_RolId"
+    ON "KullaniciRol" ("RolId");
+
+
+CREATE TABLE IF NOT EXISTS "SistemAyari"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "Guid" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "Anahtar" VARCHAR(200) NOT NULL,
+    "Deger" TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_SistemAyari_Anahtar"
+    ON "SistemAyari" ("Anahtar");
+
+
+CREATE TABLE IF NOT EXISTS "KullaniciSube"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "Guid" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "KullaniciId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    CONSTRAINT "FK_KullaniciSube_Kullanici" FOREIGN KEY ("KullaniciId")
+        REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "UQ_KullaniciSube" UNIQUE ("KullaniciId", "SubeId")
+);
+
+CREATE INDEX IF NOT EXISTS "IX_KullaniciSube_KullaniciId"
+    ON "KullaniciSube" ("KullaniciId");
+
+CREATE INDEX IF NOT EXISTS "IX_KullaniciSube_SubeId"
+    ON "KullaniciSube" ("SubeId");
+
+
+CREATE TABLE IF NOT EXISTS "RefreshToken"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "KullaniciId" INTEGER NOT NULL,
+    "Token" TEXT NOT NULL,
+    "SonKullanmaTarihi" TIMESTAMP NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    CONSTRAINT "FK_RefreshToken_Kullanici" FOREIGN KEY ("KullaniciId")
+        REFERENCES "Kullanici" ("Id") ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_RefreshToken_Token"
+    ON "RefreshToken" ("Token");
+
+CREATE INDEX IF NOT EXISTS "IX_RefreshToken_KullaniciId"
+    ON "RefreshToken" ("KullaniciId");
+
+CREATE INDEX IF NOT EXISTS "IX_RefreshToken_Aktif_SonKullanma"
+    ON "RefreshToken" ("AktifMi", "SonKullanmaTarihi");
+
+
+CREATE TABLE IF NOT EXISTS "FirmaAyar"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaAdi" VARCHAR(200) NOT NULL,
+    "KisaAd" VARCHAR(100) NOT NULL DEFAULT '',
+    "LogoUrl" TEXT NOT NULL DEFAULT '',
+    "VergiDairesi" VARCHAR(150) NOT NULL DEFAULT '',
+    "VergiNo" VARCHAR(50) NOT NULL DEFAULT '',
+    "Telefon" VARCHAR(50) NOT NULL DEFAULT '',
+    "Email" VARCHAR(200) NOT NULL DEFAULT '',
+    "WebSitesi" VARCHAR(250) NOT NULL DEFAULT '',
+    "Adres" TEXT NOT NULL DEFAULT '',
+    "Il" VARCHAR(100) NOT NULL DEFAULT '',
+    "Ilce" VARCHAR(100) NOT NULL DEFAULT '',
+    "PostaKodu" VARCHAR(20) NOT NULL DEFAULT '',
+    "VarsayilanSubeId" INTEGER NULL,
+    "ParaBirimi" VARCHAR(10) NOT NULL DEFAULT 'TRY',
+    "TarihFormati" VARCHAR(30) NOT NULL DEFAULT 'dd.MM.yyyy',
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncellemeTarihi" TIMESTAMP NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_FirmaAyar_TekKayit"
+    ON "FirmaAyar" ((1));

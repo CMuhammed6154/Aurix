@@ -1,0 +1,70 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { girisYap } from '../services/KimlikServisi'
+import { tokenVarMi } from '../services/oturumDeposu'
+
+function Login() {
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [sifre, setSifre] = useState('')
+  const [hata, setHata] = useState('')
+  const [yukleniyor, setYukleniyor] = useState(false)
+
+  if (tokenVarMi()) {
+    return <Navigate to="/yonetim" replace />
+  }
+
+  async function formuGonder(e: FormEvent) {
+    e.preventDefault()
+    setHata('')
+    setYukleniyor(true)
+
+    try {
+      await girisYap(email, sifre)
+      navigate('/yonetim', { replace: true })
+    } catch {
+      setHata('E-posta veya şifre hatalı.')
+    } finally {
+      setYukleniyor(false)
+    }
+  }
+
+  return (
+    <div className="giris-sayfa">
+      <form className="giris-kutu" onSubmit={formuGonder}>
+        <div className="marka">AURIX</div>
+        <h1>Yönetim Paneli</h1>
+        <p className="aciklama">Sistem yöneticisi girişi</p>
+
+        <label htmlFor="email">Email</label>
+        <input
+          id="email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="username"
+          required
+        />
+
+        <label htmlFor="sifre">Şifre</label>
+        <input
+          id="sifre"
+          type="password"
+          value={sifre}
+          onChange={(e) => setSifre(e.target.value)}
+          autoComplete="current-password"
+          required
+        />
+
+        {hata && <div className="hata">{hata}</div>}
+
+        <button type="submit" disabled={yukleniyor}>
+          Giriş Yap
+        </button>
+      </form>
+    </div>
+  )
+}
+
+export default Login

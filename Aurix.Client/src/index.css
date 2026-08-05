@@ -1,0 +1,640 @@
+:root {
+  --zemin: #f4f6f9;
+  --beyaz: #ffffff;
+  --kenar: #d5dde6;
+  --yazi: #0f1c2a;
+  --yazi-soluk: #5a6b7d;
+  --vurgu: #0d3b66;
+  --vurgu-hover: #092c4c;
+  --menu-zemin: #ffffff;
+  --menu-kenar: #e2e8ef;
+  --hata: #9b2c2c;
+  --basari: #1b5e3b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Source Sans 3', 'Segoe UI', sans-serif;
+  color: var(--yazi);
+  background: var(--zemin);
+}
+
+/* —— Login (mevcut tasarım korunur) —— */
+.giris-sayfa {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    linear-gradient(160deg, #0a1628 0%, #0d3b66 48%, #e9eef3 48%);
+}
+
+.giris-kutu {
+  width: min(100%, 420px);
+  background: var(--beyaz);
+  border: 1px solid var(--kenar);
+  padding: 40px 36px;
+  display: grid;
+  gap: 10px;
+  box-shadow: 0 12px 40px rgba(10, 22, 40, 0.12);
+}
+
+.marka {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--vurgu);
+}
+
+.giris-kutu h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.aciklama {
+  margin: 0 0 12px;
+  color: var(--yazi-soluk);
+}
+
+.giris-kutu label {
+  font-size: 0.9rem;
+  margin-top: 6px;
+  font-weight: 500;
+}
+
+.giris-kutu input {
+  border: 1px solid var(--kenar);
+  background: #fff;
+  padding: 10px 12px;
+  font: inherit;
+}
+
+.giris-kutu input:focus {
+  outline: 2px solid rgba(13, 59, 102, 0.25);
+  border-color: var(--vurgu);
+}
+
+.giris-kutu button {
+  margin-top: 12px;
+  border: 0;
+  background: var(--vurgu);
+  color: #fff;
+  padding: 12px 14px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.giris-kutu button:hover {
+  background: var(--vurgu-hover);
+}
+
+.giris-kutu button:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.hata {
+  color: var(--hata);
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+
+/* —— Firma paneli —— */
+.firma-panel {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  background: var(--zemin);
+}
+
+.firma-sidebar {
+  background: var(--menu-zemin);
+  border-right: 1px solid var(--menu-kenar);
+  padding: 22px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.firma-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+}
+
+.firma-logo-isaret {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: var(--vurgu);
+  color: #fff;
+  font-weight: 700;
+}
+
+.firma-logo-yazi {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--vurgu);
+}
+
+.firma-menu {
+  display: grid;
+  gap: 4px;
+}
+
+.firma-menu-grup {
+  display: grid;
+  gap: 2px;
+}
+
+.firma-menu-baslik {
+  padding: 12px 12px 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--yazi-soluk);
+}
+
+.firma-menu-link {
+  color: var(--yazi-soluk);
+  text-decoration: none;
+  padding: 10px 12px;
+  font-weight: 500;
+  border-radius: 4px;
+}
+
+.firma-menu-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.firma-menu-ok {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.22s ease;
+  flex-shrink: 0;
+}
+
+.firma-menu-toggle.acik .firma-menu-ok {
+  transform: rotate(45deg);
+}
+
+.firma-menu-alt-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s ease;
+}
+
+.firma-menu-alt-panel.acik {
+  grid-template-rows: 1fr;
+}
+
+.firma-menu-alt-icerik {
+  overflow: hidden;
+  display: grid;
+  gap: 2px;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+
+.firma-menu-alt-panel.acik .firma-menu-alt-icerik {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.firma-menu-alt {
+  padding-left: 20px;
+  font-size: 0.95rem;
+}
+
+.firma-menu-link:hover,
+.firma-menu-link.aktif {
+  background: rgba(13, 59, 102, 0.08);
+  color: var(--vurgu);
+}
+
+.firma-menu-link.pasif-modul {
+  opacity: 0.7;
+}
+
+.firma-ana {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.firma-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 28px;
+  background: var(--beyaz);
+  border-bottom: 1px solid var(--kenar);
+}
+
+.firma-header-firma {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.firma-header-sag {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.firma-sube-secici {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.firma-sube-secici label {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--yazi-soluk);
+  white-space: nowrap;
+}
+
+.firma-sube-secici select {
+  min-width: 160px;
+  padding: 8px 10px;
+  border: 1px solid var(--kenar);
+  background: #fff;
+  color: var(--yazi);
+  font: inherit;
+  font-weight: 500;
+}
+
+.firma-sube-tek {
+  font-weight: 600;
+  color: var(--yazi);
+}
+
+.firma-profil {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.firma-profil-ad {
+  color: var(--yazi-soluk);
+  font-weight: 500;
+}
+
+.firma-cikis {
+  border: 1px solid var(--kenar);
+  background: #fff;
+  color: var(--yazi);
+  padding: 8px 12px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.firma-cikis:hover {
+  border-color: var(--vurgu);
+  color: var(--vurgu);
+}
+
+.firma-icerik {
+  padding: 24px 28px;
+}
+
+.firma-dashboard h1,
+.firma-placeholder h1 {
+  margin: 0 0 8px;
+  font-size: 1.45rem;
+  font-weight: 600;
+}
+
+.firma-hosgeldin {
+  margin: 0 0 24px;
+  color: var(--yazi-soluk);
+}
+
+.firma-bilgi-kartlari {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.firma-bilgi-kart {
+  background: var(--beyaz);
+  border: 1px solid var(--kenar);
+  border-top: 3px solid var(--vurgu);
+  padding: 18px 20px;
+}
+
+.firma-bilgi-kart h2 {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--yazi-soluk);
+}
+
+.firma-bilgi-kart p {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.firma-placeholder p {
+  margin: 0;
+  color: var(--yazi-soluk);
+}
+
+.firma-ayarlar-sayfa h1 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 600;
+}
+
+.ust-araclar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.form-kutu.firma-form,
+.firma-form {
+  background: var(--beyaz);
+  border: 1px solid var(--kenar);
+  padding: 20px;
+  margin-bottom: 20px;
+  display: grid;
+  gap: 8px;
+  max-width: 640px;
+}
+
+.firma-form-genis {
+  max-width: 920px;
+}
+
+.firma-ayar-form {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.firma-ayar-bolum {
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--kenar);
+  display: grid;
+  gap: 12px;
+}
+
+.firma-ayar-bolum:last-of-type {
+  border-bottom: 0;
+}
+
+.firma-ayar-bolum h2 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.firma-ayar-form .form-aksiyonlar {
+  padding: 16px 22px 20px;
+  margin-top: 0;
+  border-top: 1px solid var(--kenar);
+  background: #fafafa;
+}
+
+.form-alan {
+  display: grid;
+  gap: 6px;
+}
+
+.form-alan label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-top: 0;
+}
+
+.form-satir-2,
+.form-satir-3 {
+  display: grid;
+  gap: 12px;
+}
+
+.form-satir-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.form-satir-3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.firma-form h3 {
+  margin: 0 0 8px;
+}
+
+.firma-form label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-top: 6px;
+}
+
+.firma-form input,
+.firma-form select,
+.firma-form textarea {
+  border: 1px solid var(--kenar);
+  background: #fff;
+  padding: 10px 12px;
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.firma-form textarea {
+  resize: vertical;
+  min-height: 84px;
+}
+
+.secim-listesi {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0;
+}
+
+.secim-oge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.yetki-modul-bolum {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--kenar);
+}
+
+.yetki-modul-bolum h4 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.yetki-kod-etiket {
+  color: var(--yazi-soluk);
+  font-size: 0.8rem;
+  margin-left: auto;
+}
+
+.form-aksiyonlar {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.birincil-dugme,
+.ikincil-dugme {
+  border: 0;
+  padding: 10px 14px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.birincil-dugme {
+  background: var(--vurgu);
+  color: #fff;
+}
+
+.birincil-dugme:hover {
+  background: var(--vurgu-hover);
+}
+
+.birincil-dugme:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.ikincil-dugme {
+  background: #fff;
+  color: var(--yazi);
+  border: 1px solid var(--kenar);
+}
+
+.tablo-sarici {
+  overflow-x: auto;
+  background: var(--beyaz);
+  border: 1px solid var(--kenar);
+}
+
+.tablo-sarici table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tablo-sarici th,
+.tablo-sarici td {
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--kenar);
+  vertical-align: top;
+}
+
+.tablo-sarici th {
+  font-size: 0.85rem;
+  color: var(--yazi-soluk);
+  font-weight: 600;
+}
+
+.bos-satir {
+  text-align: center;
+  color: var(--yazi-soluk);
+}
+
+.islem-grup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.islem-grup button {
+  border: 1px solid var(--kenar);
+  background: #fff;
+  padding: 6px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.islem-grup button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.basari {
+  color: var(--basari);
+  margin-bottom: 12px;
+}
+
+.bolum-aciklama {
+  color: var(--yazi-soluk);
+  margin: 0 0 16px;
+}
+
+@media (max-width: 900px) {
+  .form-satir-2,
+  .form-satir-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .firma-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .firma-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--menu-kenar);
+  }
+
+  .firma-menu {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .firma-bilgi-kartlari {
+    grid-template-columns: 1fr;
+  }
+
+  .firma-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

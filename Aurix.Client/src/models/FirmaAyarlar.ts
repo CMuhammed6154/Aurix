@@ -1,0 +1,59 @@
+export type FirmaKullanici = {
+  Id: number
+  AdSoyad: string
+  Email: string
+  AktifMi: boolean
+  OlusturmaTarihi: string
+  Roller: string[]
+  RolIdleri: number[]
+  Subeler: { SubeId: number; SubeAdi: string }[]
+}
+
+export type FirmaKullaniciOlustur = {
+  AdSoyad: string
+  Email: string
+  Sifre: string
+  RolIdleri: number[]
+  SubeIdleri: number[]
+  AktifMi: boolean
+}
+
+export type FirmaKullaniciGuncelle = {
+  AdSoyad: string
+  Email: string
+  RolIdleri: number[]
+  SubeIdleri: number[]
+  AktifMi: boolean
+}
+
+export type FirmaRol = {
+  Id: number
+  RolAdi: string
+  Aciklama: string
+  AktifMi: boolean
+  OlusturmaTarihi: string
+  KullaniciSayisi: number
+}
+
+export type FirmaSayfa = {
+  Id: number
+  SayfaKodu: string
+  SayfaAdi: string
+  SiraNo: number
+  AktifMi: boolean
+}
+
+export type FirmaRolSayfaYetki = {
+  SayfaId: number
+  SayfaKodu: string
+  SayfaAdi: string
+  SiraNo: number
+  GorebilirMi: boolean
+  DegistirebilirMi: boolean
+}
+
+export type FirmaOturumSube = {
+  SubeId: number
+  SubeAdi: string
+  AktifMi: boolean
+}
