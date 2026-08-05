@@ -1,10 +1,13 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { sinifBirlestir } from '../../utils/sinifBirlestir'
 
 export type DropdownItem = {
@@ -25,6 +28,8 @@ type Props = {
   ariaLabel?: string
   /** Sessiz ikon tetikleyici — tablo satır işlemleri için */
   ikonMu?: boolean
+  /** Menü yönü tercihi: auto (varsayılan), up, down — yer yoksa tersine döner */
+  yon?: 'auto' | 'up' | 'down'
 }
 
 function Dropdown({
@@ -34,31 +39,99 @@ function Dropdown({
   className,
   ariaLabel = 'Menü',
   ikonMu = false,
+  yon = 'auto',
 }: Props) {
   const [acik, setAcik] = useState(false)
+  const [menuStil, setMenuStil] = useState<CSSProperties>({
+    visibility: 'hidden',
+    top: 0,
+    left: 0,
+  })
   const kokRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
+
+  function konumHesapla() {
+    const tetik = kokRef.current
+    const menu = menuRef.current
+    if (!tetik || !menu) return
+
+    const rect = tetik.getBoundingClientRect()
+    const menuYukseklik = menu.offsetHeight
+    const menuGenislik = menu.offsetWidth
+    const asagiBosluk = window.innerHeight - rect.bottom
+    const yukariBosluk = rect.top
+    const gap = 4
+
+    let yukariMi = false
+    if (yon === 'up') {
+      yukariMi = yukariBosluk >= menuYukseklik + gap || yukariBosluk > asagiBosluk
+    } else if (yon === 'down') {
+      yukariMi = false
+    } else {
+      // auto: aşağıyı tercih et; yer yoksa yukarı
+      yukariMi = asagiBosluk < menuYukseklik + gap && yukariBosluk > asagiBosluk
+    }
+
+    let top = yukariMi ? rect.top - menuYukseklik - gap : rect.bottom + gap
+    top = Math.min(
+      Math.max(8, top),
+      Math.max(8, window.innerHeight - menuYukseklik - 8),
+    )
+
+    let left =
+      hizalama === 'left' ? rect.left : rect.right - menuGenislik
+    left = Math.min(
+      Math.max(8, left),
+      Math.max(8, window.innerWidth - menuGenislik - 8),
+    )
+
+    setMenuStil({
+      visibility: 'visible',
+      top,
+      left,
+      minWidth: Math.max(rect.width, 160),
+    })
+  }
+
+  useLayoutEffect(() => {
+    if (!acik) {
+      setMenuStil({ visibility: 'hidden', top: 0, left: 0 })
+      return
+    }
+    konumHesapla()
+  }, [acik, hizalama, yon, ogeler.length])
 
   useEffect(() => {
     if (!acik) return
 
     function disariTikla(e: MouseEvent) {
-      if (kokRef.current && !kokRef.current.contains(e.target as Node)) {
-        setAcik(false)
+      const hedef = e.target as Node
+      if (kokRef.current?.contains(hedef) || menuRef.current?.contains(hedef)) {
+        return
       }
+      setAcik(false)
     }
 
     function klavye(e: KeyboardEvent) {
       if (e.key === 'Escape') setAcik(false)
     }
 
+    function yenile() {
+      konumHesapla()
+    }
+
     document.addEventListener('mousedown', disariTikla)
     document.addEventListener('keydown', klavye)
+    window.addEventListener('resize', yenile)
+    window.addEventListener('scroll', yenile, true)
     return () => {
       document.removeEventListener('mousedown', disariTikla)
       document.removeEventListener('keydown', klavye)
+      window.removeEventListener('resize', yenile)
+      window.removeEventListener('scroll', yenile, true)
     }
-  }, [acik])
+  }, [acik, hizalama, yon])
 
   return (
     <div className={sinifBirlestir('ax-dropdown', className)} ref={kokRef}>
@@ -76,39 +149,40 @@ function Dropdown({
       >
         {tetikleyici}
       </button>
-      {acik && (
-        <div
-          id={menuId}
-          className={sinifBirlestir(
-            'ax-dropdown__menu',
-            hizalama === 'left' && 'ax-dropdown__menu--left',
-          )}
-          role="menu"
-        >
-          {ogeler.map((oge) =>
-            oge.ayiriciMi ? (
-              <div key={oge.id} className="ax-dropdown__sep" role="separator" />
-            ) : (
-              <button
-                key={oge.id}
-                type="button"
-                role="menuitem"
-                className={sinifBirlestir(
-                  'ax-dropdown__item',
-                  oge.dangerMi && 'ax-dropdown__item--danger',
-                )}
-                disabled={oge.disabledMi}
-                onClick={() => {
-                  oge.onClick?.()
-                  setAcik(false)
-                }}
-              >
-                {oge.label}
-              </button>
-            ),
-          )}
-        </div>
-      )}
+      {acik &&
+        createPortal(
+          <div
+            id={menuId}
+            ref={menuRef}
+            className="ax-dropdown__menu ax-dropdown__menu--portal"
+            role="menu"
+            style={menuStil}
+          >
+            {ogeler.map((oge) =>
+              oge.ayiriciMi ? (
+                <div key={oge.id} className="ax-dropdown__sep" role="separator" />
+              ) : (
+                <button
+                  key={oge.id}
+                  type="button"
+                  role="menuitem"
+                  className={sinifBirlestir(
+                    'ax-dropdown__item',
+                    oge.dangerMi && 'ax-dropdown__item--danger',
+                  )}
+                  disabled={oge.disabledMi}
+                  onClick={() => {
+                    oge.onClick?.()
+                    setAcik(false)
+                  }}
+                >
+                  {oge.label}
+                </button>
+              ),
+            )}
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

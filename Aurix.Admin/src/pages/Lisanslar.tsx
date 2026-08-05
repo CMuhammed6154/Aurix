@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import Bildirim from '../components/Bildirim'
+import {
+  Badge,
+  Dropdown,
+  Table,
+  type TableColumn,
+} from '../components/ui'
 import type { Lisans } from '../models/Lisans'
 import { lisansPasifYap, lisanslariGetir } from '../services/LisansServisi'
 import { tarihGoster } from '../utils/tarihYardimcisi'
@@ -14,8 +21,7 @@ function Lisanslar() {
     try {
       setYukleniyor(true)
       setHata('')
-      const veri = await lisanslariGetir()
-      setLisanslar(veri)
+      setLisanslar(await lisanslariGetir())
     } catch {
       setHata('Lisanslar yüklenemedi. API çalışıyor mu kontrol edin.')
     } finally {
@@ -37,76 +43,81 @@ function Lisanslar() {
     }
   }
 
+  const kolonlar: TableColumn<Lisans>[] = [
+    { id: 'firma', baslik: 'Firma', hucre: (l) => l.FirmaAdi },
+    { id: 'paket', baslik: 'Paket Adı', hucre: (l) => l.PaketAdi },
+    {
+      id: 'baslangic',
+      baslik: 'Başlangıç',
+      hucre: (l) => tarihGoster(l.BaslangicTarihi),
+    },
+    {
+      id: 'bitis',
+      baslik: 'Bitiş',
+      hucre: (l) => tarihGoster(l.BitisTarihi),
+    },
+    {
+      id: 'maxKullanici',
+      baslik: 'Max Kullanıcı',
+      gizle: 'md',
+      hucre: (l) => l.MaksimumKullaniciSayisi,
+    },
+    {
+      id: 'maxSube',
+      baslik: 'Max Şube',
+      gizle: 'md',
+      hucre: (l) => l.MaxSubeSayisi,
+    },
+    {
+      id: 'durum',
+      baslik: 'Durum',
+      hucre: (l) => (
+        <Badge variant={l.AktifMi ? 'success' : 'neutral'}>
+          {l.AktifMi ? 'Aktif' : 'Pasif'}
+        </Badge>
+      ),
+    },
+  ]
+
   return (
-    <div className="sayfa">
-      <div className="ust-araclar">
-        <Link className="birincil-dugme" to="/yonetim/lisanslar/yeni">
-          Yeni Lisans
-        </Link>
-      </div>
+    <div className="ax-page">
+      <Bildirim tip="hata" mesaj={hata} />
 
-      {hata && <div className="hata">{hata}</div>}
-
-      <div className="tablo-sarici">
-        <table>
-          <thead>
-            <tr>
-              <th>Firma</th>
-              <th>Paket Adı</th>
-              <th>Başlangıç Tarihi</th>
-              <th>Bitiş Tarihi</th>
-              <th>Max Kullanıcı</th>
-              <th>Max Şube</th>
-              <th>Durum</th>
-              <th>İşlemler</th>
-            </tr>
-          </thead>
-          <tbody>
-            {yukleniyor ? (
-              <tr>
-                <td colSpan={8} className="bos-satir">
-                  Yükleniyor...
-                </td>
-              </tr>
-            ) : lisanslar.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="bos-satir">
-                  Kayıt bulunamadı.
-                </td>
-              </tr>
-            ) : (
-              lisanslar.map((lisans) => (
-                <tr key={lisans.Id}>
-                  <td>{lisans.FirmaAdi}</td>
-                  <td>{lisans.PaketAdi}</td>
-                  <td>{tarihGoster(lisans.BaslangicTarihi)}</td>
-                  <td>{tarihGoster(lisans.BitisTarihi)}</td>
-                  <td>{lisans.MaksimumKullaniciSayisi}</td>
-                  <td>{lisans.MaxSubeSayisi}</td>
-                  <td>{lisans.AktifMi ? 'Aktif' : 'Pasif'}</td>
-                  <td>
-                    <div className="islem-grup">
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/yonetim/lisanslar/duzenle/${lisans.Id}`)}
-                      >
-                        Düzenle
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void pasifYap(lisans.Id)}
-                        disabled={!lisans.AktifMi}
-                      >
-                        Pasif Yap
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <Table
+        baslik="Lisans Listesi"
+        kolonlar={kolonlar}
+        veriler={lisanslar}
+        anahtar={(l) => l.Id}
+        yukleniyorMu={yukleniyor}
+        islemBaslik="İşlem"
+        ustAksiyon={
+          <Link to="/yonetim/lisanslar/yeni" className="ax-btn ax-btn--primary">
+            Yeni Lisans
+          </Link>
+        }
+        satirAksiyon={(l) => (
+          <Dropdown
+            ariaLabel={`${l.FirmaAdi} lisans işlemleri`}
+            ikonMu
+            ogeler={[
+              {
+                id: 'duzenle',
+                label: 'Düzenle',
+                onClick: () => navigate(`/yonetim/lisanslar/duzenle/${l.Id}`),
+              },
+              {
+                id: 'pasif',
+                label: 'Pasif Yap',
+                dangerMi: true,
+                disabledMi: !l.AktifMi,
+                onClick: () => void pasifYap(l.Id),
+              },
+            ]}
+          />
+        )}
+        bosBaslik="Lisans bulunamadı"
+        bosAciklama="Henüz lisans kaydı yok."
+      />
     </div>
   )
 }

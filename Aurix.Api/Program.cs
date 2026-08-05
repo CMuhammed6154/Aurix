@@ -129,6 +129,10 @@ builder.Services.AddScoped<IDosyaRepository, DosyaRepository>();
 builder.Services.AddScoped<IDosyaService, DosyaService>();
 builder.Services.AddScoped<IBildirimRepository, BildirimRepository>();
 builder.Services.AddScoped<IBildirimService, BildirimService>();
+builder.Services.AddScoped<IHataLogRepository, HataLogRepository>();
+builder.Services.AddScoped<IHataLogService, HataLogService>();
+builder.Services.AddExceptionHandler<Aurix.Api.Middleware.GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
@@ -138,6 +142,7 @@ var uploadsTamYol = Path.IsPathRooted(uploadsKok)
     : Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, uploadsKok));
 Directory.CreateDirectory(uploadsTamYol);
 
+app.UseExceptionHandler();
 app.UseCors("YonetimPaneli");
 app.UseHttpsRedirection();
 app.UseStaticFiles(new StaticFileOptions

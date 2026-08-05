@@ -15,6 +15,7 @@ import YeniSistemYoneticisi from '../pages/YeniSistemYoneticisi'
 import Guncellemeler from '../pages/Guncellemeler'
 import YeniGuncelleme from '../pages/YeniGuncelleme'
 import Ayarlar from '../pages/Ayarlar'
+import HataLoglari from '../pages/HataLoglari'
 import SistemLoglari from '../pages/SistemLoglari'
 import Login from '../pages/Login'
 
@@ -45,6 +46,7 @@ export function YonetimRotalari() {
           <Route path="guncellemeler/duzenle/:id" element={<YeniGuncelleme />} />
           <Route path="loglar" element={<SistemLoglari />} />
           <Route path="sistem-loglari" element={<SistemLoglari />} />
+          <Route path="hata-loglari" element={<HataLoglari />} />
           <Route path="ayarlar" element={<Ayarlar />} />
         </Route>
       </Route>

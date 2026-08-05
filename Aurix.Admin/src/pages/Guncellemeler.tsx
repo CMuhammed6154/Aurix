@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Bildirim from '../components/Bildirim'
+import {
+  Badge,
+  Card,
+  CardBody,
+  CardHeader,
+  Dropdown,
+  EmptyState,
+  Table,
+  type TableColumn,
+} from '../components/ui'
 import type { Guncelleme } from '../models/Guncelleme'
 import { guncellemePasifYap, guncellemeleriGetir } from '../services/GuncellemeServisi'
 import { tarihGoster } from '../utils/tarihYardimcisi'
@@ -42,96 +52,99 @@ function Guncellemeler() {
 
   const sonAktif = kayitlar.find((k) => k.AktifMi)
 
-  return (
-    <div className="sayfa">
-      <div className="ust-araclar">
-        <Link className="birincil-dugme" to="/yonetim/guncellemeler/yeni">
-          Yeni Güncelleme
-        </Link>
-      </div>
+  const kolonlar: TableColumn<Guncelleme>[] = [
+    { id: 'versiyon', baslik: 'Versiyon', hucre: (k) => k.Versiyon },
+    {
+      id: 'yayin',
+      baslik: 'Yayın Tarihi',
+      hucre: (k) => tarihGoster(k.YayinTarihi),
+    },
+    {
+      id: 'aciklama',
+      baslik: 'Açıklama',
+      gizle: 'sm',
+      hucre: (k) => k.Aciklama || '—',
+    },
+    {
+      id: 'durum',
+      baslik: 'Durum',
+      hucre: (k) => (
+        <Badge variant={k.AktifMi ? 'success' : 'neutral'}>
+          {k.AktifMi ? 'Aktif' : 'Pasif'}
+        </Badge>
+      ),
+    },
+  ]
 
+  return (
+    <div className="ax-page">
       <Bildirim tip="hata" mesaj={hata} />
       <Bildirim tip="basari" mesaj={basari} />
 
-      <section className="panel-bolum">
-        <h2>Son Yayınlanan Sürüm</h2>
-        {sonAktif ? (
-          <dl className="bilgi-listesi">
-            <div>
-              <dt>Sürüm</dt>
-              <dd>{sonAktif.Versiyon}</dd>
+      <Card className="ax-mb-6">
+        <CardHeader>
+          <h2 className="ax-text-h3">Son Yayınlanan Sürüm</h2>
+        </CardHeader>
+        <CardBody>
+          {sonAktif ? (
+            <div className="ax-status-list">
+              <div className="ax-status-row">
+                <span>Sürüm</span>
+                <strong>{sonAktif.Versiyon}</strong>
+              </div>
+              <div className="ax-status-row">
+                <span>Yayın Tarihi</span>
+                <strong>{tarihGoster(sonAktif.YayinTarihi)}</strong>
+              </div>
+              <div className="ax-status-row">
+                <span>Notlar</span>
+                <strong>{sonAktif.Aciklama || '—'}</strong>
+              </div>
             </div>
-            <div>
-              <dt>Yayın Tarihi</dt>
-              <dd>{tarihGoster(sonAktif.YayinTarihi)}</dd>
-            </div>
-            <div>
-              <dt>Notlar</dt>
-              <dd>{sonAktif.Aciklama || '—'}</dd>
-            </div>
-          </dl>
-        ) : (
-          <p className="bolum-aciklama">Henüz aktif sürüm kaydı yok.</p>
-        )}
-      </section>
+          ) : (
+            <EmptyState
+              baslik="Aktif sürüm yok"
+              aciklama="Henüz aktif sürüm kaydı bulunmuyor."
+            />
+          )}
+        </CardBody>
+      </Card>
 
-      <section className="panel-bolum">
-        <h2>Tüm Güncellemeler</h2>
-        <div className="tablo-sarici">
-          <table>
-            <thead>
-              <tr>
-                <th>Versiyon</th>
-                <th>Yayın Tarihi</th>
-                <th>Açıklama</th>
-                <th>Durum</th>
-                <th>İşlemler</th>
-              </tr>
-            </thead>
-            <tbody>
-              {yukleniyor ? (
-                <tr>
-                  <td colSpan={5} className="bos-satir">
-                    Yükleniyor...
-                  </td>
-                </tr>
-              ) : kayitlar.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="bos-satir">
-                    Kayıt bulunamadı.
-                  </td>
-                </tr>
-              ) : (
-                kayitlar.map((kayit) => (
-                  <tr key={kayit.Id}>
-                    <td>{kayit.Versiyon}</td>
-                    <td>{tarihGoster(kayit.YayinTarihi)}</td>
-                    <td>{kayit.Aciklama}</td>
-                    <td>{kayit.AktifMi ? 'Aktif' : 'Pasif'}</td>
-                    <td>
-                      <div className="islem-grup">
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/yonetim/guncellemeler/duzenle/${kayit.Id}`)}
-                        >
-                          Düzenle
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!kayit.AktifMi}
-                          onClick={() => void pasifYap(kayit.Id)}
-                        >
-                          Pasif Yap
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <Table
+        baslik="Tüm Güncellemeler"
+        kolonlar={kolonlar}
+        veriler={kayitlar}
+        anahtar={(k) => k.Id}
+        yukleniyorMu={yukleniyor}
+        islemBaslik="İşlem"
+        ustAksiyon={
+          <Link to="/yonetim/guncellemeler/yeni" className="ax-btn ax-btn--primary">
+            Yeni Güncelleme
+          </Link>
+        }
+        satirAksiyon={(k) => (
+          <Dropdown
+            ariaLabel={`${k.Versiyon} işlemleri`}
+            ikonMu
+            ogeler={[
+              {
+                id: 'duzenle',
+                label: 'Düzenle',
+                onClick: () => navigate(`/yonetim/guncellemeler/duzenle/${k.Id}`),
+              },
+              {
+                id: 'pasif',
+                label: 'Pasif Yap',
+                dangerMi: true,
+                disabledMi: !k.AktifMi,
+                onClick: () => void pasifYap(k.Id),
+              },
+            ]}
+          />
+        )}
+        bosBaslik="Güncelleme bulunamadı"
+        bosAciklama="Henüz güncelleme kaydı yok."
+      />
     </div>
   )
 }

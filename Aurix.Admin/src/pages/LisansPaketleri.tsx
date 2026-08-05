@@ -2,7 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import Bildirim from '../components/Bildirim'
 import LisansPaketiForm from '../components/LisansPaketiForm'
-import LisansPaketiListesi from '../components/LisansPaketiListesi'
+import {
+  Badge,
+  Dialog,
+  Dropdown,
+  Table,
+  type TableColumn,
+} from '../components/ui'
 import type { LisansPaketi } from '../models/LisansPaketi'
 import {
   lisansPaketiGuncelle,
@@ -11,6 +17,8 @@ import {
   lisansPaketiSil,
   lisansPaketleriniGetir,
 } from '../services/LisansPaketiService'
+
+const FORM_ID = 'lisans-paketi-form'
 
 function LisansPaketleri() {
   const [paketler, setPaketler] = useState<LisansPaketi[]>([])
@@ -157,27 +165,114 @@ function LisansPaketleri() {
     }
   }
 
-  return (
-    <div className="sayfa">
-      <div className="ust-araclar">
-        <button type="button" className="birincil-dugme" onClick={yeniAc}>
-          Yeni Paket
-        </button>
-      </div>
+  const kolonlar: TableColumn<LisansPaketi>[] = [
+    {
+      id: 'ad',
+      baslik: 'Paket Adı',
+      hucre: (p) => (
+        <div className="ax-lisans-ozet">
+          <strong>{p.PaketAdi}</strong>
+          {p.Aciklama ? (
+            <span className="ax-text-muted">{p.Aciklama}</span>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      id: 'maxKullanici',
+      baslik: 'Max Kullanıcı',
+      hucre: (p) => p.MaksimumKullaniciSayisi,
+    },
+    {
+      id: 'maxSube',
+      baslik: 'Max Şube',
+      hucre: (p) => p.MaksimumSubeSayisi,
+    },
+    {
+      id: 'moduller',
+      baslik: 'Modüller',
+      gizle: 'md',
+      hucre: (p) =>
+        p.ModulListesi.length > 0 ? p.ModulListesi.join(', ') : '—',
+    },
+    {
+      id: 'durum',
+      baslik: 'Durum',
+      hucre: (p) => (
+        <Badge variant={p.AktifMi ? 'success' : 'neutral'}>
+          {p.AktifMi ? 'Aktif' : 'Pasif'}
+        </Badge>
+      ),
+    },
+  ]
 
+  return (
+    <div className="ax-page">
       <Bildirim tip="hata" mesaj={hata} />
       <Bildirim tip="basari" mesaj={basari} />
 
-      {formAcik && (
+      <Table
+        baslik="Lisans Paketleri"
+        kolonlar={kolonlar}
+        veriler={paketler}
+        anahtar={(p) => p.Id}
+        yukleniyorMu={yukleniyor}
+        islemBaslik="İşlem"
+        ustAksiyon={
+          <button type="button" className="ax-btn ax-btn--primary" onClick={yeniAc}>
+            Yeni Paket
+          </button>
+        }
+        satirAksiyon={(p) => (
+          <Dropdown
+            ariaLabel={`${p.PaketAdi} işlemleri`}
+            ikonMu
+            ogeler={[
+              {
+                id: 'duzenle',
+                label: 'Düzenle',
+                onClick: () => duzenleAc(p),
+              },
+              {
+                id: 'pasif',
+                label: 'Pasif Yap',
+                dangerMi: true,
+                disabledMi: !p.AktifMi,
+                onClick: () => void pasifYap(p),
+              },
+              { id: 'sep', label: '', ayiriciMi: true },
+              {
+                id: 'sil',
+                label: 'Sil',
+                dangerMi: true,
+                onClick: () => void sil(p),
+              },
+            ]}
+          />
+        )}
+        bosBaslik="Paket bulunamadı"
+        bosAciklama="Henüz lisans paketi tanımlanmamış."
+      />
+
+      <Dialog
+        acik={formAcik}
+        onKapat={formuSifirla}
+        baslik={duzenlenen ? 'Paket Düzenle' : 'Yeni Paket'}
+        boyut="lg"
+        kaydediliyorMu={kaydediliyor}
+        onKaydet={() => {
+          const form = document.getElementById(FORM_ID) as HTMLFormElement | null
+          form?.requestSubmit()
+        }}
+      >
         <LisansPaketiForm
-          baslik={duzenlenen ? 'Paket Düzenle' : 'Yeni Paket'}
+          formId={FORM_ID}
           paketAdi={paketAdi}
           aciklama={aciklama}
           maksimumKullaniciSayisi={maksimumKullaniciSayisi}
           maksimumSubeSayisi={maksimumSubeSayisi}
           modulListesi={modulListesi}
           aktifMi={aktifMi}
-          kaydediliyor={kaydediliyor}
           onPaketAdi={setPaketAdi}
           onAciklama={setAciklama}
           onMaksimumKullaniciSayisi={setMaksimumKullaniciSayisi}
@@ -185,17 +280,8 @@ function LisansPaketleri() {
           onModulToggle={modulToggle}
           onAktifMi={setAktifMi}
           onSubmit={(e) => void kaydet(e)}
-          onIptal={formuSifirla}
         />
-      )}
-
-      <LisansPaketiListesi
-        paketler={paketler}
-        yukleniyor={yukleniyor}
-        onDuzenle={duzenleAc}
-        onPasifYap={(p) => void pasifYap(p)}
-        onSil={(p) => void sil(p)}
-      />
+      </Dialog>
     </div>
   )
 }

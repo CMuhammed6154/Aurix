@@ -1,15 +1,15 @@
 import type { FormEvent } from 'react'
 import { LISANS_MODULLERI } from '../models/LisansPaketi'
+import { FormField, Input, Select, Textarea } from './ui'
 
 type Props = {
-  baslik: string
   paketAdi: string
   aciklama: string
   maksimumKullaniciSayisi: number
   maksimumSubeSayisi: number
   modulListesi: string[]
   aktifMi: boolean
-  kaydediliyor: boolean
+  formId?: string
   onPaketAdi: (v: string) => void
   onAciklama: (v: string) => void
   onMaksimumKullaniciSayisi: (v: number) => void
@@ -17,55 +17,77 @@ type Props = {
   onModulToggle: (modul: string, secili: boolean) => void
   onAktifMi: (v: boolean) => void
   onSubmit: (e: FormEvent) => void
-  onIptal: () => void
 }
 
 function LisansPaketiForm(props: Props) {
   return (
-    <form className="form-kutu genis" onSubmit={props.onSubmit} noValidate>
-      <h3>{props.baslik}</h3>
+    <form
+      id={props.formId}
+      className="ax-form-grid"
+      onSubmit={props.onSubmit}
+      noValidate
+    >
+      <FormField label="Paket adı" htmlFor="paketAdi" zorunluMu>
+        <Input
+          id="paketAdi"
+          value={props.paketAdi}
+          onChange={(e) => props.onPaketAdi(e.target.value)}
+          required
+        />
+      </FormField>
 
-      <label htmlFor="paketAdi">Paket Adı</label>
-      <input
-        id="paketAdi"
-        value={props.paketAdi}
-        onChange={(e) => props.onPaketAdi(e.target.value)}
-        required
-      />
+      <FormField label="Durum" htmlFor="paketAktif">
+        <Select
+          id="paketAktif"
+          value={props.aktifMi ? 'aktif' : 'pasif'}
+          onChange={(e) => props.onAktifMi(e.target.value === 'aktif')}
+          options={[
+            { value: 'aktif', label: 'Aktif' },
+            { value: 'pasif', label: 'Pasif' },
+          ]}
+        />
+      </FormField>
 
-      <label htmlFor="aciklama">Açıklama</label>
-      <textarea
-        id="aciklama"
-        value={props.aciklama}
-        onChange={(e) => props.onAciklama(e.target.value)}
-        rows={3}
-      />
+      <FormField label="Açıklama" htmlFor="aciklama" className="ax-field--full">
+        <Textarea
+          id="aciklama"
+          value={props.aciklama}
+          onChange={(e) => props.onAciklama(e.target.value)}
+          rows={3}
+        />
+      </FormField>
 
-      <label htmlFor="maxKullanici">Maksimum Kullanıcı Sayısı</label>
-      <input
-        id="maxKullanici"
-        type="number"
-        min={1}
-        value={props.maksimumKullaniciSayisi}
-        onChange={(e) => props.onMaksimumKullaniciSayisi(Number(e.target.value) || 1)}
-        required
-      />
+      <FormField label="Max kullanıcı" htmlFor="maxKullanici" zorunluMu>
+        <Input
+          id="maxKullanici"
+          type="number"
+          min={1}
+          value={String(props.maksimumKullaniciSayisi)}
+          onChange={(e) =>
+            props.onMaksimumKullaniciSayisi(Number(e.target.value) || 1)
+          }
+          required
+        />
+      </FormField>
 
-      <label htmlFor="maxSube">Maksimum Şube Sayısı</label>
-      <input
-        id="maxSube"
-        type="number"
-        min={1}
-        value={props.maksimumSubeSayisi}
-        onChange={(e) => props.onMaksimumSubeSayisi(Number(e.target.value) || 1)}
-        required
-      />
+      <FormField label="Max şube" htmlFor="maxSube" zorunluMu>
+        <Input
+          id="maxSube"
+          type="number"
+          min={1}
+          value={String(props.maksimumSubeSayisi)}
+          onChange={(e) =>
+            props.onMaksimumSubeSayisi(Number(e.target.value) || 1)
+          }
+          required
+        />
+      </FormField>
 
-      <fieldset className="form-fieldset">
-        <legend>Aktif Modüller</legend>
-        <div className="checkbox-grid">
+      <fieldset className="ax-field ax-field--full ax-fieldset">
+        <legend className="ax-fieldset__legend">Aktif modüller</legend>
+        <div className="ax-checkbox-grid">
           {LISANS_MODULLERI.map((modul) => (
-            <label key={modul} className="checkbox-satir" htmlFor={`modul-${modul}`}>
+            <label key={modul} className="ax-checkbox" htmlFor={`modul-${modul}`}>
               <input
                 id={`modul-${modul}`}
                 type="checkbox"
@@ -77,25 +99,6 @@ function LisansPaketiForm(props: Props) {
           ))}
         </div>
       </fieldset>
-
-      <label htmlFor="paketAktif">Aktif Mi</label>
-      <select
-        id="paketAktif"
-        value={props.aktifMi ? 'aktif' : 'pasif'}
-        onChange={(e) => props.onAktifMi(e.target.value === 'aktif')}
-      >
-        <option value="aktif">Aktif</option>
-        <option value="pasif">Pasif</option>
-      </select>
-
-      <div className="form-aksiyonlar">
-        <button className="birincil-dugme" type="submit" disabled={props.kaydediliyor}>
-          {props.kaydediliyor ? 'Kaydediliyor...' : 'Kaydet'}
-        </button>
-        <button type="button" className="ikincil-dugme" onClick={props.onIptal}>
-          İptal
-        </button>
-      </div>
     </form>
   )
 }

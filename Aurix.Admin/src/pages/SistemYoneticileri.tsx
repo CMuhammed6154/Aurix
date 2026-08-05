@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import Bildirim from '../components/Bildirim'
+import {
+  Badge,
+  Dropdown,
+  Table,
+  type TableColumn,
+} from '../components/ui'
 import type { SistemYoneticisi } from '../models/SistemYoneticisi'
 import {
   sistemYoneticisiPasifYap,
@@ -17,8 +24,7 @@ function SistemYoneticileri() {
     try {
       setYukleniyor(true)
       setHata('')
-      const veri = await sistemYoneticileriniGetir()
-      setYoneticiler(veri)
+      setYoneticiler(await sistemYoneticileriniGetir())
     } catch {
       setHata('Sistem yöneticileri yüklenemedi. API çalışıyor mu kontrol edin.')
     } finally {
@@ -40,72 +46,69 @@ function SistemYoneticileri() {
     }
   }
 
+  const kolonlar: TableColumn<SistemYoneticisi>[] = [
+    { id: 'ad', baslik: 'Ad Soyad', hucre: (y) => y.AdSoyad },
+    { id: 'email', baslik: 'Email', hucre: (y) => y.Email },
+    {
+      id: 'durum',
+      baslik: 'Durum',
+      hucre: (y) => (
+        <Badge variant={y.AktifMi ? 'success' : 'neutral'}>
+          {y.AktifMi ? 'Aktif' : 'Pasif'}
+        </Badge>
+      ),
+    },
+    {
+      id: 'tarih',
+      baslik: 'Oluşturma Tarihi',
+      gizle: 'sm',
+      hucre: (y) => tarihSaatGoster(y.OlusturmaTarihi),
+    },
+  ]
+
   return (
-    <div className="sayfa">
-      <div className="ust-araclar">
-        <Link className="birincil-dugme" to="/yonetim/sistem-yoneticileri/yeni">
-          Yeni Yönetici
-        </Link>
-      </div>
+    <div className="ax-page">
+      <Bildirim tip="hata" mesaj={hata} />
 
-      {hata && <div className="hata">{hata}</div>}
-
-      <div className="tablo-sarici">
-        <table>
-          <thead>
-            <tr>
-              <th>Ad Soyad</th>
-              <th>Email</th>
-              <th>Durum</th>
-              <th>Oluşturma Tarihi</th>
-              <th>İşlemler</th>
-            </tr>
-          </thead>
-          <tbody>
-            {yukleniyor ? (
-              <tr>
-                <td colSpan={5} className="bos-satir">
-                  Yükleniyor...
-                </td>
-              </tr>
-            ) : yoneticiler.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="bos-satir">
-                  Kayıt bulunamadı.
-                </td>
-              </tr>
-            ) : (
-              yoneticiler.map((yonetici) => (
-                <tr key={yonetici.Id}>
-                  <td>{yonetici.AdSoyad}</td>
-                  <td>{yonetici.Email}</td>
-                  <td>{yonetici.AktifMi ? 'Aktif' : 'Pasif'}</td>
-                  <td>{tarihSaatGoster(yonetici.OlusturmaTarihi)}</td>
-                  <td>
-                    <div className="islem-grup">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          navigate(`/yonetim/sistem-yoneticileri/duzenle/${yonetici.Id}`)
-                        }
-                      >
-                        Düzenle
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void pasifYap(yonetici.Id)}
-                        disabled={!yonetici.AktifMi}
-                      >
-                        Pasif Yap
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <Table
+        baslik="Sistem Yöneticileri"
+        kolonlar={kolonlar}
+        veriler={yoneticiler}
+        anahtar={(y) => y.Id}
+        yukleniyorMu={yukleniyor}
+        islemBaslik="İşlem"
+        ustAksiyon={
+          <Link
+            to="/yonetim/sistem-yoneticileri/yeni"
+            className="ax-btn ax-btn--primary"
+          >
+            Yeni Yönetici
+          </Link>
+        }
+        satirAksiyon={(y) => (
+          <Dropdown
+            ariaLabel={`${y.AdSoyad} işlemleri`}
+            ikonMu
+            ogeler={[
+              {
+                id: 'duzenle',
+                label: 'Düzenle',
+                onClick: () =>
+                  navigate(`/yonetim/sistem-yoneticileri/duzenle/${y.Id}`),
+              },
+              {
+                id: 'pasif',
+                label: 'Pasif Yap',
+                dangerMi: true,
+                disabledMi: !y.AktifMi,
+                onClick: () => void pasifYap(y.Id),
+              },
+            ]}
+          />
+        )}
+        bosBaslik="Yönetici bulunamadı"
+        bosAciklama="Henüz sistem yöneticisi kaydı yok."
+      />
     </div>
   )
 }

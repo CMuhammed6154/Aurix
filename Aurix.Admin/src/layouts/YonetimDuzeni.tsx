@@ -26,6 +26,7 @@ const menuOgeleri: SidebarMenuOgesi[] = [
   { yol: '/yonetim/sistem-yoneticileri', etiket: 'Sistem Yöneticileri', ikon: <IkonKullanici /> },
   { yol: '/yonetim/guncellemeler', etiket: 'Güncellemeler', ikon: <IkonGuncelleme /> },
   { yol: '/yonetim/sistem-loglari', etiket: 'Sistem Logları', ikon: <IkonLog /> },
+  { yol: '/yonetim/hata-loglari', etiket: 'Hata Logları', ikon: <IkonLog /> },
   { yol: '/yonetim/ayarlar', etiket: 'Ayarlar', ikon: <IkonAyar /> },
 ]
 
@@ -42,6 +43,7 @@ const sayfaBasliklari: Record<string, string> = {
   '/yonetim/guncellemeler/yeni': 'Yeni Güncelleme',
   '/yonetim/loglar': 'Sistem Logları',
   '/yonetim/sistem-loglari': 'Sistem Logları',
+  '/yonetim/hata-loglari': 'Hata Logları',
   '/yonetim/ayarlar': 'Ayarlar · Duyurular',
 }
 

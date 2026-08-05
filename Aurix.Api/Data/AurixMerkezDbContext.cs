@@ -19,6 +19,7 @@ public class AurixMerkezDbContext : DbContext
     public DbSet<FirmaSube> FirmaSube => Set<FirmaSube>();
     public DbSet<DosyaBilgisi> DosyaBilgileri => Set<DosyaBilgisi>();
     public DbSet<Bildirim> Bildirimler => Set<Bildirim>();
+    public DbSet<HataLog> HataLoglari => Set<HataLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -76,6 +77,21 @@ public class AurixMerkezDbContext : DbContext
             e.HasIndex(b => b.KullaniciId);
             e.HasIndex(b => b.OkunduMu);
             e.HasIndex(b => b.AktifMi);
+        });
+
+        modelBuilder.Entity<HataLog>(e =>
+        {
+            e.ToTable("HataLoglari");
+            e.HasKey(h => h.Id);
+            e.HasOne(h => h.Firma)
+                .WithMany()
+                .HasForeignKey(h => h.FirmaId)
+                .OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(h => h.OlusturmaTarihi);
+            e.HasIndex(h => h.FirmaId);
+            e.HasIndex(h => h.HataKodu);
+            e.HasIndex(h => h.Durum);
+            e.HasIndex(h => h.KullaniciId);
         });
     }
 }

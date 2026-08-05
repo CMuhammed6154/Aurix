@@ -212,6 +212,39 @@ CREATE INDEX IF NOT EXISTS "IX_Bildirimler_OlusturmaTarihi"
     ON "Bildirimler" ("OlusturmaTarihi" DESC);
 
 
+CREATE TABLE IF NOT EXISTS "HataLoglari"
+(
+    "Id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "FirmaId" INTEGER NULL,
+    "KullaniciId" INTEGER NULL,
+    "HataKodu" VARCHAR(50) NOT NULL DEFAULT 'ERR_500',
+    "HataMesaji" TEXT NOT NULL DEFAULT '',
+    "StackTrace" TEXT NOT NULL DEFAULT '',
+    "RequestUrl" VARCHAR(500) NOT NULL DEFAULT '',
+    "HttpMethod" VARCHAR(20) NOT NULL DEFAULT '',
+    "IpAdresi" VARCHAR(100) NOT NULL DEFAULT '',
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "Durum" VARCHAR(30) NOT NULL DEFAULT 'Yeni',
+    CONSTRAINT "FK_HataLoglari_Firma" FOREIGN KEY ("FirmaId")
+        REFERENCES "Firma" ("Id") ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS "IX_HataLoglari_OlusturmaTarihi"
+    ON "HataLoglari" ("OlusturmaTarihi" DESC);
+
+CREATE INDEX IF NOT EXISTS "IX_HataLoglari_FirmaId"
+    ON "HataLoglari" ("FirmaId");
+
+CREATE INDEX IF NOT EXISTS "IX_HataLoglari_HataKodu"
+    ON "HataLoglari" ("HataKodu");
+
+CREATE INDEX IF NOT EXISTS "IX_HataLoglari_Durum"
+    ON "HataLoglari" ("Durum");
+
+CREATE INDEX IF NOT EXISTS "IX_HataLoglari_KullaniciId"
+    ON "HataLoglari" ("KullaniciId");
+
+
 CREATE TABLE IF NOT EXISTS "FirmaSube"
 (
     "Id" SERIAL PRIMARY KEY,

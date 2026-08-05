@@ -1,0 +1,56 @@
+namespace Aurix.Api.Exceptions;
+
+/// <summary>İş kuralı / bilinen uygulama hataları — GlobalExceptionHandler tarafından sınıflandırılır.</summary>
+public class AurixException : Exception
+{
+    public string Kod { get; }
+    public string Kategori { get; }
+    public int StatusCode { get; }
+
+    public AurixException(
+        string mesaj,
+        string kod,
+        string kategori,
+        int statusCode = 400) : base(mesaj)
+    {
+        Kod = kod;
+        Kategori = kategori;
+        StatusCode = statusCode;
+    }
+}
+
+public sealed class AurixValidationException : AurixException
+{
+    public AurixValidationException(string mesaj)
+        : base(mesaj, DTOs.HataKodlari.Validation, DTOs.HataKategorileri.Validation, 400)
+    {
+    }
+}
+
+public sealed class AurixBusinessException : AurixException
+{
+    public AurixBusinessException(string mesaj, string? kod = null)
+        : base(mesaj, kod ?? DTOs.HataKodlari.Business, DTOs.HataKategorileri.Business, 400)
+    {
+    }
+}
+
+public sealed class AurixNotFoundException : AurixException
+{
+    public AurixNotFoundException(string mesaj = "Kayıt bulunamadı.")
+        : base(mesaj, DTOs.HataKodlari.NotFound, DTOs.HataKategorileri.NotFound, 404)
+    {
+    }
+}
+
+public sealed class AurixAuthorizationException : AurixException
+{
+    public AurixAuthorizationException(string mesaj = "Bu işlem için yetkiniz yok.", bool yetkisizMi = false)
+        : base(
+            mesaj,
+            yetkisizMi ? DTOs.HataKodlari.Unauthorized : DTOs.HataKodlari.Forbidden,
+            DTOs.HataKategorileri.Authorization,
+            yetkisizMi ? 401 : 403)
+    {
+    }
+}

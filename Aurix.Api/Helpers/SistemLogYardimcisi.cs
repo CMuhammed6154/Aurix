@@ -60,6 +60,12 @@ public static class SistemLogYardimcisi
             return "Bildirim";
         }
 
+        if (kod.Contains("Hata", StringComparison.OrdinalIgnoreCase) ||
+            kod.Contains("SistemHatasi", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Hata";
+        }
+
         return "Sistem";
     }
 
