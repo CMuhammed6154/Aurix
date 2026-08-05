@@ -245,6 +245,65 @@ CREATE INDEX IF NOT EXISTS "IX_HataLoglari_KullaniciId"
     ON "HataLoglari" ("KullaniciId");
 
 
+CREATE TABLE IF NOT EXISTS "YedekKayitlari"
+(
+    "Id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "FirmaId" INTEGER NULL,
+    "DosyaAdi" VARCHAR(255) NOT NULL,
+    "DosyaYolu" VARCHAR(500) NOT NULL,
+    "DosyaBoyutu" BIGINT NOT NULL DEFAULT 0,
+    "YedekTuru" VARCHAR(30) NOT NULL DEFAULT 'Manuel',
+    "Durum" VARCHAR(30) NOT NULL DEFAULT 'Bekliyor',
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "OlusturanKullaniciId" INTEGER NULL,
+    "TamamlanmaTarihi" TIMESTAMP NULL,
+    "HataMesaji" TEXT NOT NULL DEFAULT '',
+    CONSTRAINT "FK_YedekKayitlari_Firma" FOREIGN KEY ("FirmaId")
+        REFERENCES "Firma" ("Id") ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS "IX_YedekKayitlari_OlusturmaTarihi"
+    ON "YedekKayitlari" ("OlusturmaTarihi" DESC);
+
+CREATE INDEX IF NOT EXISTS "IX_YedekKayitlari_FirmaId"
+    ON "YedekKayitlari" ("FirmaId");
+
+CREATE INDEX IF NOT EXISTS "IX_YedekKayitlari_Durum"
+    ON "YedekKayitlari" ("Durum");
+
+CREATE INDEX IF NOT EXISTS "IX_YedekKayitlari_YedekTuru"
+    ON "YedekKayitlari" ("YedekTuru");
+
+
+CREATE TABLE IF NOT EXISTS "YedeklemeAyar"
+(
+    "Id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "FirmaId" INTEGER NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "YedeklemePeriyodu" VARCHAR(20) NOT NULL DEFAULT 'Gunluk',
+    "CalismaSaati" TIME NOT NULL DEFAULT TIME '03:00',
+    "SonCalismaTarihi" TIMESTAMP NULL,
+    "SonrakiCalismaTarihi" TIMESTAMP NULL,
+    "SaklamaGunSayisi" INTEGER NOT NULL DEFAULT 30,
+    CONSTRAINT "FK_YedeklemeAyar_Firma" FOREIGN KEY ("FirmaId")
+        REFERENCES "Firma" ("Id") ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_YedeklemeAyar_FirmaId"
+    ON "YedeklemeAyar" ("FirmaId")
+    WHERE "FirmaId" IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_YedeklemeAyar_Merkez"
+    ON "YedeklemeAyar" ((1))
+    WHERE "FirmaId" IS NULL;
+
+CREATE INDEX IF NOT EXISTS "IX_YedeklemeAyar_AktifMi"
+    ON "YedeklemeAyar" ("AktifMi");
+
+CREATE INDEX IF NOT EXISTS "IX_YedeklemeAyar_SonrakiCalismaTarihi"
+    ON "YedeklemeAyar" ("SonrakiCalismaTarihi");
+
+
 CREATE TABLE IF NOT EXISTS "FirmaSube"
 (
     "Id" SERIAL PRIMARY KEY,
