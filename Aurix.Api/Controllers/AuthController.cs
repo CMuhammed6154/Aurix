@@ -1,7 +1,9 @@
 ﻿using Aurix.Application.DTOs;
+using Aurix.Application.Options;
 using Aurix.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Aurix.Api.Controllers;
 
@@ -17,6 +19,7 @@ public class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingAyarlari.KimlikGirisPolicy)]
     [HttpPost("login")]
     public async Task<ActionResult<AuthYanitDto>> Login([FromBody] AuthLoginIstekDto istek)
     {
@@ -38,6 +41,7 @@ public class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingAyarlari.KimlikGirisPolicy)]
     [HttpPost("refresh")]
     public async Task<ActionResult<AuthYanitDto>> Refresh([FromBody] AuthRefreshIstekDto istek)
     {

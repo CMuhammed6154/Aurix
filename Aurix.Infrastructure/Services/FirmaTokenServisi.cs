@@ -52,8 +52,7 @@ public class FirmaTokenServisi : IFirmaTokenServisi
 #pragma warning disable IDE0060 // firmaAdi imza uyumluluğu için tutulur
         _ = firmaAdi;
 #pragma warning restore IDE0060
-        // Geçiş: FirmaId claim hâlâ üretilir (uyumluluk + çapraz doğrulama).
-        // Tenant çözümleme subdomain / TenantContext ile yapılır; bu claim kaldırılmaya hazır.
+        // FirmaId claim: policy + çapraz tenant uyum. Tenant çözümleme subdomain / X-AltAlanAdi ile.
         var claims = new List<Claim>
         {
             new("KullaniciId", kullaniciId.ToString()),

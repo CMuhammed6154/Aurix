@@ -3,9 +3,10 @@
 namespace Aurix.Infrastructure.Database.Migrasyon;
 
 /// <summary>
-/// Merkez migration SQL dosyalarını okur.
-/// Öncelik: ContentRoot/sql/merkez-migrasyon → çıktı dizini → gömülü kaynak.
-/// Dosya adı: 001_Aciklama.sql veya V001__Aciklama.sql
+/// Merkez migration SQL dosyalarını okur (opsiyonel klasör).
+/// Klasör yoksa gömülü MerkezMigrasyonKayitDefteri kullanılır.
+/// Dosya adı (varsa): 001_Aciklama.sql veya V001__Aciklama.sql
+/// Şema kaynağı: sql/aurix_sema.sql BÖLÜM 3A
 /// </summary>
 public sealed class MerkezMigrasyonDosyaOkuyucu : IMerkezMigrasyonDosyaOkuyucu
 {

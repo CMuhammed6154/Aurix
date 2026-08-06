@@ -42,6 +42,8 @@ public static class HataKodlari
     public const string TenantUyusmazlik = "ERR_TENANT_UYUSMAZLIK";
     public const string NotFound = "ERR_404";
     public const string Conflict = "ERR_CONFLICT";
+    /// <summary>Rate limit aşıldı (HTTP 429).</summary>
+    public const string RateLimit = "ERR_RATE_LIMIT";
     public const string Business = "ERR_BUSINESS";
     public const string System = "ERR_500";
 }

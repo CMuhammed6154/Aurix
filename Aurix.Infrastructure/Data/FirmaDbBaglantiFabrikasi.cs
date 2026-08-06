@@ -36,7 +36,7 @@ public sealed class FirmaDbBaglantiFabrikasi : IFirmaDbBaglantiFabrikasi
         ClaimsPrincipal kullanici,
         CancellationToken iptalToken = default)
     {
-        // Tenant varsa FirmaOturumBaglantiServisi zaten TenantContext kullanır.
+        // TenantContext zorunlu; JWT yalnızca uyum kontrolü (FirmaOturumBaglantiServisi).
         _ = iptalToken;
         return _oturumBaglanti.AcAsync(kullanici);
     }

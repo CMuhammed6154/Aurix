@@ -12,7 +12,7 @@ public interface IFirmaDbBaglantiFabrikasi
     /// <summary>Aktif TenantContext üzerinden bağlantı açar (zorunlu tenant).</summary>
     Task<NpgsqlConnection> AcTenantAsync(CancellationToken iptalToken = default);
 
-    /// <summary>Firma JWT oturumu (TenantContext varsa onu kullanır; yoksa JWT fallback).</summary>
+    /// <summary>Firma kullanıcı oturumu: TenantContext zorunlu + JWT tenant uyum kontrolü.</summary>
     Task<NpgsqlConnection> AcOturumAsync(
         ClaimsPrincipal kullanici,
         CancellationToken iptalToken = default);

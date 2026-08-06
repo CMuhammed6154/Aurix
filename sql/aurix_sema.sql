@@ -1,13 +1,19 @@
 -- ============================================================
--- Aurix — Tek şema dosyası (yalnızca CREATE)
--- INSERT / seed / test yok.
+-- Aurix — Tek şema dosyası
+--
+-- BÖLÜM 1–2: CREATE (yeni kurulum; idempotent IF NOT EXISTS)
+-- BÖLÜM 3:   Mevcut DB yükseltmeleri (ALTER / DO; idempotent)
 --
 -- Seed (rol/sayfa/yetki, şube): API / FirmaSemaOlusturucu / Admin sync.
--- Mevcut tenant güncellemesi: bu dosyadaki CREATE IF NOT EXISTS
---   ilgili DB'de yeniden çalıştırılabilir (idempotent).
 --
--- 1) Merkez:  CREATE DATABASE sonrası aurix_merkez'e bağlanın → BÖLÜM 1
--- 2) Firma:   Her firma DB'sinde BÖLÜM 2 çalıştırılır
+-- Kullanım:
+--   1) Merkez: CREATE DATABASE sonrası aurix_merkez'e bağlanın → BÖLÜM 1
+--      (mevcut merkez için eksik kolonlar: BÖLÜM 3A)
+--   2) Firma:  Her firma DB'sinde BÖLÜM 2
+--      (mevcut tenant için yükseltme: BÖLÜM 3B)
+--
+-- API migrasyon: MerkezMigrasyonKayitDefteri + FirmaMigrasyonKayitDefteri (gömülü SQL).
+-- Manuel / yeni kurulum: bu dosya (BÖLÜM 1–2 CREATE, BÖLÜM 3 yükseltme).
 -- ============================================================
 
 
@@ -108,7 +114,7 @@ CREATE TABLE IF NOT EXISTS "SistemYoneticisi"
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_SistemYoneticisi_Email"
     ON "SistemYoneticisi" ("Email");
 
--- Merkez DB migration takip (V1 öncesi Madde 5)
+
 CREATE TABLE IF NOT EXISTS "SistemVersiyonlari"
 (
     "Id" SERIAL PRIMARY KEY,
@@ -237,37 +243,6 @@ CREATE TABLE IF NOT EXISTS "Bildirimler"
     CONSTRAINT "FK_Bildirimler_Firma" FOREIGN KEY ("FirmaId")
         REFERENCES "Firma" ("Id") ON DELETE CASCADE
 );
-
-ALTER TABLE "Bildirimler"
-    ADD COLUMN IF NOT EXISTS "AdminKaynakliMi" BOOLEAN NOT NULL DEFAULT FALSE;
-
-ALTER TABLE "Bildirimler"
-    ADD COLUMN IF NOT EXISTS "DuyuruMu" BOOLEAN NOT NULL DEFAULT FALSE;
-
--- Sistem (FirmaId null) kayıtları admin kaynaklı kabul edilir
-UPDATE "Bildirimler"
-SET "AdminKaynakliMi" = TRUE
-WHERE "FirmaId" IS NULL AND "AdminKaynakliMi" = FALSE;
-
--- Eski otomatik olay bildirimlerini duyuru dışı bırak; gerçek duyuruları işaretle
-UPDATE "Bildirimler"
-SET "DuyuruMu" = FALSE
-WHERE "Baslik" IN (
-    'Yeni kullanıcı oluşturuldu',
-    'Yetki değiştirildi',
-    'Otomatik yedek alındı',
-    'Otomatik yedekleme hatası'
-);
-
-UPDATE "Bildirimler"
-SET "DuyuruMu" = TRUE
-WHERE "DuyuruMu" = FALSE
-  AND "Baslik" NOT IN (
-    'Yeni kullanıcı oluşturuldu',
-    'Yetki değiştirildi',
-    'Otomatik yedek alındı',
-    'Otomatik yedekleme hatası'
-  );
 
 CREATE INDEX IF NOT EXISTS "IX_Bildirimler_FirmaId"
     ON "Bildirimler" ("FirmaId");
@@ -421,6 +396,7 @@ CREATE INDEX IF NOT EXISTS "IX_FirmaSube_FirmaId_AktifMi"
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_FirmaSube_FirmaId_SubeKodu"
     ON "FirmaSube" ("FirmaId", LOWER(TRIM("SubeKodu")))
     WHERE TRIM("SubeKodu") <> '';
+
 
 
 -- ============================================================
@@ -642,7 +618,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS "IX_FirmaAyar_TekKayit"
 CREATE INDEX IF NOT EXISTS "IX_FirmaAyar_VarsayilanSubeId"
     ON "FirmaAyar" ("VarsayilanSubeId");
 
--- Tenant şema sürüm takibi (V1 Sprint 0)
+
 CREATE TABLE IF NOT EXISTS "SistemVersiyon"
 (
     "Id" SERIAL PRIMARY KEY,
@@ -660,3 +636,132 @@ CREATE UNIQUE INDEX IF NOT EXISTS "IX_SistemVersiyon_Versiyon_Basarili"
 
 CREATE INDEX IF NOT EXISTS "IX_SistemVersiyon_OlusturmaTarihi"
     ON "SistemVersiyon" ("OlusturmaTarihi" DESC);
+
+
+
+-- ============================================================
+-- BÖLÜM 3 — MEVCUT VERİTABANI YÜKSELTMELERİ (idempotent)
+-- Eski kurulumları güncel şemaya getirir.
+-- Yeni kurulumda BÖLÜM 1–2 yeterli; BÖLÜM 3 zararsız yeniden çalışır.
+-- Kaynak: MerkezMigrasyonKayitDefteri / FirmaMigrasyonKayitDefteri (gömülü)
+-- ============================================================
+
+
+-- ------------------------------------------------------------
+-- BÖLÜM 3A — Merkez (aurix_merkez)
+-- Eşdeğer: MerkezMigrasyonKayitDefteri V001
+-- ------------------------------------------------------------
+
+ALTER TABLE "Bildirimler"
+    ADD COLUMN IF NOT EXISTS "AdminKaynakliMi" BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE "Bildirimler"
+    ADD COLUMN IF NOT EXISTS "DuyuruMu" BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE "SistemYoneticisi"
+    ADD COLUMN IF NOT EXISTS "BasarisizGirisSayisi" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "SistemYoneticisi"
+    ADD COLUMN IF NOT EXISTS "SonBasarisizGirisTarihi" TIMESTAMP NULL;
+
+ALTER TABLE "SistemYoneticisi"
+    ADD COLUMN IF NOT EXISTS "KilitBitisTarihi" TIMESTAMP NULL;
+
+-- Sistem (FirmaId null) kayıtları admin kaynaklı kabul edilir
+UPDATE "Bildirimler"
+SET "AdminKaynakliMi" = TRUE
+WHERE "FirmaId" IS NULL AND "AdminKaynakliMi" = FALSE;
+
+-- Eski otomatik olay bildirimlerini duyuru dışı bırak; gerçek duyuruları işaretle
+UPDATE "Bildirimler"
+SET "DuyuruMu" = FALSE
+WHERE "Baslik" IN (
+    'Yeni kullanıcı oluşturuldu',
+    'Yetki değiştirildi',
+    'Otomatik yedek alındı',
+    'Otomatik yedekleme hatası'
+);
+
+UPDATE "Bildirimler"
+SET "DuyuruMu" = TRUE
+WHERE "DuyuruMu" = FALSE
+  AND "Baslik" NOT IN (
+    'Yeni kullanıcı oluşturuldu',
+    'Yetki değiştirildi',
+    'Otomatik yedek alındı',
+    'Otomatik yedekleme hatası'
+  );
+
+CREATE INDEX IF NOT EXISTS "IX_Bildirimler_AdminKaynakliMi"
+    ON "Bildirimler" ("AdminKaynakliMi");
+
+CREATE INDEX IF NOT EXISTS "IX_Bildirimler_DuyuruMu"
+    ON "Bildirimler" ("DuyuruMu");
+
+-- Manuel uyguladıysanız merkez migrasyon v1 kaydı (isteğe bağlı)
+INSERT INTO "SistemVersiyonlari" ("Versiyon", "Aciklama", "UygulamaTarihi")
+SELECT 1, '001_BildirimDuyuruVeGirisGuvenlik: aurix_sema BÖLÜM 3A', NOW()
+WHERE NOT EXISTS (SELECT 1 FROM "SistemVersiyonlari" WHERE "Versiyon" = 1);
+
+
+-- ------------------------------------------------------------
+-- BÖLÜM 3B — Firma DB (her tenant)
+-- Eşdeğer: FirmaMigrasyonKayitDefteri 002 + 003
+-- ------------------------------------------------------------
+
+-- RefreshToken: düz metin Token → TokenHash (eski oturumlar sıfırlanır)
+DO $mig$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'RefreshToken'
+          AND column_name = 'Token'
+    ) THEN
+        DELETE FROM "RefreshToken";
+        ALTER TABLE "RefreshToken" RENAME COLUMN "Token" TO "TokenHash";
+
+        IF EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public'
+              AND table_name = 'RefreshToken'
+              AND column_name = 'SonKullanmaTarihi'
+        ) THEN
+            ALTER TABLE "RefreshToken" RENAME COLUMN "SonKullanmaTarihi" TO "BitisTarihi";
+        END IF;
+
+        ALTER TABLE "RefreshToken"
+            ADD COLUMN IF NOT EXISTS "KullanildiMi" BOOLEAN NOT NULL DEFAULT FALSE;
+        ALTER TABLE "RefreshToken"
+            ADD COLUMN IF NOT EXISTS "IptalEdildiMi" BOOLEAN NOT NULL DEFAULT FALSE;
+
+        IF EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public'
+              AND table_name = 'RefreshToken'
+              AND column_name = 'AktifMi'
+        ) THEN
+            ALTER TABLE "RefreshToken" DROP COLUMN "AktifMi";
+        END IF;
+
+        DROP INDEX IF EXISTS "IX_RefreshToken_Token";
+        DROP INDEX IF EXISTS "IX_RefreshToken_Aktif_SonKullanma";
+    END IF;
+END
+$mig$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_RefreshToken_TokenHash"
+    ON "RefreshToken" ("TokenHash");
+
+CREATE INDEX IF NOT EXISTS "IX_RefreshToken_Gecerlilik"
+    ON "RefreshToken" ("KullanildiMi", "IptalEdildiMi", "BitisTarihi");
+
+-- Kullanıcı giriş kilidi kolonları
+ALTER TABLE "Kullanici"
+    ADD COLUMN IF NOT EXISTS "BasarisizGirisSayisi" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "Kullanici"
+    ADD COLUMN IF NOT EXISTS "SonBasarisizGirisTarihi" TIMESTAMP NULL;
+
+ALTER TABLE "Kullanici"
+    ADD COLUMN IF NOT EXISTS "KilitBitisTarihi" TIMESTAMP NULL;

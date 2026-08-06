@@ -1,7 +1,6 @@
 ﻿using Aurix.Infrastructure.Data;
 using Aurix.Application.Helpers;
 using Aurix.Infrastructure.Tenant;
-using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using System.Security.Claims;
 
@@ -14,68 +13,43 @@ public interface IFirmaOturumBaglantiServisi
 }
 
 /// <summary>
-/// Firma DB bağlantısı. Öncelik: TenantContext (subdomain);
-/// yoksa geçiş dönemi için JWT FirmaId (eski davranış).
+/// Firma DB bağlantısı. TenantContext zorunlu (subdomain / X-AltAlanAdi).
+/// JWT yalnızca kimlik ve çapraz tenant uyum kontrolü için kullanılır.
 /// </summary>
 public class FirmaOturumBaglantiServisi : IFirmaOturumBaglantiServisi
 {
-    private readonly AurixMerkezDbContext _db;
-    private readonly IFirmaDatabaseBaglantiServisi _baglantiServisi;
     private readonly ITenantContextAccessor _tenantAccessor;
 
-    public FirmaOturumBaglantiServisi(
-        AurixMerkezDbContext db,
-        IFirmaDatabaseBaglantiServisi baglantiServisi,
-        ITenantContextAccessor tenantAccessor)
+    public FirmaOturumBaglantiServisi(ITenantContextAccessor tenantAccessor)
     {
-        _db = db;
-        _baglantiServisi = baglantiServisi;
         _tenantAccessor = tenantAccessor;
     }
 
     public Task<int> FirmaIdAlAsync(ClaimsPrincipal kullanici)
     {
-        var tenant = _tenantAccessor.Current;
-        if (tenant is not null)
-        {
-            JwtTenantUyumuDogrula(kullanici, tenant.FirmaId);
-            return Task.FromResult(tenant.FirmaId);
-        }
-
-        // Geçiş: TenantContext yoksa JWT FirmaId (kaldırılmaya hazır — tercih edilmez).
-        var firmaId = KimlikYardimcisi.FirmaIdAl(kullanici);
-        if (!firmaId.HasValue)
-        {
-            throw new UnauthorizedAccessException("Firma oturumu bulunamadı.");
-        }
-
-        return Task.FromResult(firmaId.Value);
+        var tenant = TenantAl(kullanici);
+        return Task.FromResult(tenant.FirmaId);
     }
 
     public async Task<NpgsqlConnection> AcAsync(ClaimsPrincipal kullanici)
     {
+        var tenant = TenantAl(kullanici);
+        var baglanti = new NpgsqlConnection(tenant.ConnectionString);
+        await baglanti.OpenAsync();
+        return baglanti;
+    }
+
+    private TenantContext TenantAl(ClaimsPrincipal kullanici)
+    {
         var tenant = _tenantAccessor.Current;
-        if (tenant is not null)
+        if (tenant is null)
         {
-            JwtTenantUyumuDogrula(kullanici, tenant.FirmaId);
-            var baglanti = new NpgsqlConnection(tenant.ConnectionString);
-            await baglanti.OpenAsync();
-            return baglanti;
+            throw new UnauthorizedAccessException(
+                "Tenant bağlamı yok. İstek subdomain veya X-AltAlanAdi ile firmaya çözümlenemedi.");
         }
 
-        var firmaId = await FirmaIdAlAsync(kullanici);
-        var firma = await _db.Firma.AsNoTracking().FirstOrDefaultAsync(f => f.Id == firmaId);
-        if (firma is null || !firma.AktifMi)
-        {
-            throw new UnauthorizedAccessException("Firma hesabı aktif değil.");
-        }
-
-        if (string.IsNullOrWhiteSpace(firma.SifreliBaglantiBilgisi))
-        {
-            throw new InvalidOperationException("Firma veritabanı bağlantısı bulunamadı.");
-        }
-
-        return await _baglantiServisi.AcAsync(firma.SifreliBaglantiBilgisi);
+        JwtTenantUyumuDogrula(kullanici, tenant.FirmaId);
+        return tenant;
     }
 
     private static void JwtTenantUyumuDogrula(ClaimsPrincipal kullanici, int tenantFirmaId)

@@ -1,7 +1,9 @@
 ﻿using Aurix.Application.DTOs;
+using Aurix.Application.Options;
 using Aurix.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Aurix.Api.Controllers;
 
@@ -17,6 +19,7 @@ public class FirmaKimlikController : ControllerBase
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingAyarlari.KimlikGirisPolicy)]
     [HttpPost("giris")]
     public async Task<ActionResult<FirmaGirisYanitDto>> Giris([FromBody] FirmaGirisIstekDto istek)
     {

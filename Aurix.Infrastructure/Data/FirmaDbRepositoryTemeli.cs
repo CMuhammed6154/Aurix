@@ -8,8 +8,7 @@ namespace Aurix.Infrastructure.Data;
 
 /// <summary>
 /// Firma DB repository tabanı.
-/// Yeni ERP modülleri (Cari, Stok, Alış, Satış, Kasa) bu sınıftan türer.
-/// Mevcut yönetim servisleri bilinçli olarak buraya taşınmadı.
+/// Yeni ERP modülleri (Cari, Stok, Alış, Satış, Kasa) ve yönetim repository'leri bu sınıftan türer.
 /// </summary>
 public abstract class FirmaDbRepositoryTemeli : IFirmaDbRepositoryTemeli
 {
@@ -49,7 +48,7 @@ public abstract class FirmaDbRepositoryTemeli : IFirmaDbRepositoryTemeli
         CancellationToken iptalToken = default) =>
         TransactionServisi.CalistirTenantAsync(islemAdi, islem, isolationLevel, iptalToken);
 
-    /// <summary>JWT oturumu + transaction (geçiş / mevcut pattern).</summary>
+    /// <summary>Firma kullanıcı oturumu + transaction (TenantContext zorunlu).</summary>
     protected Task<T> CalistirOturumIslemiAsync<T>(
         ClaimsPrincipal kullanici,
         string islemAdi,

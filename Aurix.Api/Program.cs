@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using System.Text.Json;
+using System.Threading.RateLimiting;
 using Aurix.Application.Authorization;
 using Aurix.Infrastructure.Data;
 using Aurix.Application.DTOs;
@@ -23,6 +24,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
@@ -73,6 +75,47 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.Configure<GirisGuvenlikAyarlari>(
     builder.Configuration.GetSection(GirisGuvenlikAyarlari.BolumAdi));
+builder.Services.Configure<RateLimitingAyarlari>(
+    builder.Configuration.GetSection(RateLimitingAyarlari.BolumAdi));
+
+var rateLimitAyarlari = builder.Configuration
+    .GetSection(RateLimitingAyarlari.BolumAdi)
+    .Get<RateLimitingAyarlari>() ?? new RateLimitingAyarlari();
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, iptalToken) =>
+    {
+        var http = context.HttpContext;
+        http.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        http.Response.ContentType = "application/json";
+
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            http.Response.Headers.RetryAfter = ((int)retryAfter.TotalSeconds).ToString();
+        }
+
+        var istekId = IstekIdMiddleware.Al(http);
+        var cevap = ApiYanitFabrikasi.Hata(
+            istekId,
+            HataKodlari.RateLimit,
+            "Çok fazla istek. Lütfen kısa süre sonra tekrar deneyin.");
+        await http.Response.WriteAsJsonAsync(cevap, iptalToken);
+    };
+
+    options.AddPolicy(RateLimitingAyarlari.KimlikGirisPolicy, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, rateLimitAyarlari.PermitLimit),
+                Window = TimeSpan.FromSeconds(Math.Max(1, rateLimitAyarlari.WindowSaniye)),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
+
 builder.Services.AddSingleton<IMerkezMigrasyonDosyaOkuyucu, MerkezMigrasyonDosyaOkuyucu>();
 builder.Services.AddScoped<IMerkezMigrasyonCalistirici, MerkezMigrasyonCalistirici>();
 builder.Services.AddScoped<ITenantContextAccessor, TenantContextAccessor>();
@@ -147,7 +190,7 @@ builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, AurixAuthor
 
 builder.Services.AddAuthorization(options =>
 {
-    // Firma JWT + authenticated (tenant subdomain/header ile çözülür; FirmaId claim geçişte kalır)
+    // Firma JWT + authenticated (tenant subdomain/X-AltAlanAdi ile çözülür; FirmaId claim kimlik/uyum)
     options.AddPolicy("FirmaKullanici", policy =>
         policy.AddAuthenticationSchemes("FirmaBearer")
             .RequireAuthenticatedUser()
@@ -207,6 +250,8 @@ builder.Services.AddScoped<IFirmaSubeRepository, FirmaSubeRepository>();
 builder.Services.AddScoped<IFirmaSubeSenkronServisi, FirmaSubeSenkronServisi>();
 builder.Services.AddScoped<IFirmaSubeYonetimServisi, FirmaSubeYonetimServisi>();
 builder.Services.AddScoped<IFirmaOturumBaglantiServisi, FirmaOturumBaglantiServisi>();
+builder.Services.AddScoped<IFirmaKullaniciRepository, FirmaKullaniciRepository>();
+builder.Services.AddScoped<IFirmaRolRepository, FirmaRolRepository>();
 builder.Services.AddScoped<IFirmaKullaniciYonetimServisi, FirmaKullaniciYonetimServisi>();
 builder.Services.AddScoped<IFirmaRolYonetimServisi, FirmaRolYonetimServisi>();
 builder.Services.AddScoped<IFirmaYetkiYonetimServisi, FirmaYetkiYonetimServisi>();
@@ -265,6 +310,7 @@ app.UseMiddleware<TenantMiddleware>();
 app.UseAuthentication();
 app.UseMiddleware<SubeContextMiddleware>();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 
 app.Run();

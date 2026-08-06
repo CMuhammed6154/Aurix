@@ -28,9 +28,8 @@ public static class KimlikYardimcisi
     }
 
     /// <summary>
-    /// JWT içindeki FirmaId (geçiş dönemi).
-    /// Tenant çözümleme için kullanmayın — ITenantContextAccessor tercih edin.
-    /// Claim kaldırmaya hazır; kullanıcı kimliği / yetkiler JWT'de kalır.
+    /// JWT içindeki FirmaId claim (kimlik / policy / çapraz tenant uyum).
+    /// Tenant çözümleme kaynağı değildir — ITenantContextAccessor kullanın.
     /// </summary>
     public static int? FirmaIdAl(ClaimsPrincipal? kullanici)
     {
