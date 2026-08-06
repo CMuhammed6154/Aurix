@@ -20,6 +20,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
     private const string IslemYetkiliEkle = "CariYetkiliEkle";
     private const string IslemYetkiliGuncelle = "CariYetkiliGuncelle";
     private const string IslemYetkiliSil = "CariYetkiliSil";
+    private const string IslemHareketEkle = "CariHareketEkle";
 
     public CariRepository(
         IFirmaDbBaglantiFabrikasi baglantiFabrikasi,
@@ -392,6 +393,78 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
             iptalToken);
     }
 
+    public async Task<(decimal Borc, decimal Alacak)> BakiyeHesaplaAsync(
+        int firmaId,
+        int cariId,
+        int? subeId = null,
+        DateTime? baslangicTarihi = null,
+        DateTime? bitisTarihi = null,
+        string? hareketTipi = null,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        CariIdDogrula(cariId);
+        var tip = string.IsNullOrWhiteSpace(hareketTipi) ? null : hareketTipi.Trim();
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        var satir = await oturum.TekVeyaVarsayilanAsync<BakiyeSatiri>(
+            """
+            SELECT
+                COALESCE(SUM(h."Borc"), 0) AS "Borc",
+                COALESCE(SUM(h."Alacak"), 0) AS "Alacak"
+            FROM "CariHareket" h
+            WHERE h."FirmaId" = @firmaId
+              AND h."CariId" = @cariId
+              AND (@subeId IS NULL OR h."SubeId" = @subeId)
+              AND (@baslangicTarihi::timestamp IS NULL OR h."HareketTarihi" >= @baslangicTarihi::timestamp)
+              AND (@bitisTarihi::timestamp IS NULL OR h."HareketTarihi" < @bitisTarihi::timestamp)
+              AND (@hareketTipi IS NULL OR h."HareketTipi" = @hareketTipi)
+            """,
+            new { firmaId, cariId, subeId, baslangicTarihi, bitisTarihi, hareketTipi = tip },
+            iptalToken);
+
+        return satir is null ? (0m, 0m) : (satir.Borc, satir.Alacak);
+    }
+
+    public async Task<IReadOnlyDictionary<int, decimal>> TopluNetBakiyeHesaplaAsync(
+        int firmaId,
+        IReadOnlyCollection<int> cariIdleri,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (cariIdleri is null || cariIdleri.Count == 0)
+        {
+            return new Dictionary<int, decimal>();
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        var satirlar = await oturum.SorgulaAsync<CariNetBakiyeSatiri>(
+            """
+            SELECT h."CariId" AS "CariId",
+                   COALESCE(SUM(h."Borc") - SUM(h."Alacak"), 0) AS "Net"
+            FROM "CariHareket" h
+            WHERE h."FirmaId" = @firmaId
+              AND h."CariId" = ANY(@cariIdleri)
+            GROUP BY h."CariId"
+            """,
+            new { firmaId, cariIdleri = cariIdleri.ToArray() },
+            iptalToken);
+
+        return satirlar.ToDictionary(s => s.CariId, s => s.Net);
+    }
+
+    private sealed class BakiyeSatiri
+    {
+        public decimal Borc { get; set; }
+        public decimal Alacak { get; set; }
+    }
+
+    private sealed class CariNetBakiyeSatiri
+    {
+        public int CariId { get; set; }
+        public decimal Net { get; set; }
+    }
+
     // —— CariAdres ——
 
     public async Task<IReadOnlyList<CariAdres>> AdresleriGetirAsync(
@@ -754,6 +827,63 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
             iptalToken);
 
         return (liste, toplam);
+    }
+
+    public Task<int> HareketEkleAsync(
+        CariHareket hareket,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(hareket);
+        FirmaIdDogrula(hareket.FirmaId);
+        CariIdDogrula(hareket.CariId);
+        if (hareket.SubeId <= 0)
+        {
+            throw new ArgumentException("SubeId geçersiz.", nameof(hareket));
+        }
+
+        return CalistirIslemAsync(
+            IslemHareketEkle,
+            async (kapsam, ct) =>
+            {
+                await CariFirmaAidiyetiDogrulaAsync(kapsam, hareket.FirmaId, hareket.CariId, ct);
+
+                var id = await kapsam.SkalerAsync<int>(
+                    """
+                    INSERT INTO "CariHareket"
+                    (
+                        "FirmaId", "SubeId", "CariId", "HareketTarihi", "HareketTipi",
+                        "Aciklama", "Borc", "Alacak", "KaynakTipi", "KaynakId",
+                        "OlusturanKullaniciId", "OlusturmaTarihi"
+                    )
+                    VALUES
+                    (
+                        @FirmaId, @SubeId, @CariId, @HareketTarihi, @HareketTipi,
+                        @Aciklama, @Borc, @Alacak, @KaynakTipi, @KaynakId,
+                        @OlusturanKullaniciId, COALESCE(@OlusturmaTarihi, NOW())
+                    )
+                    RETURNING "Id"
+                    """,
+                    new
+                    {
+                        hareket.FirmaId,
+                        hareket.SubeId,
+                        hareket.CariId,
+                        hareket.HareketTarihi,
+                        hareket.HareketTipi,
+                        hareket.Aciklama,
+                        hareket.Borc,
+                        hareket.Alacak,
+                        hareket.KaynakTipi,
+                        hareket.KaynakId,
+                        hareket.OlusturanKullaniciId,
+                        hareket.OlusturmaTarihi
+                    },
+                    ct);
+
+                hareket.Id = id;
+                return id;
+            },
+            iptalToken: iptalToken);
     }
 
     // —— yardımcılar ——

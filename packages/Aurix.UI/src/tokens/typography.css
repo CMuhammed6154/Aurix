@@ -111,3 +111,14 @@
   color: var(--ax-color-text);
   letter-spacing: -0.02em;
 }
+
+/* Finansal durum vurgusu (bakiye, risk vb.) — Badge'in metin/rakam karşılığı */
+.ax-text-danger {
+  color: var(--ax-error);
+  font-weight: var(--ax-weight-medium);
+}
+
+.ax-text-success {
+  color: var(--ax-success);
+  font-weight: var(--ax-weight-medium);
+}

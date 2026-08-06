@@ -116,6 +116,10 @@ function CariDetayIcerik({
             onTip={d.setHareketTipi}
             onSayfa={d.setHareketSayfa}
             onYenile={() => void d.hareketYukle()}
+            hareketEkleAcik={d.hareketEkleAcik}
+            onHareketEkleAcikDegis={d.setHareketEkleAcik}
+            hareketKaydediliyor={d.hareketKaydediliyor}
+            onHareketEkle={d.hareketEkle}
           />
         )}
       </div>

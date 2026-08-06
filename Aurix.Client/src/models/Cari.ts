@@ -14,6 +14,8 @@ export type CariListe = {
   CariGrubu: string
   EntegrasyonDurumu: string
   AktifMi: boolean
+  /** Güncel net bakiye (Borç − Alacak), tüm şubeler / tüm zamanlar. */
+  Bakiye: number
 }
 
 export type Cari = {
@@ -47,6 +49,8 @@ export type Cari = {
   OlusturmaTarihi: string
   GuncelleyenKullaniciId?: number | null
   GuncellemeTarihi?: string | null
+  /** Güncel net bakiye (Borç − Alacak), tüm şubeler / tüm zamanlar. */
+  Bakiye: number
 }
 
 export type CariAdres = {
@@ -88,6 +92,21 @@ export type CariHareket = {
   KaynakId?: number | null
   OlusturanKullaniciId: number
   OlusturmaTarihi: string
+}
+
+export type CariBakiye = {
+  ToplamBorc: number
+  ToplamAlacak: number
+  NetBakiye: number
+}
+
+/** Manuel hareket ekleme — açılış bakiyesi, ödeme, tahsilat vb. */
+export type CariHareketOlustur = {
+  HareketTarihi: string
+  HareketTipi: string
+  Borc: number
+  Alacak: number
+  Aciklama?: string
 }
 
 /** Oluşturma / güncelleme — CariNo istemciden gönderilmez. */

@@ -205,12 +205,13 @@ public sealed class CariController : ControllerBase
     // —— Hareket ——
 
     /// <summary>
-    /// Cari hareketleri (aktif şube). Tarih aralığı ve hareket tipi ile filtrelenebilir.
+    /// Cari hareketleri (aktif şube) + aktif filtreye göre gerçek bakiye özeti.
+    /// Tarih aralığı ve hareket tipi ile filtrelenebilir.
     /// </summary>
     [HttpGet("{id:int}/hareketler")]
     [FirmaYetkiGerekli(YetkiKodlari.Cari.Goruntule)]
-    [ProducesResponseType(typeof(SayfalamaYanit<CariHareketDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<SayfalamaYanit<CariHareketDto>>> HareketListele(
+    [ProducesResponseType(typeof(CariHareketSayfaDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<CariHareketSayfaDto>> HareketListele(
         int id,
         [FromQuery] DateTime? baslangicTarihi = null,
         [FromQuery] DateTime? bitisTarihi = null,
@@ -229,5 +230,23 @@ public sealed class CariController : ControllerBase
             sayfaBoyutu,
             iptalToken);
         return Ok(veri);
+    }
+
+    /// <summary>
+    /// Manuel cari hareket ekler (açılış bakiyesi, ödeme, tahsilat vb.).
+    /// Satış/Alış/Kasa modülleri devreye girene kadar bakiye girişi için kullanılır.
+    /// </summary>
+    [HttpPost("{id:int}/hareketler")]
+    [FirmaYetkiGerekli(YetkiKodlari.Cari.Guncelle)]
+    [ProducesResponseType(typeof(CariHareketDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<CariHareketDto>> HareketEkle(
+        int id,
+        [FromBody] CariHareketOlusturDto dto,
+        CancellationToken iptalToken = default)
+    {
+        var kayit = await _servis.HareketEkleAsync(id, dto, iptalToken);
+        return Ok(kayit);
     }
 }

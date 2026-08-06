@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import type { CariAdres, CariDetay, CariHareket, CariYetkili } from '../models/Cari'
+import type { CariAdres, CariBakiye, CariDetay, CariHareket, CariHareketOlustur, CariYetkili } from '../models/Cari'
 import {
   cariAdresEkle,
   cariAdresGuncelle,
   cariAdresSil,
   cariGetir,
+  cariHareketEkle,
   cariHareketleriGetir,
   cariPasifYap,
   cariSil,
@@ -14,6 +15,8 @@ import {
   cariYetkiliGuncelle,
   cariYetkiliSil,
 } from '../services/CariService'
+
+const BAKIYE_BOS: CariBakiye = { ToplamBorc: 0, ToplamAlacak: 0, NetBakiye: 0 }
 
 export type CariDetaySekme = 'genel' | 'adresler' | 'yetkililer' | 'hareketler'
 
@@ -49,6 +52,9 @@ export function useCariDetay(cariId: number) {
   const [baslangicTarihi, setBaslangicTarihi] = useState('')
   const [bitisTarihi, setBitisTarihi] = useState('')
   const [hareketTipi, setHareketTipi] = useState('')
+  const [bakiye, setBakiye] = useState<CariBakiye>(BAKIYE_BOS)
+  const [hareketEkleAcik, setHareketEkleAcik] = useState(false)
+  const [hareketKaydediliyor, setHareketKaydediliyor] = useState(false)
 
   const yukle = useCallback(async () => {
     setYukleniyor(true)
@@ -79,9 +85,11 @@ export function useCariDetay(cariId: number) {
       })
       setHareketler(sonuc.veriler)
       setHareketToplam(sonuc.toplamKayit)
+      setBakiye(sonuc.bakiye)
     } catch (e) {
       setHata(e instanceof Error ? e.message : 'Hareketler yüklenemedi.')
       setHareketler([])
+      setBakiye(BAKIYE_BOS)
     } finally {
       setHareketYukleniyor(false)
     }
@@ -100,11 +108,18 @@ export function useCariDetay(cariId: number) {
     }
   }, [sekme, hareketYukle])
 
-  const bakiye = useMemo(() => {
-    const borc = hareketler.reduce((t, h) => t + h.Borc, 0)
-    const alacak = hareketler.reduce((t, h) => t + h.Alacak, 0)
-    return { borc, alacak, net: borc - alacak }
-  }, [hareketler])
+  async function hareketEkle(istek: CariHareketOlustur) {
+    setHareketKaydediliyor(true)
+    try {
+      await cariHareketEkle(cariId, istek)
+      setBasari('Hareket eklendi.')
+      setHareketEkleAcik(false)
+      setHareketSayfa(1)
+      await Promise.all([hareketYukle(), yukle()])
+    } finally {
+      setHareketKaydediliyor(false)
+    }
+  }
 
   function sekmeDegistir(s: CariDetaySekme) {
     setSearchParams(s === 'genel' ? {} : { sekme: s }, { replace: true })
@@ -247,6 +262,10 @@ export function useCariDetay(cariId: number) {
     setHareketTipi,
     hareketYukle,
     bakiye,
+    hareketEkleAcik,
+    setHareketEkleAcik,
+    hareketKaydediliyor,
+    hareketEkle,
     yenile: yukle,
   }
 }

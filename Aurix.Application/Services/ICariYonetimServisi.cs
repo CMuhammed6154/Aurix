@@ -55,10 +55,10 @@ public interface ICariYonetimServisi
     Task YetkiliSilAsync(int cariId, int yetkiliId, CancellationToken iptalToken = default);
 
     /// <summary>
-    /// Hareket listesi. Varsayılan şube = aktif çalışma şubesi.
-    /// Farklı SubeId istenirse yetkisiz sayılır.
+    /// Hareket listesi + aktif filtreye göre gerçek (sayfa bağımsız) bakiye özeti.
+    /// Varsayılan şube = aktif çalışma şubesi. Farklı SubeId istenirse yetkisiz sayılır.
     /// </summary>
-    Task<SayfalamaYanit<CariHareketDto>> HareketleriListeleAsync(
+    Task<CariHareketSayfaDto> HareketleriListeleAsync(
         int? cariId = null,
         int? subeId = null,
         DateTime? baslangicTarihi = null,
@@ -66,5 +66,14 @@ public interface ICariYonetimServisi
         string? hareketTipi = null,
         int sayfa = 1,
         int sayfaBoyutu = 20,
+        CancellationToken iptalToken = default);
+
+    /// <summary>
+    /// Manuel cari hareket ekler (açılış bakiyesi, ödeme, tahsilat vb.).
+    /// Aktif çalışma şubesinde oluşturulur.
+    /// </summary>
+    Task<CariHareketDto> HareketEkleAsync(
+        int cariId,
+        CariHareketOlusturDto dto,
         CancellationToken iptalToken = default);
 }

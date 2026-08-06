@@ -1,13 +1,19 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { useAuth } from '../../auth/AuthContext'
-import type { CariHareket } from '../../models/Cari'
+import type { CariBakiye, CariHareket, CariHareketOlustur } from '../../models/Cari'
 import { CARI_HAREKET_TIPLERI } from '../../models/Cari'
 import {
   Button,
   DatePicker,
+  Dialog,
   EmptyState,
+  FormField,
+  Input,
   Loading,
   Select,
   Table,
+  Textarea,
   type SelectOption,
   type TableColumn,
 } from '../ui'
@@ -20,12 +26,31 @@ type Props = {
   hareketTipi: string
   sayfa: number
   toplam: number
-  bakiye: { borc: number; alacak: number; net: number }
+  bakiye: CariBakiye
   onBaslangic: (v: string) => void
   onBitis: (v: string) => void
   onTip: (v: string) => void
   onSayfa: (s: number) => void
   onYenile: () => void
+  hareketEkleAcik: boolean
+  onHareketEkleAcikDegis: (acik: boolean) => void
+  hareketKaydediliyor: boolean
+  onHareketEkle: (istek: CariHareketOlustur) => Promise<void>
+}
+
+const bugun = () => new Date().toISOString().slice(0, 10)
+
+const hareketEkleTipSecenekleri: SelectOption[] = CARI_HAREKET_TIPLERI.map((t) => ({
+  value: t.deger,
+  label: t.etiket,
+}))
+
+const bosHareketForm: CariHareketOlustur = {
+  HareketTarihi: bugun(),
+  HareketTipi: 'Acilis',
+  Borc: 0,
+  Alacak: 0,
+  Aciklama: '',
 }
 
 const tipSecenekleri: SelectOption[] = [
@@ -59,10 +84,41 @@ function CariHareketPaneli({
   onTip,
   onSayfa,
   onYenile,
+  hareketEkleAcik,
+  onHareketEkleAcikDegis,
+  hareketKaydediliyor,
+  onHareketEkle,
 }: Props) {
   const { oturum, aktifSube, aktifSubeSec } = useAuth()
   const subeler = oturum?.Subeler ?? []
   const cokluSube = subeler.length > 1
+
+  const [form, setForm] = useState<CariHareketOlustur>(bosHareketForm)
+  const [formHata, setFormHata] = useState('')
+
+  function formAc() {
+    setForm(bosHareketForm)
+    setFormHata('')
+    onHareketEkleAcikDegis(true)
+  }
+
+  async function kaydet() {
+    setFormHata('')
+    if (form.Borc <= 0 && form.Alacak <= 0) {
+      setFormHata('Borç veya alacak tutarından en az biri sıfırdan büyük olmalıdır.')
+      return
+    }
+    try {
+      await onHareketEkle(form)
+    } catch (err) {
+      setFormHata(err instanceof Error ? err.message : 'Hareket eklenemedi.')
+    }
+  }
+
+  function formGonder(e: FormEvent) {
+    e.preventDefault()
+    void kaydet()
+  }
 
   const subeAdi = (subeId: number) =>
     subeler.find((s) => s.SubeId === subeId)?.SubeAdi ?? String(subeId)
@@ -141,22 +197,86 @@ function CariHareketPaneli({
         <Button variant="outline" size="sm" onClick={onYenile}>
           Uygula
         </Button>
+        <Button variant="primary" size="sm" onClick={formAc}>
+          Hareket Ekle
+        </Button>
       </div>
 
       <div className="ax-stat-grid ax-stat-grid--3" style={{ marginBottom: '1rem' }}>
         <div className="ax-form-card" style={{ padding: '0.75rem 1rem' }}>
-          <div className="ax-text-muted">Borç toplamı</div>
-          <strong>{para(bakiye.borc)}</strong>
+          <div className="ax-text-muted">Borç toplamı (seçili filtre)</div>
+          <strong>{para(bakiye.ToplamBorc)}</strong>
         </div>
         <div className="ax-form-card" style={{ padding: '0.75rem 1rem' }}>
-          <div className="ax-text-muted">Alacak toplamı</div>
-          <strong>{para(bakiye.alacak)}</strong>
+          <div className="ax-text-muted">Alacak toplamı (seçili filtre)</div>
+          <strong>{para(bakiye.ToplamAlacak)}</strong>
         </div>
         <div className="ax-form-card" style={{ padding: '0.75rem 1rem' }}>
-          <div className="ax-text-muted">Bakiye (Borç − Alacak)</div>
-          <strong className="ax-text-value">{para(bakiye.net)}</strong>
+          <div className="ax-text-muted">Net (Borç − Alacak, seçili filtre)</div>
+          <strong
+            className={
+              bakiye.NetBakiye > 0
+                ? 'ax-text-danger ax-text-value'
+                : bakiye.NetBakiye < 0
+                  ? 'ax-text-success ax-text-value'
+                  : 'ax-text-value'
+            }
+          >
+            {para(bakiye.NetBakiye)}
+          </strong>
         </div>
       </div>
+
+      <Dialog
+        acik={hareketEkleAcik}
+        onKapat={() => onHareketEkleAcikDegis(false)}
+        baslik="Cari Hareket Ekle"
+        onKaydet={() => void kaydet()}
+        kaydetMetin="Kaydet"
+        kaydediliyorMu={hareketKaydediliyor}
+      >
+        <form id="cari-hareket-ekle-form" className="ax-form-grid" onSubmit={formGonder}>
+          {formHata && <div className="hata ax-field--full">{formHata}</div>}
+          <FormField label="Hareket Tarihi" zorunluMu>
+            <DatePicker
+              value={form.HareketTarihi}
+              onChange={(e) => setForm({ ...form, HareketTarihi: e.target.value })}
+            />
+          </FormField>
+          <FormField label="Hareket Tipi" zorunluMu>
+            <Select
+              options={hareketEkleTipSecenekleri}
+              value={form.HareketTipi}
+              onChange={(e) => setForm({ ...form, HareketTipi: e.target.value })}
+            />
+          </FormField>
+          <FormField label="Borç Tutarı" aciklama="Cari bize borçlanıyorsa doldurun">
+            <Input
+              type="number"
+              min={0}
+              step="0.01"
+              value={form.Borc || ''}
+              onChange={(e) => setForm({ ...form, Borc: Number(e.target.value) || 0 })}
+            />
+          </FormField>
+          <FormField label="Alacak Tutarı" aciklama="Cariye borcumuz azalıyorsa (ödeme/tahsilat) doldurun">
+            <Input
+              type="number"
+              min={0}
+              step="0.01"
+              value={form.Alacak || ''}
+              onChange={(e) => setForm({ ...form, Alacak: Number(e.target.value) || 0 })}
+            />
+          </FormField>
+          <FormField label="Açıklama" className="ax-field--full">
+            <Textarea
+              value={form.Aciklama ?? ''}
+              onChange={(e) => setForm({ ...form, Aciklama: e.target.value })}
+              rows={2}
+            />
+          </FormField>
+        </form>
+      </Dialog>
 
       {yukleniyor ? (
         <Loading metin="Hareketler yükleniyor…" />

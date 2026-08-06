@@ -59,6 +59,27 @@ public interface ICariRepository : IFirmaDbRepository<Cari>
         int cariId,
         CancellationToken iptalToken = default);
 
+    /// <summary>
+    /// Bir carinin borç/alacak toplamı. subeId/tarih/tip verilmezse tüm şubeler ve tüm zamanlar.
+    /// </summary>
+    Task<(decimal Borc, decimal Alacak)> BakiyeHesaplaAsync(
+        int firmaId,
+        int cariId,
+        int? subeId = null,
+        DateTime? baslangicTarihi = null,
+        DateTime? bitisTarihi = null,
+        string? hareketTipi = null,
+        CancellationToken iptalToken = default);
+
+    /// <summary>
+    /// Verilen cari kimlikleri için net bakiye (Borç − Alacak), tüm şubeler / tüm zamanlar.
+    /// Hareketi olmayan cariler sonuçta yer almaz (çağıran taraf 0 varsaymalı).
+    /// </summary>
+    Task<IReadOnlyDictionary<int, decimal>> TopluNetBakiyeHesaplaAsync(
+        int firmaId,
+        IReadOnlyCollection<int> cariIdleri,
+        CancellationToken iptalToken = default);
+
     // —— CariAdres ——
 
     Task<IReadOnlyList<CariAdres>> AdresleriGetirAsync(
@@ -120,5 +141,10 @@ public interface ICariRepository : IFirmaDbRepository<Cari>
         string? hareketTipi = null,
         int limit = 50,
         int offset = 0,
+        CancellationToken iptalToken = default);
+
+    /// <summary>Manuel cari hareket ekler (açılış bakiyesi, ödeme, tahsilat vb.).</summary>
+    Task<int> HareketEkleAsync(
+        CariHareket hareket,
         CancellationToken iptalToken = default);
 }

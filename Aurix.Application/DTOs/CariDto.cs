@@ -16,6 +16,8 @@ public sealed class CariListeDto
     public string CariGrubu { get; set; } = string.Empty;
     public string EntegrasyonDurumu { get; set; } = string.Empty;
     public bool AktifMi { get; set; }
+    /// <summary>Güncel net bakiye (Borç − Alacak), tüm şubeler / tüm zamanlar.</summary>
+    public decimal Bakiye { get; set; }
 }
 
 /// <summary>Cari kart özeti / form çıktısı.</summary>
@@ -51,6 +53,8 @@ public sealed class CariDto
     public DateTime OlusturmaTarihi { get; set; }
     public int? GuncelleyenKullaniciId { get; set; }
     public DateTime? GuncellemeTarihi { get; set; }
+    /// <summary>Güncel net bakiye (Borç − Alacak), tüm şubeler / tüm zamanlar.</summary>
+    public decimal Bakiye { get; set; }
 }
 
 /// <summary>Cari detay — kart + adresler + yetkililer.</summary>
@@ -183,4 +187,28 @@ public sealed class CariHareketDto
     public int? KaynakId { get; set; }
     public int OlusturanKullaniciId { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
+}
+
+/// <summary>Bir carinin (filtrelenmiş veya genel) borç/alacak/net özeti.</summary>
+public sealed class CariBakiyeDto
+{
+    public decimal ToplamBorc { get; set; }
+    public decimal ToplamAlacak { get; set; }
+    public decimal NetBakiye { get; set; }
+}
+
+/// <summary>Hareket sayfası + aktif filtreye göre gerçek (sayfa bağımsız) bakiye özeti.</summary>
+public sealed class CariHareketSayfaDto : SayfalamaYanit<CariHareketDto>
+{
+    public CariBakiyeDto Bakiye { get; set; } = new();
+}
+
+/// <summary>Manuel cari hareket ekleme (açılış bakiyesi, ödeme, tahsilat vb.).</summary>
+public sealed class CariHareketOlusturDto
+{
+    public DateTime HareketTarihi { get; set; }
+    public string HareketTipi { get; set; } = string.Empty;
+    public decimal Borc { get; set; }
+    public decimal Alacak { get; set; }
+    public string? Aciklama { get; set; }
 }

@@ -153,3 +153,23 @@ public sealed class CariYetkiliGuncelleDtoValidator : AbstractValidator<CariYetk
         RuleFor(x => x.Aciklama).MaximumLength(2000);
     }
 }
+
+public sealed class CariHareketOlusturDtoValidator : AbstractValidator<CariHareketOlusturDto>
+{
+    public CariHareketOlusturDtoValidator()
+    {
+        RuleFor(x => x.HareketTarihi)
+            .NotEqual(default(DateTime)).WithMessage("Hareket tarihi zorunludur.");
+        RuleFor(x => x.HareketTipi)
+            .NotEmpty().WithMessage("Hareket tipi zorunludur.")
+            .Must(CariHareketTipleri.GecerliMi)
+            .WithMessage("Hareket tipi geçersiz. Geçerli: Acilis, Odeme, Tahsilat, Borc, Alacak.");
+        RuleFor(x => x.Borc).GreaterThanOrEqualTo(0).WithMessage("Borç tutarı negatif olamaz.");
+        RuleFor(x => x.Alacak).GreaterThanOrEqualTo(0).WithMessage("Alacak tutarı negatif olamaz.");
+        RuleFor(x => x)
+            .Must(x => x.Borc > 0 || x.Alacak > 0)
+            .WithMessage("Borç veya alacak tutarından en az biri sıfırdan büyük olmalıdır.")
+            .WithName("Borc");
+        RuleFor(x => x.Aciklama).MaximumLength(500);
+    }
+}

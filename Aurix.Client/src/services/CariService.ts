@@ -2,9 +2,11 @@ import type {
   Cari,
   CariAdres,
   CariAdresOlustur,
+  CariBakiye,
   CariDetay,
   CariGuncelle,
   CariHareket,
+  CariHareketOlustur,
   CariListe,
   CariOlustur,
   CariYetkili,
@@ -28,6 +30,7 @@ type ListeApi = {
   cariGrubu: string
   entegrasyonDurumu: string
   aktifMi: boolean
+  bakiye?: number | null
 }
 
 type CariApi = {
@@ -61,6 +64,7 @@ type CariApi = {
   olusturmaTarihi: string
   guncelleyenKullaniciId?: number | null
   guncellemeTarihi?: string | null
+  bakiye?: number | null
 }
 
 type AdresApi = {
@@ -119,6 +123,7 @@ function listeCevir(a: ListeApi): CariListe {
     CariGrubu: a.cariGrubu ?? '',
     EntegrasyonDurumu: a.entegrasyonDurumu ?? '',
     AktifMi: a.aktifMi,
+    Bakiye: Number(a.bakiye ?? 0),
   }
 }
 
@@ -154,6 +159,7 @@ function cariCevir(a: CariApi): Cari {
     OlusturmaTarihi: a.olusturmaTarihi,
     GuncelleyenKullaniciId: a.guncelleyenKullaniciId,
     GuncellemeTarihi: a.guncellemeTarihi,
+    Bakiye: Number(a.bakiye ?? 0),
   }
 }
 
@@ -432,6 +438,22 @@ export type CariHareketListeSonuc = {
   sayfa: number
   sayfaBoyutu: number
   toplamSayfa: number
+  /** Aktif filtreye göre gerçek (sayfa bağımsız) bakiye özeti. */
+  bakiye: CariBakiye
+}
+
+type BakiyeApi = {
+  toplamBorc?: number | null
+  toplamAlacak?: number | null
+  netBakiye?: number | null
+}
+
+function bakiyeCevir(b?: BakiyeApi | null): CariBakiye {
+  return {
+    ToplamBorc: Number(b?.toplamBorc ?? 0),
+    ToplamAlacak: Number(b?.toplamAlacak ?? 0),
+    NetBakiye: Number(b?.netBakiye ?? 0),
+  }
 }
 
 export async function cariHareketleriGetir(
@@ -455,7 +477,7 @@ export async function cariHareketleriGetir(
   if (!yanit.ok) {
     throw new Error(await apiHataOku(yanit, 'Hareketler alınamadı.'))
   }
-  const ham = await apiGovdeOku(yanit)
+  const ham = await apiGovdeOku<{ bakiye?: BakiyeApi }>(yanit)
   const sayfa = sayfalamaOku<HareketApi>(ham as never)
   return {
     veriler: sayfa.veriler.map(hareketCevir),
@@ -463,5 +485,26 @@ export async function cariHareketleriGetir(
     sayfa: sayfa.sayfa,
     sayfaBoyutu: sayfa.sayfaBoyutu,
     toplamSayfa: sayfa.toplamSayfa,
+    bakiye: bakiyeCevir(ham?.bakiye),
   }
+}
+
+export async function cariHareketEkle(
+  cariId: number,
+  istek: CariHareketOlustur,
+): Promise<CariHareket> {
+  const yanit = await apiIstek(`/api/cari/${cariId}/hareketler`, {
+    method: 'POST',
+    body: JSON.stringify({
+      hareketTarihi: istek.HareketTarihi,
+      hareketTipi: istek.HareketTipi,
+      borc: istek.Borc,
+      alacak: istek.Alacak,
+      aciklama: istek.Aciklama ?? '',
+    }),
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Hareket eklenemedi.'))
+  }
+  return hareketCevir(await apiGovdeOku<HareketApi>(yanit))
 }

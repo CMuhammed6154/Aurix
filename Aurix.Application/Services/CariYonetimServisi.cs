@@ -45,6 +45,17 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
             iptalToken);
 
         var dtoListe = liste.Select(CariListeDtoMap).ToList();
+
+        if (dtoListe.Count > 0)
+        {
+            var idler = dtoListe.Select(d => d.Id).ToList();
+            var bakiyeler = await _cariRepository.TopluNetBakiyeHesaplaAsync(ctx.FirmaId, idler, iptalToken);
+            foreach (var d in dtoListe)
+            {
+                d.Bakiye = bakiyeler.TryGetValue(d.Id, out var net) ? net : 0m;
+            }
+        }
+
         return SayfalamaYardimcisi.Olustur(dtoListe, toplam, s, b);
     }
 
@@ -59,10 +70,14 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
 
         var adresler = await _cariRepository.AdresleriGetirAsync(ctx.FirmaId, id, iptalToken);
         var yetkililer = await _cariRepository.YetkilileriGetirAsync(ctx.FirmaId, id, iptalToken);
+        var (borc, alacak) = await _cariRepository.BakiyeHesaplaAsync(ctx.FirmaId, id, iptalToken: iptalToken);
+
+        var cariDto = CariDtoMap(cari);
+        cariDto.Bakiye = borc - alacak;
 
         return new CariDetayDto
         {
-            Cari = CariDtoMap(cari),
+            Cari = cariDto,
             Adresler = adresler.Select(AdresDtoMap).ToList(),
             Yetkililer = yetkililer.Select(YetkiliDtoMap).ToList()
         };
@@ -392,7 +407,7 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         }
     }
 
-    public async Task<SayfalamaYanit<CariHareketDto>> HareketleriListeleAsync(
+    public async Task<CariHareketSayfaDto> HareketleriListeleAsync(
         int? cariId = null,
         int? subeId = null,
         DateTime? baslangicTarihi = null,
@@ -423,7 +438,67 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
             iptalToken);
 
         var dtoListe = liste.Select(HareketDtoMap).ToList();
-        return SayfalamaYardimcisi.Olustur(dtoListe, toplam, s, b);
+        var sayfaYanit = SayfalamaYardimcisi.Olustur(dtoListe, toplam, s, b);
+
+        var bakiye = new CariBakiyeDto();
+        if (cariId is > 0)
+        {
+            var (borc, alacak) = await _cariRepository.BakiyeHesaplaAsync(
+                ctx.FirmaId,
+                cariId.Value,
+                hedefSubeId,
+                baslangicTarihi,
+                bitisTarihi,
+                hareketTipi,
+                iptalToken);
+            bakiye = new CariBakiyeDto { ToplamBorc = borc, ToplamAlacak = alacak, NetBakiye = borc - alacak };
+        }
+
+        return new CariHareketSayfaDto
+        {
+            ToplamKayit = sayfaYanit.ToplamKayit,
+            Sayfa = sayfaYanit.Sayfa,
+            SayfaBoyutu = sayfaYanit.SayfaBoyutu,
+            ToplamSayfa = sayfaYanit.ToplamSayfa,
+            Veriler = sayfaYanit.Veriler,
+            Bakiye = bakiye
+        };
+    }
+
+    public async Task<CariHareketDto> HareketEkleAsync(
+        int cariId,
+        CariHareketOlusturDto dto,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var ctx = BaglamAl();
+        var cari = await CariGetirVeyaHataAsync(ctx.FirmaId, cariId, iptalToken);
+
+        try
+        {
+            CariKurallari.IslemIcinAktifOlmali(cari);
+
+            var hareket = CariHareket.Olustur(
+                ctx.FirmaId,
+                ctx.AktifSubeId,
+                cariId,
+                dto.HareketTarihi,
+                dto.HareketTipi,
+                dto.Borc,
+                dto.Alacak,
+                ctx.KullaniciId,
+                dto.Aciklama,
+                kaynakTipi: "Manuel");
+
+            hareket.AktifCariIcinDogrula(cari);
+
+            await _cariRepository.HareketEkleAsync(hareket, iptalToken);
+            return HareketDtoMap(hareket);
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
     }
 
     // —— yardımcılar ——

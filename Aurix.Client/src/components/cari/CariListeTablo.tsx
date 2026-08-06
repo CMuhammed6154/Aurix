@@ -1,9 +1,11 @@
 import {
   Badge,
   Button,
+  Dropdown,
   EmptyState,
   Loading,
   Table,
+  type DropdownItem,
   type TableColumn,
   durumRozetVaryanti,
 } from '../ui'
@@ -11,6 +13,20 @@ import type { CariListe } from '../../models/Cari'
 import { cariTipEtiket } from '../../models/Cari'
 import type { CariDurumFiltresi, CariTipFiltresi } from '../../hooks/useCariler'
 import CariFiltre from './CariFiltre'
+
+function bakiyeGoster(tutar: number) {
+  const metin = Math.abs(tutar).toLocaleString('tr-TR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  if (tutar > 0) {
+    return <span className="ax-text-danger">{metin} ₺ borçlu</span>
+  }
+  if (tutar < 0) {
+    return <span className="ax-text-success">{metin} ₺ alacaklı</span>
+  }
+  return <span className="ax-text-muted">0,00 ₺</span>
+}
 
 type Props = {
   yukleniyor: boolean
@@ -84,6 +100,11 @@ function CariListeTablo({
       hucre: (c) => c.VergiNumarasi || <span className="ax-text-muted">—</span>,
     },
     {
+      id: 'bakiye',
+      baslik: 'Bakiye',
+      hucre: (c) => bakiyeGoster(c.Bakiye),
+    },
+    {
       id: 'durum',
       baslik: 'Durum',
       hucre: (c) => (
@@ -94,25 +115,26 @@ function CariListeTablo({
     },
     {
       id: 'islem',
-      baslik: 'İşlem',
-      hucre: (c) => (
-        <div className="ax-islem-grup">
-          <button type="button" className="ax-islem-link" onClick={() => onDetay(c.Id)}>
-            Detay
-          </button>
-          <button type="button" className="ax-islem-link" onClick={() => onDuzenle(c.Id)}>
-            Düzenle
-          </button>
-          {c.AktifMi && (
-            <button type="button" className="ax-islem-link ax-islem-link--tehlike" onClick={() => onPasif(c.Id)}>
-              Pasif Yap
-            </button>
-          )}
-          <button type="button" className="ax-islem-link ax-islem-link--tehlike" onClick={() => onSil(c.Id)}>
-            Sil
-          </button>
-        </div>
-      ),
+      baslik: '',
+      hucre: (c) => {
+        const ogeler: DropdownItem[] = [
+          { id: 'detay', label: 'Detay', onClick: () => onDetay(c.Id) },
+          { id: 'duzenle', label: 'Düzenle', onClick: () => onDuzenle(c.Id) },
+          { id: 'sep', label: '', ayiriciMi: true },
+          ...(c.AktifMi
+            ? [{ id: 'pasif', label: 'Pasif Yap', onClick: () => onPasif(c.Id) }]
+            : []),
+          { id: 'sil', label: 'Sil', onClick: () => onSil(c.Id), dangerMi: true },
+        ]
+        return (
+          <Dropdown
+            ikonMu
+            hizalama="right"
+            ariaLabel={`${c.GorunenAd || c.CariNo} işlemleri`}
+            ogeler={ogeler}
+          />
+        )
+      },
     },
   ]
 
