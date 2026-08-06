@@ -5,8 +5,8 @@ using Aurix.Infrastructure.Data;
 namespace Aurix.Infrastructure.Data.Ornekler;
 
 /// <summary>
-/// ERP repository kullanım örneği (Cari tablosu yok — şablon).
-/// Gerçek Cari/Stok modülü eklendiğinde bu deseni kopyalayın; bu sınıf DI'ya kayıtlı değildir.
+/// Eski şablon. Gerçek implementasyon: <see cref="CariRepository"/> / <see cref="ICariRepository"/>.
+/// DI'ya kayıtlı değildir.
 /// </summary>
 public interface IOrnekCariRepository : IFirmaDbRepository<OrnekCariSatir>
 {
@@ -21,7 +21,7 @@ public sealed class OrnekCariSatir
     public decimal Tutar { get; init; }
 }
 
-/// <summary>Şablon implementasyon — SQL tablo adları V1 Cari ile değiştirilecek.</summary>
+/// <summary>Şablon — kullanılmayın; CariRepository tercih edin.</summary>
 public sealed class OrnekCariRepository : FirmaDbRepositoryTemeli, IOrnekCariRepository
 {
     public OrnekCariRepository(
@@ -35,7 +35,6 @@ public sealed class OrnekCariRepository : FirmaDbRepositoryTemeli, IOrnekCariRep
         CancellationToken iptalToken = default)
     {
         await using var oturum = await OturumAcAsync(iptalToken);
-        // Gerçek modül: SELECT ... FROM "Cari"
         return await oturum.SorgulaAsync<OrnekCariSatir>(
             """SELECT 0 AS "Id", '' AS "Unvan", 0::numeric AS "Tutar" WHERE FALSE""",
             iptalToken: iptalToken);
@@ -48,7 +47,6 @@ public sealed class OrnekCariRepository : FirmaDbRepositoryTemeli, IOrnekCariRep
             FirmaDbKritikIslemler.CariHareket,
             async (kapsam, ct) =>
             {
-                // Gerçek modül: INSERT INTO "CariHareket" ...
                 _ = satir;
                 return await kapsam.YurutAsync(
                     """SELECT 1 WHERE FALSE""",

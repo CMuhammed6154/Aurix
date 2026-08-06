@@ -12,7 +12,9 @@
 --   2) Firma:  Her firma DB'sinde BÖLÜM 2
 --      (mevcut tenant için yükseltme: BÖLÜM 3B)
 --
--- API migrasyon: MerkezMigrasyonKayitDefteri + FirmaMigrasyonKayitDefteri (gömülü SQL).
+-- API migrasyon:
+--   Merkez: MerkezMigrasyonKayitDefteri / sql/merkez-migrasyon (varsa)
+--   Firma:  sql/firma-migrasyon/*.sql (IFirmaMigrasyonDosyaOkuyucu; gömülü yedek: FirmaMigrasyonKayitDefteri)
 -- Manuel / yeni kurulum: bu dosya (BÖLÜM 1–2 CREATE, BÖLÜM 3 yükseltme).
 -- ============================================================
 
@@ -638,12 +640,137 @@ CREATE INDEX IF NOT EXISTS "IX_SistemVersiyon_OlusturmaTarihi"
     ON "SistemVersiyon" ("OlusturmaTarihi" DESC);
 
 
+-- ------------------------------------------------------------
+-- Cari Yönetimi (V1.1) — eşdeğer: sql/firma-migrasyon/010_Cari.sql
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS "Cari"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "CariKodu" VARCHAR(50) NOT NULL,
+    "Unvan" VARCHAR(250) NOT NULL,
+    "CariTipi" VARCHAR(30) NOT NULL,
+    "VergiDairesi" VARCHAR(150) NOT NULL DEFAULT '',
+    "VergiNumarasi" VARCHAR(50) NOT NULL DEFAULT '',
+    "Telefon" VARCHAR(50) NOT NULL DEFAULT '',
+    "Email" VARCHAR(200) NOT NULL DEFAULT '',
+    "Aciklama" TEXT NOT NULL DEFAULT '',
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncelleyenKullaniciId" INTEGER NULL,
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_Cari_OlusturanKullanici" FOREIGN KEY ("OlusturanKullaniciId")
+        REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "FK_Cari_GuncelleyenKullanici" FOREIGN KEY ("GuncelleyenKullaniciId")
+        REFERENCES "Kullanici" ("Id")
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Cari_FirmaId_CariKodu"
+    ON "Cari" ("FirmaId", "CariKodu");
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_FirmaId"
+    ON "Cari" ("FirmaId");
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_Unvan"
+    ON "Cari" ("Unvan");
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_FirmaId_AktifMi"
+    ON "Cari" ("FirmaId", "AktifMi");
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_CariTipi"
+    ON "Cari" ("CariTipi");
+
+
+CREATE TABLE IF NOT EXISTS "CariAdres"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "CariId" INTEGER NOT NULL,
+    "AdresTipi" VARCHAR(30) NOT NULL,
+    "Adres" TEXT NOT NULL DEFAULT '',
+    "Il" VARCHAR(100) NOT NULL DEFAULT '',
+    "Ilce" VARCHAR(100) NOT NULL DEFAULT '',
+    "VarsayilanMi" BOOLEAN NOT NULL DEFAULT FALSE,
+    CONSTRAINT "FK_CariAdres_Cari" FOREIGN KEY ("CariId")
+        REFERENCES "Cari" ("Id") ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS "IX_CariAdres_CariId"
+    ON "CariAdres" ("CariId");
+
+CREATE INDEX IF NOT EXISTS "IX_CariAdres_CariId_VarsayilanMi"
+    ON "CariAdres" ("CariId", "VarsayilanMi");
+
+
+CREATE TABLE IF NOT EXISTS "CariYetkili"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "CariId" INTEGER NOT NULL,
+    "AdSoyad" VARCHAR(150) NOT NULL,
+    "Telefon" VARCHAR(50) NOT NULL DEFAULT '',
+    "Email" VARCHAR(200) NOT NULL DEFAULT '',
+    "Aciklama" TEXT NOT NULL DEFAULT '',
+    CONSTRAINT "FK_CariYetkili_Cari" FOREIGN KEY ("CariId")
+        REFERENCES "Cari" ("Id") ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS "IX_CariYetkili_CariId"
+    ON "CariYetkili" ("CariId");
+
+
+CREATE TABLE IF NOT EXISTS "CariHareket"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "CariId" INTEGER NOT NULL,
+    "HareketTarihi" TIMESTAMP NOT NULL,
+    "HareketTipi" VARCHAR(50) NOT NULL,
+    "Aciklama" TEXT NOT NULL DEFAULT '',
+    "Borc" NUMERIC(18, 2) NOT NULL DEFAULT 0,
+    "Alacak" NUMERIC(18, 2) NOT NULL DEFAULT 0,
+    "KaynakTipi" VARCHAR(50) NOT NULL DEFAULT '',
+    "KaynakId" INTEGER NULL,
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_CariHareket_Cari" FOREIGN KEY ("CariId")
+        REFERENCES "Cari" ("Id"),
+    CONSTRAINT "FK_CariHareket_Sube" FOREIGN KEY ("SubeId")
+        REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "FK_CariHareket_OlusturanKullanici" FOREIGN KEY ("OlusturanKullaniciId")
+        REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "CK_CariHareket_Borc" CHECK ("Borc" >= 0),
+    CONSTRAINT "CK_CariHareket_Alacak" CHECK ("Alacak" >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS "IX_CariHareket_FirmaId"
+    ON "CariHareket" ("FirmaId");
+
+CREATE INDEX IF NOT EXISTS "IX_CariHareket_SubeId"
+    ON "CariHareket" ("SubeId");
+
+CREATE INDEX IF NOT EXISTS "IX_CariHareket_CariId"
+    ON "CariHareket" ("CariId");
+
+CREATE INDEX IF NOT EXISTS "IX_CariHareket_HareketTarihi"
+    ON "CariHareket" ("HareketTarihi");
+
+CREATE INDEX IF NOT EXISTS "IX_CariHareket_FirmaId_SubeId_HareketTarihi"
+    ON "CariHareket" ("FirmaId", "SubeId", "HareketTarihi");
+
+CREATE INDEX IF NOT EXISTS "IX_CariHareket_CariId_HareketTarihi"
+    ON "CariHareket" ("CariId", "HareketTarihi");
+
+CREATE INDEX IF NOT EXISTS "IX_CariHareket_Kaynak"
+    ON "CariHareket" ("KaynakTipi", "KaynakId");
+
+
 
 -- ============================================================
 -- BÖLÜM 3 — MEVCUT VERİTABANI YÜKSELTMELERİ (idempotent)
 -- Eski kurulumları güncel şemaya getirir.
 -- Yeni kurulumda BÖLÜM 1–2 yeterli; BÖLÜM 3 zararsız yeniden çalışır.
--- Kaynak: MerkezMigrasyonKayitDefteri / FirmaMigrasyonKayitDefteri (gömülü)
+-- Kaynak: MerkezMigrasyonKayitDefteri / sql/firma-migrasyon (veya FirmaMigrasyonKayitDefteri.Gomulu)
 -- ============================================================
 
 
@@ -707,6 +834,7 @@ WHERE NOT EXISTS (SELECT 1 FROM "SistemVersiyonlari" WHERE "Versiyon" = 1);
 -- ------------------------------------------------------------
 -- BÖLÜM 3B — Firma DB (her tenant)
 -- Eşdeğer: FirmaMigrasyonKayitDefteri 002 + 003
+-- Cari tabloları: BÖLÜM 2 (CREATE IF NOT EXISTS) veya migration 010_Cari
 -- ------------------------------------------------------------
 
 -- RefreshToken: düz metin Token → TokenHash (eski oturumlar sıfırlanır)

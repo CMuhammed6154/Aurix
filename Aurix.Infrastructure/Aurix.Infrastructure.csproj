@@ -22,4 +22,8 @@
     <ProjectReference Include="..\Aurix.Application\Aurix.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\sql\firma-migrasyon\**\*.sql" Link="sql\firma-migrasyon\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

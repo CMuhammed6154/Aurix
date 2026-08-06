@@ -1,4 +1,6 @@
 ﻿using Aurix.Application.DTOs;
+using Aurix.Domain.Rules;
+
 namespace Aurix.Application.SubeContext;
 
 /// <summary>Doğrulama için şube özeti (merkez veya tenant).</summary>
@@ -50,8 +52,8 @@ public static class SubeContextKurucu
     }
 
     /// <summary>
-    /// Header Guid verilmişse şube kaydı + JWT claim yetkisi ile SubeContext üretir.
-    /// Header yoksa başarısız (Required) döner — çağıran opsiyonel akışta bunu atlar.
+    /// Header Guid verilmişse şube kaydı + JWT şube yetkisi ile SubeContext üretir.
+    /// firmaId TenantContext'ten gelmelidir (JWT tenant kaynağı değildir).
     /// </summary>
     public static SubeContextDogrulamaSonucu Kur(
         int firmaId,
@@ -76,7 +78,8 @@ public static class SubeContextKurucu
                 403);
         }
 
-        if (kayit.FirmaId != firmaId || kayit.Guid != headerGuid)
+        if (kayit.Guid != headerGuid ||
+            !FirmaCalismaKurallari.FirmaSubeUyumuVarMi(firmaId, kayit.FirmaId))
         {
             return SubeContextDogrulamaSonucu.Hata(
                 HataKodlari.SubeYetki,
@@ -84,16 +87,19 @@ public static class SubeContextKurucu
                 403);
         }
 
-        if (!kayit.AktifMi)
+        if (!FirmaCalismaKurallari.AktifSubedeIslemYapabilirMi(
+                kayit.AktifMi,
+                kayit.Id,
+                yetkiliSubeIdleri))
         {
-            return SubeContextDogrulamaSonucu.Hata(
-                HataKodlari.SubePasif,
-                "Seçilen şube pasif durumda.",
-                403);
-        }
+            if (!kayit.AktifMi)
+            {
+                return SubeContextDogrulamaSonucu.Hata(
+                    HataKodlari.SubePasif,
+                    "Seçilen şube pasif durumda.",
+                    403);
+            }
 
-        if (!yetkiliSubeIdleri.Contains(kayit.Id))
-        {
             return SubeContextDogrulamaSonucu.Hata(
                 HataKodlari.SubeYetki,
                 "Bu şubeye erişim yetkiniz yok.",

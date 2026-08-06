@@ -37,6 +37,15 @@ function baslikAl(pathname: string): string {
   if (pathname === '/firma/ayarlar') {
     return 'Firma Bilgisi'
   }
+  if (pathname === '/firma/cari/yeni') {
+    return 'Yeni Cari'
+  }
+  if (/^\/firma\/cari\/\d+\/duzenle$/.test(pathname)) {
+    return 'Cari Düzenle'
+  }
+  if (/^\/firma\/cari\/\d+$/.test(pathname)) {
+    return 'Cari Detay'
+  }
   return sayfaBasliklari[pathname] ?? 'Firma Paneli'
 }
 
@@ -53,7 +62,6 @@ function FirmaLayout() {
   const menu = useMemo(() => {
     const yetkiler = oturum?.Yetkiler
     const erpSayfalar: { yol: string; etiket: string; kod: string }[] = [
-      { yol: '/firma/cari', etiket: 'Cari', kod: SayfaKodlari.CARI },
       { yol: '/firma/urunler', etiket: 'Ürünler', kod: SayfaKodlari.URUN },
       { yol: '/firma/stok', etiket: 'Stok', kod: SayfaKodlari.STOK },
       { yol: '/firma/alis', etiket: 'Alış', kod: SayfaKodlari.ALIS },
@@ -70,6 +78,18 @@ function FirmaLayout() {
         ikon: <IkonDashboard />,
       },
     ]
+
+    if (yoneticiMi || sayfaGorebilirMi(yetkiler, SayfaKodlari.CARI)) {
+      ogeler.push({
+        yol: '/firma/cari',
+        etiket: 'Cari',
+        aktifOnEk: '/firma/cari',
+        altMenuler: [
+          { yol: '/firma/cari', etiket: 'Cari Listesi', tamEslesme: true },
+          { yol: '/firma/cari/yeni', etiket: 'Yeni Cari' },
+        ],
+      })
+    }
 
     for (const s of erpSayfalar) {
       if (yoneticiMi || sayfaGorebilirMi(yetkiler, s.kod)) {

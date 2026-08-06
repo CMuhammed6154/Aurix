@@ -21,6 +21,7 @@ public sealed class FirmaDbMigrasyonServisi : IFirmaDbMigrasyonServisi
     private readonly AurixMerkezDbContext _db;
     private readonly IFirmaDatabaseBaglantiServisi _baglantiServisi;
     private readonly IFirmaSubeSyncKontrolServisi _subeSync;
+    private readonly IFirmaMigrasyonDosyaOkuyucu _migrasyonOkuyucu;
     private readonly ISistemLogServisi _sistemLog;
     private readonly IHataLogService _hataLog;
     private readonly ILogger<FirmaDbMigrasyonServisi> _logger;
@@ -29,6 +30,7 @@ public sealed class FirmaDbMigrasyonServisi : IFirmaDbMigrasyonServisi
         AurixMerkezDbContext db,
         IFirmaDatabaseBaglantiServisi baglantiServisi,
         IFirmaSubeSyncKontrolServisi subeSync,
+        IFirmaMigrasyonDosyaOkuyucu migrasyonOkuyucu,
         ISistemLogServisi sistemLog,
         IHataLogService hataLog,
         ILogger<FirmaDbMigrasyonServisi> logger)
@@ -36,6 +38,7 @@ public sealed class FirmaDbMigrasyonServisi : IFirmaDbMigrasyonServisi
         _db = db;
         _baglantiServisi = baglantiServisi;
         _subeSync = subeSync;
+        _migrasyonOkuyucu = migrasyonOkuyucu;
         _sistemLog = sistemLog;
         _hataLog = hataLog;
         _logger = logger;
@@ -78,7 +81,8 @@ public sealed class FirmaDbMigrasyonServisi : IFirmaDbMigrasyonServisi
             await using var baglanti = await _baglantiServisi.AcAsync(firma.SifreliBaglantiBilgisi!);
             await SistemVersiyonTablosunuGarantiEtAsync(baglanti);
             var (versiyon, sonAd) = await MevcutVersiyonAlAsync(baglanti);
-            var eksikler = FirmaMigrasyonKayitDefteri.EksikleriBul(versiyon);
+            var kayitlar = _migrasyonOkuyucu.Oku();
+            var eksikler = FirmaMigrasyonKayitDefteri.EksikleriBul(versiyon, kayitlar);
 
             dto.DatabaseVersiyon = versiyon > 0 ? versiyon : null;
             dto.SonMigration = sonAd;
@@ -126,7 +130,8 @@ public sealed class FirmaDbMigrasyonServisi : IFirmaDbMigrasyonServisi
             await using var baglanti = await _baglantiServisi.AcAsync(firma.SifreliBaglantiBilgisi);
             await SistemVersiyonTablosunuGarantiEtAsync(baglanti);
             var (versiyon, _) = await MevcutVersiyonAlAsync(baglanti);
-            var eksikler = FirmaMigrasyonKayitDefteri.EksikleriBul(versiyon);
+            var kayitlar = _migrasyonOkuyucu.Oku();
+            var eksikler = FirmaMigrasyonKayitDefteri.EksikleriBul(versiyon, kayitlar);
 
             foreach (var migration in eksikler)
             {
@@ -222,9 +227,9 @@ public sealed class FirmaDbMigrasyonServisi : IFirmaDbMigrasyonServisi
             hataMesaji: null);
     }
 
-    private static async Task SistemVersiyonTablosunuGarantiEtAsync(NpgsqlConnection baglanti)
+    private async Task SistemVersiyonTablosunuGarantiEtAsync(NpgsqlConnection baglanti)
     {
-        var sql = FirmaMigrasyonKayitDefteri.Tum[0].Sql;
+        var sql = FirmaMigrasyonKayitDefteri.BaselineSql(_migrasyonOkuyucu.Oku());
         await using var komut = new NpgsqlCommand(sql, baglanti);
         await komut.ExecuteNonQueryAsync();
     }

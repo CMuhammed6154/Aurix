@@ -6,6 +6,9 @@ import FirmaLayout from '../layouts/FirmaLayout'
 import Dashboard from '../pages/firma/Dashboard'
 import Duyurular from '../pages/firma/Duyurular'
 import PlaceholderSayfa from '../pages/firma/PlaceholderSayfa'
+import CariDetay from '../pages/firma/cari/CariDetay'
+import CariForm from '../pages/firma/cari/CariForm'
+import CariListe from '../pages/firma/cari/CariListe'
 import FirmaAyarlari from '../pages/firma/ayarlar/FirmaAyarlari'
 import Kullanicilar from '../pages/firma/ayarlar/Kullanicilar'
 import Roller from '../pages/firma/ayarlar/Roller'
@@ -27,7 +30,10 @@ export function ClientRotalari() {
           <Route path="yetkisiz" element={<Yetkisiz />} />
 
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.CARI} />}>
-            <Route path="cari" element={<PlaceholderSayfa baslik="Cari" />} />
+            <Route path="cari" element={<CariListe />} />
+            <Route path="cari/yeni" element={<CariForm />} />
+            <Route path="cari/:id" element={<CariDetay />} />
+            <Route path="cari/:id/duzenle" element={<CariForm />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.URUN} />}>
             <Route path="urunler" element={<PlaceholderSayfa baslik="Ürünler" />} />

@@ -23,4 +23,9 @@
     <ProjectReference Include="..\Aurix.Domain\Aurix.Domain.csproj" />
   </ItemGroup>
 
+  <!-- Firma DB migration SQL (dosya öncelikli; gömülü yedek Infrastructure'da) -->
+  <ItemGroup>
+    <Content Include="..\sql\firma-migrasyon\**\*.sql" Link="sql\firma-migrasyon\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

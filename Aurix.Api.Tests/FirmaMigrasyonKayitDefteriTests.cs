@@ -18,25 +18,27 @@ public class FirmaMigrasyonKayitDefteriTests
     public void EksikleriBul_baseline_sonrasi_sonraki_migrationlar()
     {
         var eksikler = FirmaMigrasyonKayitDefteri.EksikleriBul(FirmaMigrasyonKayitDefteri.BaselineVersiyon);
-        Assert.Equal(2, eksikler.Count);
+        Assert.Equal(3, eksikler.Count);
         Assert.Equal(2, eksikler[0].Versiyon);
-        Assert.Equal("20260805_002_RefreshTokenHash", eksikler[0].MigrationAdi);
+        Assert.Equal("002_RefreshTokenHash", eksikler[0].MigrationAdi);
         Assert.Equal(3, eksikler[1].Versiyon);
-        Assert.Equal("20260805_003_KullaniciGirisGuvenlik", eksikler[1].MigrationAdi);
+        Assert.Equal("003_KullaniciGirisGuvenlik", eksikler[1].MigrationAdi);
+        Assert.Equal(10, eksikler[2].Versiyon);
+        Assert.Equal("010_Cari", eksikler[2].MigrationAdi);
     }
 
     [Fact]
     public void EksikleriBul_hedef_versiyon_sonrasi_bos()
     {
-        var eksikler = FirmaMigrasyonKayitDefteri.EksikleriBul(FirmaMigrasyonKayitDefteri.HedefVersiyon);
+        var eksikler = FirmaMigrasyonKayitDefteri.EksikleriBul(FirmaMigrasyonKayitDefteri.HedefVersiyon());
         Assert.Empty(eksikler);
     }
 
     [Fact]
     public void HedefVersiyon_en_az_baseline()
     {
-        Assert.True(FirmaMigrasyonKayitDefteri.HedefVersiyon >= FirmaMigrasyonKayitDefteri.BaselineVersiyon);
-        Assert.Equal(3, FirmaMigrasyonKayitDefteri.HedefVersiyon);
+        Assert.True(FirmaMigrasyonKayitDefteri.HedefVersiyon() >= FirmaMigrasyonKayitDefteri.BaselineVersiyon);
+        Assert.Equal(10, FirmaMigrasyonKayitDefteri.HedefVersiyon());
     }
 
     [Fact]
@@ -45,6 +47,17 @@ public class FirmaMigrasyonKayitDefteriTests
         var versiyonlar = FirmaMigrasyonKayitDefteri.Tum.Select(m => m.Versiyon).ToList();
         Assert.Equal(versiyonlar.OrderBy(v => v), versiyonlar);
         Assert.Equal(versiyonlar.Distinct().Count(), versiyonlar.Count);
+    }
+
+    [Fact]
+    public void Gomulu_010_Cari_tablolari_icerir()
+    {
+        var cari = FirmaMigrasyonKayitDefteri.Gomulu.Single(m => m.Versiyon == 10);
+        Assert.Equal("010_Cari", cari.MigrationAdi);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"Cari\"", cari.Sql);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"CariAdres\"", cari.Sql);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"CariYetkili\"", cari.Sql);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"CariHareket\"", cari.Sql);
     }
 }
 

@@ -1,0 +1,24 @@
+-- ============================================================
+-- Aurix Firma DB — Migration dosya standardı (V1)
+--
+-- Klasör: sql/firma-migrasyon/
+-- Adlandırma: NNN_KisaAd.sql  (örn. 001_SistemVersiyon.sql, 010_Cari.sql)
+--
+-- Kurallar:
+--   1) Versiyon numarası dosya adındaki NNN'dir (1, 2, 3, …).
+--   2) MigrationAdi = dosya adı uzantısız (001_SistemVersiyon).
+--   3) SQL idempotent olmalı (IF NOT EXISTS / güvenli ALTER).
+--   4) SistemVersiyon tablosuna kayıt runner yazar; SQL içinde INSERT etme.
+--   5) Yeni ERP modülü = yeni dosya (sıra boşluk bırakılabilir: 010, 020…).
+--
+-- Rezerve / planlanan ERP:
+--   010_Cari.sql          ← mevcut
+--   020_Stok.sql
+--   030_Alis.sql
+--   040_Satis.sql
+--   050_Kasa.sql
+--
+-- Uygulama: IFirmaMigrasyonDosyaOkuyucu → FirmaDbMigrasyonServisi
+-- Gömülü yedek: FirmaMigrasyonKayitDefteri.Gomulu
+-- Şema referansı: sql/aurix_sema.sql BÖLÜM 2
+-- ============================================================

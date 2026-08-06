@@ -8,12 +8,20 @@ type MenuOgesi = {
   etiket: string
   sayfaKodu?: string
   yonetimMi?: boolean
-  altMenuler?: { yol: string; etiket: string }[]
+  altMenuler?: { yol: string; etiket: string; tamEslesme?: boolean }[]
 }
 
 const menuOgeleri: MenuOgesi[] = [
   { yol: '/firma/dashboard', etiket: 'Dashboard', sayfaKodu: SayfaKodlari.DASHBOARD },
-  { yol: '/firma/cari', etiket: 'Cari', sayfaKodu: SayfaKodlari.CARI },
+  {
+    yol: '/firma/cari',
+    etiket: 'Cari',
+    sayfaKodu: SayfaKodlari.CARI,
+    altMenuler: [
+      { yol: '/firma/cari', etiket: 'Cari Listesi', tamEslesme: true },
+      { yol: '/firma/cari/yeni', etiket: 'Yeni Cari' },
+    ],
+  },
   { yol: '/firma/urunler', etiket: 'Ürünler', sayfaKodu: SayfaKodlari.URUN },
   { yol: '/firma/stok', etiket: 'Stok', sayfaKodu: SayfaKodlari.STOK },
   { yol: '/firma/alis', etiket: 'Alış', sayfaKodu: SayfaKodlari.ALIS },
@@ -33,19 +41,37 @@ const menuOgeleri: MenuOgesi[] = [
   },
 ]
 
+function grupIcindeMi(pathname: string, yol: string): boolean {
+  return pathname === yol || pathname.startsWith(`${yol}/`)
+}
+
 function FirmaMenu() {
   const location = useLocation()
   const { oturum } = useAuth()
   const yoneticiMi = firmaYoneticiMi(oturum?.Roller)
 
-  const ayarlarAktif = location.pathname.startsWith('/firma/ayarlar')
-  const [ayarlarAcik, setAyarlarAcik] = useState(ayarlarAktif)
+  const [acikGruplar, setAcikGruplar] = useState<Record<string, boolean>>(() => {
+    const baslangic: Record<string, boolean> = {}
+    for (const oge of menuOgeleri) {
+      if (oge.altMenuler?.length) {
+        baslangic[oge.yol] = grupIcindeMi(location.pathname, oge.yol)
+      }
+    }
+    return baslangic
+  })
 
   useEffect(() => {
-    if (ayarlarAktif) {
-      setAyarlarAcik(true)
-    }
-  }, [ayarlarAktif])
+    setAcikGruplar((onceki) => {
+      const sonraki = { ...onceki }
+      for (const oge of menuOgeleri) {
+        if (!oge.altMenuler?.length) continue
+        if (grupIcindeMi(location.pathname, oge.yol)) {
+          sonraki[oge.yol] = true
+        }
+      }
+      return sonraki
+    })
+  }, [location.pathname])
 
   const gorunenMenuler = menuOgeleri.filter((oge) => {
     if (oge.yonetimMi) {
@@ -57,66 +83,77 @@ function FirmaMenu() {
     if (oge.sayfaKodu === SayfaKodlari.DASHBOARD) {
       return true
     }
-    return sayfaGorebilirMi(oturum?.Yetkiler, oge.sayfaKodu)
+    return yoneticiMi || sayfaGorebilirMi(oturum?.Yetkiler, oge.sayfaKodu)
   })
 
   return (
     <nav className="firma-menu">
-      {gorunenMenuler.map((oge) => (
-        <div key={oge.yol} className="firma-menu-grup">
-          {oge.altMenuler ? (
-            <>
-              <button
-                type="button"
-                className={[
-                  'firma-menu-link',
-                  'firma-menu-toggle',
-                  ayarlarAcik ? 'acik' : '',
-                  ayarlarAktif ? 'aktif' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                aria-expanded={ayarlarAcik}
-                onClick={() => setAyarlarAcik((onceki) => !onceki)}
-              >
-                <span>{oge.etiket}</span>
-                <span className="firma-menu-ok" aria-hidden="true" />
-              </button>
-              <div
-                className={['firma-menu-alt-panel', ayarlarAcik ? 'acik' : '']
-                  .filter(Boolean)
-                  .join(' ')}
-              >
-                <div className="firma-menu-alt-icerik">
-                  {oge.altMenuler.map((alt) => (
-                    <NavLink
-                      key={alt.yol}
-                      to={alt.yol}
-                      className={({ isActive }) =>
-                        ['firma-menu-link', 'firma-menu-alt', isActive ? 'aktif' : '']
-                          .filter(Boolean)
-                          .join(' ')
-                      }
-                    >
-                      {alt.etiket}
-                    </NavLink>
-                  ))}
+      {gorunenMenuler.map((oge) => {
+        const grupAcik = Boolean(acikGruplar[oge.yol])
+        const grupAktif = Boolean(oge.altMenuler?.length) && grupIcindeMi(location.pathname, oge.yol)
+
+        return (
+          <div key={oge.yol} className="firma-menu-grup">
+            {oge.altMenuler ? (
+              <>
+                <button
+                  type="button"
+                  className={[
+                    'firma-menu-link',
+                    'firma-menu-toggle',
+                    grupAcik ? 'acik' : '',
+                    grupAktif ? 'aktif' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  aria-expanded={grupAcik}
+                  onClick={() =>
+                    setAcikGruplar((onceki) => ({
+                      ...onceki,
+                      [oge.yol]: !onceki[oge.yol],
+                    }))
+                  }
+                >
+                  <span>{oge.etiket}</span>
+                  <span className="firma-menu-ok" aria-hidden="true" />
+                </button>
+                <div
+                  className={['firma-menu-alt-panel', grupAcik ? 'acik' : '']
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  <div className="firma-menu-alt-icerik">
+                    {oge.altMenuler.map((alt) => (
+                      <NavLink
+                        key={alt.yol}
+                        to={alt.yol}
+                        end={alt.tamEslesme}
+                        className={({ isActive }) =>
+                          ['firma-menu-link', 'firma-menu-alt', isActive ? 'aktif' : '']
+                            .filter(Boolean)
+                            .join(' ')
+                        }
+                      >
+                        {alt.etiket}
+                      </NavLink>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </>
-          ) : (
-            <NavLink
-              to={oge.yol}
-              end={oge.yol === '/firma/dashboard'}
-              className={({ isActive }) =>
-                ['firma-menu-link', isActive ? 'aktif' : ''].filter(Boolean).join(' ')
-              }
-            >
-              {oge.etiket}
-            </NavLink>
-          )}
-        </div>
-      ))}
+              </>
+            ) : (
+              <NavLink
+                to={oge.yol}
+                end={oge.yol === '/firma/dashboard'}
+                className={({ isActive }) =>
+                  ['firma-menu-link', isActive ? 'aktif' : ''].filter(Boolean).join(' ')
+                }
+              >
+                {oge.etiket}
+              </NavLink>
+            )}
+          </div>
+        )
+      })}
     </nav>
   )
 }

@@ -6,6 +6,7 @@ global using Aurix.Application.Helpers;
 global using Aurix.Application.Interfaces;
 global using Aurix.Application.Options;
 global using Aurix.Application.Services;
+global using Aurix.Application.CalismaContext;
 global using Aurix.Application.SubeContext;
 global using Aurix.Application.Validators;
 global using Aurix.Domain.Entities;

@@ -6,6 +6,8 @@ import { IkonDaralt, IkonGenislet } from './MenuIkonlari'
 export type SidebarAltMenuOgesi = {
   yol: string
   etiket: string
+  /** true ise yalnızca tam path eşleşmesinde aktif (ör. /firma/cari) */
+  tamEslesme?: boolean
 }
 
 export type SidebarMenuOgesi = {
@@ -165,6 +167,7 @@ function Sidebar({
                       <NavLink
                         key={alt.yol}
                         to={alt.yol}
+                        end={alt.tamEslesme}
                         title={alt.etiket}
                         onClick={onMobilKapat}
                         className={({ isActive }) =>

@@ -2,12 +2,14 @@
 using Aurix.Application.DTOs;
 using Aurix.Application.Helpers;
 using Aurix.Application.SubeContext;
+using Aurix.Infrastructure.Tenant;
 
 namespace Aurix.Api.Middleware;
 
 /// <summary>
 /// Firma JWT isteklerinde X-Sube-Id varsa doğrular ve ISubeContextAccessor'a yazar.
-/// Header yoksa bağlam boş kalır (opsiyonel); zorunluluk [SubeContextGerekli] ile.
+/// FirmaId TenantContext'ten çözülür; header yoksa bağlam boş kalır (opsiyonel).
+/// Zorunluluk: [SubeContextGerekli] veya [FirmaCalismaGerekli].
 /// </summary>
 public sealed class SubeContextMiddleware
 {
@@ -23,12 +25,15 @@ public sealed class SubeContextMiddleware
     public async Task InvokeAsync(
         HttpContext context,
         ISubeContextAccessor accessor,
-        ISubeContextDogrulayici dogrulayici)
+        ISubeContextDogrulayici dogrulayici,
+        ITenantContextAccessor tenantAccessor)
     {
         accessor.Current = null;
 
-        var firmaId = KimlikYardimcisi.FirmaIdAl(context.User);
-        if (firmaId is null or <= 0)
+        // Firma istemcisi: tenant veya Firma JWT claim
+        var tenantVar = tenantAccessor.Current is not null;
+        var firmaJwt = KimlikYardimcisi.FirmaIdAl(context.User);
+        if (!tenantVar && (firmaJwt is null or <= 0))
         {
             await _next(context);
             return;
