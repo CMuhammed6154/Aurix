@@ -16,24 +16,45 @@ import { sayfalamaOku, sayfalamaQuery } from './sayfalama'
 
 type ListeApi = {
   id: number
-  cariKodu: string
-  unvan: string
+  cariNo: string
   cariTipi: string
+  gorunenAd: string
+  adSoyad: string
+  firmaAdi: string
+  unvan: string
+  kisaAdi: string
   telefon: string
   vergiNumarasi: string
+  cariGrubu: string
+  entegrasyonDurumu: string
   aktifMi: boolean
 }
 
 type CariApi = {
   id: number
   firmaId: number
-  cariKodu: string
-  unvan: string
+  cariNo: string
   cariTipi: string
+  adSoyad: string
+  firmaAdi: string
+  unvan: string
+  kisaAdi: string
+  gorunenAd: string
   vergiDairesi: string
   vergiNumarasi: string
+  tcKimlikNo: string
   telefon: string
+  telefon2: string
   email: string
+  webSitesi: string
+  muhasebeKodu: string
+  disSistemId: string
+  entegrasyonDurumu: string
+  cariGrubu: string
+  ozelKod1: string
+  ozelKod2: string
+  riskLimiti?: number | null
+  vadeGun?: number | null
   aciklama: string
   aktifMi: boolean
   olusturanKullaniciId: number
@@ -86,11 +107,17 @@ type HareketApi = {
 function listeCevir(a: ListeApi): CariListe {
   return {
     Id: a.id,
-    CariKodu: a.cariKodu,
-    Unvan: a.unvan,
+    CariNo: a.cariNo ?? '',
     CariTipi: a.cariTipi,
+    GorunenAd: a.gorunenAd ?? '',
+    AdSoyad: a.adSoyad ?? '',
+    FirmaAdi: a.firmaAdi ?? '',
+    Unvan: a.unvan ?? '',
+    KisaAdi: a.kisaAdi ?? '',
     Telefon: a.telefon ?? '',
     VergiNumarasi: a.vergiNumarasi ?? '',
+    CariGrubu: a.cariGrubu ?? '',
+    EntegrasyonDurumu: a.entegrasyonDurumu ?? '',
     AktifMi: a.aktifMi,
   }
 }
@@ -99,13 +126,28 @@ function cariCevir(a: CariApi): Cari {
   return {
     Id: a.id,
     FirmaId: a.firmaId,
-    CariKodu: a.cariKodu,
-    Unvan: a.unvan,
+    CariNo: a.cariNo ?? '',
     CariTipi: a.cariTipi,
+    AdSoyad: a.adSoyad ?? '',
+    FirmaAdi: a.firmaAdi ?? '',
+    Unvan: a.unvan ?? '',
+    KisaAdi: a.kisaAdi ?? '',
+    GorunenAd: a.gorunenAd ?? '',
     VergiDairesi: a.vergiDairesi ?? '',
     VergiNumarasi: a.vergiNumarasi ?? '',
+    TcKimlikNo: a.tcKimlikNo ?? '',
     Telefon: a.telefon ?? '',
+    Telefon2: a.telefon2 ?? '',
     Email: a.email ?? '',
+    WebSitesi: a.webSitesi ?? '',
+    MuhasebeKodu: a.muhasebeKodu ?? '',
+    DisSistemId: a.disSistemId ?? '',
+    EntegrasyonDurumu: a.entegrasyonDurumu ?? 'Eslesmedi',
+    CariGrubu: a.cariGrubu ?? '',
+    OzelKod1: a.ozelKod1 ?? '',
+    OzelKod2: a.ozelKod2 ?? '',
+    RiskLimiti: a.riskLimiti ?? null,
+    VadeGun: a.vadeGun ?? null,
     Aciklama: a.aciklama ?? '',
     AktifMi: a.aktifMi,
     OlusturanKullaniciId: a.olusturanKullaniciId,
@@ -158,13 +200,26 @@ function hareketCevir(a: HareketApi): CariHareket {
 
 function olusturGovde(istek: CariOlustur) {
   return {
-    cariKodu: istek.CariKodu,
-    unvan: istek.Unvan,
     cariTipi: istek.CariTipi,
+    adSoyad: istek.AdSoyad ?? '',
+    firmaAdi: istek.FirmaAdi ?? '',
+    unvan: istek.Unvan ?? '',
+    kisaAdi: istek.KisaAdi ?? '',
     vergiDairesi: istek.VergiDairesi ?? '',
     vergiNumarasi: istek.VergiNumarasi ?? '',
+    tcKimlikNo: istek.TcKimlikNo ?? '',
     telefon: istek.Telefon ?? '',
+    telefon2: istek.Telefon2 ?? '',
     email: istek.Email ?? '',
+    webSitesi: istek.WebSitesi ?? '',
+    muhasebeKodu: istek.MuhasebeKodu ?? '',
+    disSistemId: istek.DisSistemId ?? '',
+    entegrasyonDurumu: istek.EntegrasyonDurumu || 'Eslesmedi',
+    cariGrubu: istek.CariGrubu ?? '',
+    ozelKod1: istek.OzelKod1 ?? '',
+    ozelKod2: istek.OzelKod2 ?? '',
+    riskLimiti: istek.RiskLimiti ?? null,
+    vadeGun: istek.VadeGun ?? null,
     aciklama: istek.Aciklama ?? '',
   }
 }
@@ -249,6 +304,13 @@ export async function cariPasifYap(id: number): Promise<Cari> {
     throw new Error(await apiHataOku(yanit, 'Cari pasif yapılamadı.'))
   }
   return cariCevir(await apiGovdeOku<CariApi>(yanit))
+}
+
+export async function cariSil(id: number): Promise<void> {
+  const yanit = await apiIstek(`/api/cari/${id}`, { method: 'DELETE' })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Cari silinemedi.'))
+  }
 }
 
 export async function cariAdresleriGetir(cariId: number): Promise<CariAdres[]> {

@@ -6,9 +6,9 @@ public sealed record FirmaMigrasyonTanimi(
     string Sql);
 
 /// <summary>
-/// Firma DB migration kayıt defteri.
-/// Birincil kaynak: sql/firma-migrasyon/*.sql (IFirmaMigrasyonDosyaOkuyucu).
-/// Bu sınıf gömülü yedek + yardımcı metotlar sağlar.
+/// Firma DB migration kayıt defteri (API birincil kaynak).
+/// İsteğe bağlı sql/firma-migrasyon klasörü varsa DosyaOkuyucu onu okur; yoksa Gomulu.
+/// Şema referansı: sql/aurix_sema.sql
 /// </summary>
 public static class FirmaMigrasyonKayitDefteri
 {
@@ -16,7 +16,7 @@ public static class FirmaMigrasyonKayitDefteri
     public const int BaselineVersiyon = 1;
     public const string BaselineMigrationAdi = "001_SistemVersiyon";
 
-    /// <summary>Dosya okunamazsa kullanılan gömülü migration'lar (001–003, 010).</summary>
+    /// <summary>API runtime migration'lar (001–003, 010…).</summary>
     public static IReadOnlyList<FirmaMigrasyonTanimi> Gomulu { get; } =
     [
         new(
@@ -110,13 +110,27 @@ public static class FirmaMigrasyonKayitDefteri
             (
                 "Id" SERIAL PRIMARY KEY,
                 "FirmaId" INTEGER NOT NULL,
-                "CariKodu" VARCHAR(50) NOT NULL,
-                "Unvan" VARCHAR(250) NOT NULL,
+                "CariNo" VARCHAR(20) NOT NULL,
                 "CariTipi" VARCHAR(30) NOT NULL,
+                "AdSoyad" VARCHAR(150) NOT NULL DEFAULT '',
+                "FirmaAdi" VARCHAR(250) NOT NULL DEFAULT '',
+                "Unvan" VARCHAR(250) NOT NULL DEFAULT '',
+                "KisaAdi" VARCHAR(100) NOT NULL DEFAULT '',
                 "VergiDairesi" VARCHAR(150) NOT NULL DEFAULT '',
                 "VergiNumarasi" VARCHAR(50) NOT NULL DEFAULT '',
+                "TcKimlikNo" VARCHAR(11) NOT NULL DEFAULT '',
                 "Telefon" VARCHAR(50) NOT NULL DEFAULT '',
+                "Telefon2" VARCHAR(50) NOT NULL DEFAULT '',
                 "Email" VARCHAR(200) NOT NULL DEFAULT '',
+                "WebSitesi" VARCHAR(250) NOT NULL DEFAULT '',
+                "MuhasebeKodu" VARCHAR(50) NOT NULL DEFAULT '',
+                "DisSistemId" VARCHAR(100) NOT NULL DEFAULT '',
+                "EntegrasyonDurumu" VARCHAR(30) NOT NULL DEFAULT 'Eslesmedi',
+                "CariGrubu" VARCHAR(100) NOT NULL DEFAULT '',
+                "OzelKod1" VARCHAR(50) NOT NULL DEFAULT '',
+                "OzelKod2" VARCHAR(50) NOT NULL DEFAULT '',
+                "RiskLimiti" NUMERIC(18, 2) NULL,
+                "VadeGun" INTEGER NULL,
                 "Aciklama" TEXT NOT NULL DEFAULT '',
                 "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
                 "OlusturanKullaniciId" INTEGER NOT NULL,
@@ -129,8 +143,8 @@ public static class FirmaMigrasyonKayitDefteri
                     REFERENCES "Kullanici" ("Id")
             );
 
-            CREATE UNIQUE INDEX IF NOT EXISTS "IX_Cari_FirmaId_CariKodu"
-                ON "Cari" ("FirmaId", "CariKodu");
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_Cari_FirmaId_CariNo"
+                ON "Cari" ("FirmaId", "CariNo");
 
             CREATE INDEX IF NOT EXISTS "IX_Cari_FirmaId"
                 ON "Cari" ("FirmaId");
@@ -138,11 +152,35 @@ public static class FirmaMigrasyonKayitDefteri
             CREATE INDEX IF NOT EXISTS "IX_Cari_Unvan"
                 ON "Cari" ("Unvan");
 
+            CREATE INDEX IF NOT EXISTS "IX_Cari_AdSoyad"
+                ON "Cari" ("AdSoyad");
+
+            CREATE INDEX IF NOT EXISTS "IX_Cari_FirmaAdi"
+                ON "Cari" ("FirmaAdi");
+
+            CREATE INDEX IF NOT EXISTS "IX_Cari_KisaAdi"
+                ON "Cari" ("KisaAdi");
+
             CREATE INDEX IF NOT EXISTS "IX_Cari_FirmaId_AktifMi"
                 ON "Cari" ("FirmaId", "AktifMi");
 
             CREATE INDEX IF NOT EXISTS "IX_Cari_CariTipi"
                 ON "Cari" ("CariTipi");
+
+            CREATE INDEX IF NOT EXISTS "IX_Cari_MuhasebeKodu"
+                ON "Cari" ("MuhasebeKodu");
+
+            CREATE INDEX IF NOT EXISTS "IX_Cari_DisSistemId"
+                ON "Cari" ("DisSistemId");
+
+            CREATE INDEX IF NOT EXISTS "IX_Cari_EntegrasyonDurumu"
+                ON "Cari" ("EntegrasyonDurumu");
+
+            CREATE INDEX IF NOT EXISTS "IX_Cari_CariGrubu"
+                ON "Cari" ("CariGrubu");
+
+            CREATE INDEX IF NOT EXISTS "IX_Cari_TcKimlikNo"
+                ON "Cari" ("TcKimlikNo");
 
             CREATE TABLE IF NOT EXISTS "CariAdres"
             (

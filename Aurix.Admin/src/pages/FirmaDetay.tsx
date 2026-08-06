@@ -4,7 +4,7 @@ import FirmaDetayBaslik from '../components/firma/FirmaDetayBaslik'
 import FirmaDetayGecmisSekme from '../components/firma/FirmaDetayGecmisSekme'
 import FirmaDetayGenelSekme from '../components/firma/FirmaDetayGenelSekme'
 import FirmaDetayLisansSekme from '../components/firma/FirmaDetayLisansSekme'
-import { Loading } from '../components/ui'
+import { ConfirmDialog, Loading } from '../components/ui'
 import { FIRMA_DETAY_SEKMELER, useFirmaDetay } from '../hooks/useFirmaDetay'
 import { sinifBirlestir } from '../utils/sinifBirlestir'
 import SubeListesi from './SubeListesi'
@@ -41,6 +41,7 @@ function FirmaDetay() {
         islemde={d.islemde}
         onDuzenle={d.duzenle}
         onAktifPasif={() => void (d.firma!.AktifMi ? d.pasifYap() : d.aktifYap())}
+        onSil={() => d.setSilOnay(true)}
       />
 
       <div className="ax-tabs" role="tablist">
@@ -86,6 +87,17 @@ function FirmaDetay() {
           onKapat={() => d.setSeciliLog(null)}
         />
       )}
+
+      <ConfirmDialog
+        acik={d.silOnay}
+        onKapat={() => d.setSilOnay(false)}
+        onOnayla={() => void d.silOnayla()}
+        baslik="Firmayı sil"
+        aciklama={`"${d.firma.FirmaAdi}" merkez kaydı silinecek. Veritabanı (${d.firma.VeritabaniAdi}) otomatik silinmez; gerekirse manuel kaldırın.`}
+        onayMetin="Sil"
+        tehlikeMi
+        yukleniyorMu={d.islemde}
+      />
     </div>
   )
 }

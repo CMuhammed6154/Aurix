@@ -37,7 +37,7 @@ public static partial class DogrulamaKurallari
             .NotEmpty().WithMessage("E-posta zorunludur.")
             .MaximumLength(EmailMax).WithMessage($"E-posta en fazla {EmailMax} karakter olabilir.")
             .Must(v => EmailRegex().IsMatch(v.Trim()))
-            .WithMessage("Geçerli bir e-posta adresi giriniz.");
+            .WithMessage("Geçersiz e-posta adresi. @ işareti içeren geçerli bir adres girin (örn. ornek@firma.com).");
     }
 
     public static IRuleBuilderOptions<T, string?> OpsiyonelEmail<T>(this IRuleBuilder<T, string?> rule)
@@ -45,7 +45,7 @@ public static partial class DogrulamaKurallari
         return rule
             .MaximumLength(EmailMax).WithMessage($"E-posta en fazla {EmailMax} karakter olabilir.")
             .Must(v => string.IsNullOrWhiteSpace(v) || EmailRegex().IsMatch(v.Trim()))
-            .WithMessage("Geçerli bir e-posta adresi giriniz.");
+            .WithMessage("Geçersiz e-posta adresi. @ işareti içeren geçerli bir adres girin (örn. ornek@firma.com).");
     }
 
     public static IRuleBuilderOptions<T, string?> OpsiyonelTelefon<T>(this IRuleBuilder<T, string?> rule)

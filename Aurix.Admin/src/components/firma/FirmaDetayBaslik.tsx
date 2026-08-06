@@ -8,9 +8,10 @@ type Props = {
   islemde: boolean
   onDuzenle: () => void
   onAktifPasif: () => void
+  onSil: () => void
 }
 
-function FirmaDetayBaslik({ firma, islemde, onDuzenle, onAktifPasif }: Props) {
+function FirmaDetayBaslik({ firma, islemde, onDuzenle, onAktifPasif, onSil }: Props) {
   return (
     <div className="ax-page__header">
       <div>
@@ -43,6 +44,9 @@ function FirmaDetayBaslik({ firma, islemde, onDuzenle, onAktifPasif }: Props) {
           onClick={onAktifPasif}
         >
           {firma.AktifMi ? 'Pasif Yap' : 'Aktif Yap'}
+        </Button>
+        <Button variant="danger" loading={islemde} onClick={onSil}>
+          Sil
         </Button>
       </div>
     </div>

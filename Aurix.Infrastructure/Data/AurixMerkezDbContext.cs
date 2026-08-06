@@ -49,6 +49,12 @@ public class AurixMerkezDbContext : DbContext
             .IsUnique();
 
         modelBuilder.Entity<Lisans>()
+            .HasOne(l => l.Firma)
+            .WithMany(f => f.Lisanslar)
+            .HasForeignKey(l => l.FirmaId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Lisans>()
             .HasOne(l => l.LisansPaketi)
             .WithMany(p => p.Lisanslar)
             .HasForeignKey(l => l.LisansPaketiId)

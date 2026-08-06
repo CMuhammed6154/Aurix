@@ -61,6 +61,15 @@ public class FirmaOlusturmaServisi : IFirmaOlusturmaServisi
             return (null, "İlk yönetici AdSoyad, Email ve Sifre zorunludur.");
         }
 
+        if (!System.Text.RegularExpressions.Regex.IsMatch(
+                yoneticiEmail,
+                @"^[^\s@]+@[^\s@]+\.[^\s@]+$",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+        {
+            return (null,
+                "Geçersiz e-posta adresi. @ işareti içeren geçerli bir adres girin (örn. ornek@firma.com).");
+        }
+
         var sifreHata = SifreYardimcisi.PolitikaKontrolEt(yoneticiSifre);
         if (sifreHata is not null)
         {
@@ -161,6 +170,15 @@ public class FirmaOlusturmaServisi : IFirmaOlusturmaServisi
 
             firma.SifreliBaglantiBilgisi = BaglantiSifrelemeYardimcisi.Sifrele(baglantiDizesi);
             await _db.SaveChangesAsync();
+
+            // 002, 003, 010_Cari vb. eksik migration'ları uygula (Cari tabloları burada gelir)
+            var migrasyon = await _migrasyonServisi.EksikleriUygulaAsync(firma.Id);
+            if (!migrasyon.Basarili)
+            {
+                throw new InvalidOperationException(
+                    migrasyon.HataMesaji
+                    ?? "Firma oluşturuldu ancak veritabanı migration'ları tamamlanamadı.");
+            }
 
             return (new FirmaDto
             {

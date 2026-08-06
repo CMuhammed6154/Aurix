@@ -34,7 +34,7 @@ function CariFiltre({
   return (
     <div className="ax-filtre-satir">
       <Input
-        placeholder="Kod, ünvan, vergi no, telefon…"
+        placeholder="Cari no, ad, firma, vergi no, telefon…"
         value={arama}
         onChange={(e) => onArama(e.target.value)}
         aria-label="Cari ara"

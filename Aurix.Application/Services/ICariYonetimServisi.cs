@@ -22,6 +22,11 @@ public interface ICariYonetimServisi
     /// <summary>Fiziksel silme yok; AktifMi = false.</summary>
     Task<CariDto> PasifYapAsync(int id, CancellationToken iptalToken = default);
 
+    /// <summary>
+    /// Cariyi siler. Hareketi varsa engellenir (adres/yetkili CASCADE silinir).
+    /// </summary>
+    Task SilAsync(int id, CancellationToken iptalToken = default);
+
     Task<IReadOnlyList<CariAdresDto>> AdresListeleAsync(int cariId, CancellationToken iptalToken = default);
 
     Task<CariAdresDto> AdresEkleAsync(int cariId, CariAdresOlusturDto dto, CancellationToken iptalToken = default);

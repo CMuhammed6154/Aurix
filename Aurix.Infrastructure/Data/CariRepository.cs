@@ -53,10 +53,15 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
               AND (@cariTipi IS NULL OR c."CariTipi" = @cariTipi)
               AND (
                     @arama IS NULL
-                    OR c."CariKodu" ILIKE @arama
+                    OR c."CariNo" ILIKE @arama
+                    OR c."AdSoyad" ILIKE @arama
+                    OR c."FirmaAdi" ILIKE @arama
                     OR c."Unvan" ILIKE @arama
+                    OR c."KisaAdi" ILIKE @arama
                     OR c."VergiNumarasi" ILIKE @arama
+                    OR c."TcKimlikNo" ILIKE @arama
                     OR c."Telefon" ILIKE @arama
+                    OR c."MuhasebeKodu" ILIKE @arama
                   )
             """;
 
@@ -77,9 +82,14 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
 
         var liste = await oturum.SorgulaAsync<Cari>(
             """
-            SELECT c."Id", c."FirmaId", c."CariKodu", c."Unvan", c."CariTipi",
-                   c."VergiDairesi", c."VergiNumarasi", c."Telefon", c."Email", c."Aciklama",
-                   c."AktifMi", c."OlusturanKullaniciId", c."OlusturmaTarihi",
+            SELECT c."Id", c."FirmaId", c."CariNo", c."CariTipi",
+                   c."AdSoyad", c."FirmaAdi", c."Unvan", c."KisaAdi",
+                   c."VergiDairesi", c."VergiNumarasi", c."TcKimlikNo",
+                   c."Telefon", c."Telefon2", c."Email", c."WebSitesi",
+                   c."MuhasebeKodu", c."DisSistemId", c."EntegrasyonDurumu",
+                   c."CariGrubu", c."OzelKod1", c."OzelKod2",
+                   c."RiskLimiti", c."VadeGun",
+                   c."Aciklama", c."AktifMi", c."OlusturanKullaniciId", c."OlusturmaTarihi",
                    c."GuncelleyenKullaniciId", c."GuncellemeTarihi"
             FROM "Cari" c
             WHERE c."FirmaId" = @firmaId
@@ -87,12 +97,17 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
               AND (@cariTipi IS NULL OR c."CariTipi" = @cariTipi)
               AND (
                     @arama IS NULL
-                    OR c."CariKodu" ILIKE @arama
+                    OR c."CariNo" ILIKE @arama
+                    OR c."AdSoyad" ILIKE @arama
+                    OR c."FirmaAdi" ILIKE @arama
                     OR c."Unvan" ILIKE @arama
+                    OR c."KisaAdi" ILIKE @arama
                     OR c."VergiNumarasi" ILIKE @arama
+                    OR c."TcKimlikNo" ILIKE @arama
                     OR c."Telefon" ILIKE @arama
+                    OR c."MuhasebeKodu" ILIKE @arama
                   )
-            ORDER BY c."Unvan", c."Id"
+            ORDER BY c."CariNo" DESC, c."Id" DESC
             LIMIT @limit OFFSET @offset
             """,
             parametre,
@@ -115,15 +130,44 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
         await using var oturum = await OturumAcAsync(iptalToken);
         return await oturum.TekVeyaVarsayilanAsync<Cari>(
             """
-            SELECT "Id", "FirmaId", "CariKodu", "Unvan", "CariTipi",
-                   "VergiDairesi", "VergiNumarasi", "Telefon", "Email", "Aciklama",
-                   "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi",
+            SELECT "Id", "FirmaId", "CariNo", "CariTipi",
+                   "AdSoyad", "FirmaAdi", "Unvan", "KisaAdi",
+                   "VergiDairesi", "VergiNumarasi", "TcKimlikNo",
+                   "Telefon", "Telefon2", "Email", "WebSitesi",
+                   "MuhasebeKodu", "DisSistemId", "EntegrasyonDurumu",
+                   "CariGrubu", "OzelKod1", "OzelKod2",
+                   "RiskLimiti", "VadeGun",
+                   "Aciklama", "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi",
                    "GuncelleyenKullaniciId", "GuncellemeTarihi"
             FROM "Cari"
             WHERE "Id" = @id AND "FirmaId" = @firmaId
             """,
             new { id, firmaId },
             iptalToken);
+    }
+
+    public async Task<string> SonrakiCariNoUretAsync(
+        int firmaId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        var sira = await oturum.SkalerAsync<int>(
+            """
+            SELECT COALESCE(MAX(
+                CASE
+                    WHEN "CariNo" ~ '^CR[0-9]+$'
+                    THEN CAST(SUBSTRING("CariNo" FROM 3) AS INTEGER)
+                    ELSE 0
+                END
+            ), 0) + 1
+            FROM "Cari"
+            WHERE "FirmaId" = @firmaId
+            """,
+            new { firmaId },
+            iptalToken);
+
+        return Domain.Rules.CariKurallari.CariNoBicimle(sira);
     }
 
     public Task<int> EkleAsync(Cari cari, CancellationToken iptalToken = default)
@@ -139,32 +183,75 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
             IslemCariEkle,
             async (kapsam, ct) =>
             {
+                if (string.IsNullOrWhiteSpace(cari.CariNo))
+                {
+                    var sira = await kapsam.SkalerAsync<int>(
+                        """
+                        SELECT COALESCE(MAX(
+                            CASE
+                                WHEN "CariNo" ~ '^CR[0-9]+$'
+                                THEN CAST(SUBSTRING("CariNo" FROM 3) AS INTEGER)
+                                ELSE 0
+                            END
+                        ), 0) + 1
+                        FROM "Cari"
+                        WHERE "FirmaId" = @firmaId
+                        """,
+                        new { firmaId = cari.FirmaId },
+                        ct);
+                    cari.CariNo = Domain.Rules.CariKurallari.CariNoBicimle(sira);
+                }
+
                 var id = await kapsam.SkalerAsync<int>(
                     """
                     INSERT INTO "Cari"
                     (
-                        "FirmaId", "CariKodu", "Unvan", "CariTipi",
-                        "VergiDairesi", "VergiNumarasi", "Telefon", "Email", "Aciklama",
-                        "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi"
+                        "FirmaId", "CariNo", "CariTipi",
+                        "AdSoyad", "FirmaAdi", "Unvan", "KisaAdi",
+                        "VergiDairesi", "VergiNumarasi", "TcKimlikNo",
+                        "Telefon", "Telefon2", "Email", "WebSitesi",
+                        "MuhasebeKodu", "DisSistemId", "EntegrasyonDurumu",
+                        "CariGrubu", "OzelKod1", "OzelKod2",
+                        "RiskLimiti", "VadeGun",
+                        "Aciklama", "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi"
                     )
                     VALUES
                     (
-                        @FirmaId, @CariKodu, @Unvan, @CariTipi,
-                        @VergiDairesi, @VergiNumarasi, @Telefon, @Email, @Aciklama,
-                        @AktifMi, @OlusturanKullaniciId, COALESCE(@OlusturmaTarihi, NOW())
+                        @FirmaId, @CariNo, @CariTipi,
+                        @AdSoyad, @FirmaAdi, @Unvan, @KisaAdi,
+                        @VergiDairesi, @VergiNumarasi, @TcKimlikNo,
+                        @Telefon, @Telefon2, @Email, @WebSitesi,
+                        @MuhasebeKodu, @DisSistemId, @EntegrasyonDurumu,
+                        @CariGrubu, @OzelKod1, @OzelKod2,
+                        @RiskLimiti, @VadeGun,
+                        @Aciklama, @AktifMi, @OlusturanKullaniciId, COALESCE(@OlusturmaTarihi, NOW())
                     )
                     RETURNING "Id"
                     """,
                     new
                     {
                         cari.FirmaId,
-                        cari.CariKodu,
-                        cari.Unvan,
+                        cari.CariNo,
                         cari.CariTipi,
+                        cari.AdSoyad,
+                        cari.FirmaAdi,
+                        cari.Unvan,
+                        cari.KisaAdi,
                         cari.VergiDairesi,
                         cari.VergiNumarasi,
+                        cari.TcKimlikNo,
                         cari.Telefon,
+                        cari.Telefon2,
                         cari.Email,
+                        cari.WebSitesi,
+                        cari.MuhasebeKodu,
+                        cari.DisSistemId,
+                        cari.EntegrasyonDurumu,
+                        cari.CariGrubu,
+                        cari.OzelKod1,
+                        cari.OzelKod2,
+                        cari.RiskLimiti,
+                        cari.VadeGun,
                         cari.Aciklama,
                         cari.AktifMi,
                         cari.OlusturanKullaniciId,
@@ -194,13 +281,26 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                 var etkilenen = await kapsam.YurutAsync(
                     """
                     UPDATE "Cari"
-                    SET "CariKodu" = @CariKodu,
+                    SET "CariTipi" = @CariTipi,
+                        "AdSoyad" = @AdSoyad,
+                        "FirmaAdi" = @FirmaAdi,
                         "Unvan" = @Unvan,
-                        "CariTipi" = @CariTipi,
+                        "KisaAdi" = @KisaAdi,
                         "VergiDairesi" = @VergiDairesi,
                         "VergiNumarasi" = @VergiNumarasi,
+                        "TcKimlikNo" = @TcKimlikNo,
                         "Telefon" = @Telefon,
+                        "Telefon2" = @Telefon2,
                         "Email" = @Email,
+                        "WebSitesi" = @WebSitesi,
+                        "MuhasebeKodu" = @MuhasebeKodu,
+                        "DisSistemId" = @DisSistemId,
+                        "EntegrasyonDurumu" = @EntegrasyonDurumu,
+                        "CariGrubu" = @CariGrubu,
+                        "OzelKod1" = @OzelKod1,
+                        "OzelKod2" = @OzelKod2,
+                        "RiskLimiti" = @RiskLimiti,
+                        "VadeGun" = @VadeGun,
                         "Aciklama" = @Aciklama,
                         "AktifMi" = @AktifMi,
                         "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
@@ -211,13 +311,26 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                     {
                         cari.Id,
                         cari.FirmaId,
-                        cari.CariKodu,
-                        cari.Unvan,
                         cari.CariTipi,
+                        cari.AdSoyad,
+                        cari.FirmaAdi,
+                        cari.Unvan,
+                        cari.KisaAdi,
                         cari.VergiDairesi,
                         cari.VergiNumarasi,
+                        cari.TcKimlikNo,
                         cari.Telefon,
+                        cari.Telefon2,
                         cari.Email,
+                        cari.WebSitesi,
+                        cari.MuhasebeKodu,
+                        cari.DisSistemId,
+                        cari.EntegrasyonDurumu,
+                        cari.CariGrubu,
+                        cari.OzelKod1,
+                        cari.OzelKod2,
+                        cari.RiskLimiti,
+                        cari.VadeGun,
                         cari.Aciklama,
                         cari.AktifMi,
                         cari.GuncelleyenKullaniciId,
@@ -255,6 +368,28 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                 return etkilenen > 0;
             },
             iptalToken: iptalToken);
+    }
+
+    public async Task<bool> HareketVarMiAsync(
+        int firmaId,
+        int cariId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        CariIdDogrula(cariId);
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SkalerAsync<bool>(
+            """
+            SELECT EXISTS (
+                SELECT 1
+                FROM "CariHareket" h
+                WHERE h."CariId" = @cariId
+                  AND h."FirmaId" = @firmaId
+            )
+            """,
+            new { cariId, firmaId },
+            iptalToken);
     }
 
     // —— CariAdres ——
@@ -578,8 +713,8 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
             WHERE h."FirmaId" = @firmaId
               AND (@cariId IS NULL OR h."CariId" = @cariId)
               AND (@subeId IS NULL OR h."SubeId" = @subeId)
-              AND (@baslangicTarihi IS NULL OR h."HareketTarihi" >= @baslangicTarihi)
-              AND (@bitisTarihi IS NULL OR h."HareketTarihi" < @bitisTarihi)
+              AND (@baslangicTarihi::timestamp IS NULL OR h."HareketTarihi" >= @baslangicTarihi::timestamp)
+              AND (@bitisTarihi::timestamp IS NULL OR h."HareketTarihi" < @bitisTarihi::timestamp)
               AND (@hareketTipi IS NULL OR h."HareketTipi" = @hareketTipi)
             """;
 
@@ -609,8 +744,8 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
             WHERE h."FirmaId" = @firmaId
               AND (@cariId IS NULL OR h."CariId" = @cariId)
               AND (@subeId IS NULL OR h."SubeId" = @subeId)
-              AND (@baslangicTarihi IS NULL OR h."HareketTarihi" >= @baslangicTarihi)
-              AND (@bitisTarihi IS NULL OR h."HareketTarihi" < @bitisTarihi)
+              AND (@baslangicTarihi::timestamp IS NULL OR h."HareketTarihi" >= @baslangicTarihi::timestamp)
+              AND (@bitisTarihi::timestamp IS NULL OR h."HareketTarihi" < @bitisTarihi::timestamp)
               AND (@hareketTipi IS NULL OR h."HareketTipi" = @hareketTipi)
             ORDER BY h."HareketTarihi" DESC, h."Id" DESC
             LIMIT @limit OFFSET @offset

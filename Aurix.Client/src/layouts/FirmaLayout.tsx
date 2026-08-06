@@ -129,14 +129,6 @@ function FirmaLayout() {
     <AppShell
       menu={menu}
       baslik={baslikAl(konum.pathname)}
-      sidebarUstBilgi={
-        <>
-          <span className="ax-sidebar__firma-adi">{oturum?.FirmaAdi ?? 'Firma'}</span>
-          <span className="ax-sidebar__firma-sube">
-            {aktifSube?.SubeAdi ?? 'Şube seçilmedi'}
-          </span>
-        </>
-      }
       topbarAksiyonlari={
         <>
           <BildirimPaneli />

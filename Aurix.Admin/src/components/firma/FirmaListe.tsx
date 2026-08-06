@@ -21,6 +21,7 @@ type Props = {
   onDuzenle: (id: number) => void
   onPasifYap: (id: number) => void
   onAktifYap: (id: number) => void
+  onSil: (id: number) => void
 }
 
 function FirmaListe({
@@ -38,6 +39,7 @@ function FirmaListe({
   onDuzenle,
   onPasifYap,
   onAktifYap,
+  onSil,
 }: Props) {
   const kolonlar: TableColumn<Firma>[] = [
     {
@@ -140,6 +142,12 @@ function FirmaListe({
                   label: 'Aktif Yap',
                   onClick: () => onAktifYap(f.Id),
                 },
+            {
+              id: 'sil',
+              label: 'Sil',
+              dangerMi: true,
+              onClick: () => onSil(f.Id),
+            },
           ]}
         />
       )}

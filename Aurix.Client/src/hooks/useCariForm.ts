@@ -1,17 +1,30 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { CariOlustur } from '../models/Cari'
+import type { CariFormSekme, CariOlustur } from '../models/Cari'
 import { cariGetir, cariGuncelle, cariOlustur } from '../services/CariService'
 
 const bosForm: CariOlustur = {
-  CariKodu: '',
+  CariTipi: 'Kisi',
+  AdSoyad: '',
+  FirmaAdi: '',
   Unvan: '',
-  CariTipi: 'Musteri',
+  KisaAdi: '',
   VergiDairesi: '',
   VergiNumarasi: '',
+  TcKimlikNo: '',
   Telefon: '',
+  Telefon2: '',
   Email: '',
+  WebSitesi: '',
+  MuhasebeKodu: '',
+  DisSistemId: '',
+  EntegrasyonDurumu: 'Eslesmedi',
+  CariGrubu: '',
+  OzelKod1: '',
+  OzelKod2: '',
+  RiskLimiti: null,
+  VadeGun: null,
   Aciklama: '',
 }
 
@@ -19,6 +32,8 @@ export function useCariForm(cariId?: number) {
   const navigate = useNavigate()
   const duzenlemeMi = cariId != null && cariId > 0
   const [form, setForm] = useState<CariOlustur>(bosForm)
+  const [cariNo, setCariNo] = useState('')
+  const [sekme, setSekme] = useState<CariFormSekme>('genel')
   const [yukleniyor, setYukleniyor] = useState(duzenlemeMi)
   const [kaydediliyor, setKaydediliyor] = useState(false)
   const [hata, setHata] = useState('')
@@ -26,6 +41,8 @@ export function useCariForm(cariId?: number) {
   useEffect(() => {
     if (!duzenlemeMi) {
       setForm(bosForm)
+      setCariNo('')
+      setSekme('genel')
       setYukleniyor(false)
       return
     }
@@ -38,14 +55,28 @@ export function useCariForm(cariId?: number) {
         const detay = await cariGetir(cariId!)
         if (iptal) return
         const c = detay.Cari
+        setCariNo(c.CariNo)
         setForm({
-          CariKodu: c.CariKodu,
-          Unvan: c.Unvan,
           CariTipi: c.CariTipi,
+          AdSoyad: c.AdSoyad,
+          FirmaAdi: c.FirmaAdi,
+          Unvan: c.Unvan,
+          KisaAdi: c.KisaAdi,
           VergiDairesi: c.VergiDairesi,
           VergiNumarasi: c.VergiNumarasi,
+          TcKimlikNo: c.TcKimlikNo,
           Telefon: c.Telefon,
+          Telefon2: c.Telefon2,
           Email: c.Email,
+          WebSitesi: c.WebSitesi,
+          MuhasebeKodu: c.MuhasebeKodu,
+          DisSistemId: c.DisSistemId,
+          EntegrasyonDurumu: c.EntegrasyonDurumu || 'Eslesmedi',
+          CariGrubu: c.CariGrubu,
+          OzelKod1: c.OzelKod1,
+          OzelKod2: c.OzelKod2,
+          RiskLimiti: c.RiskLimiti ?? null,
+          VadeGun: c.VadeGun ?? null,
           Aciklama: c.Aciklama,
         })
       } catch (e) {
@@ -63,7 +94,19 @@ export function useCariForm(cariId?: number) {
   }, [cariId, duzenlemeMi])
 
   function alanGuncelle<K extends keyof CariOlustur>(alan: K, deger: CariOlustur[K]) {
-    setForm((onceki) => ({ ...onceki, [alan]: deger }))
+    setForm((onceki) => {
+      if (alan === 'CariTipi') {
+        const tip = String(deger)
+        return {
+          ...onceki,
+          CariTipi: tip,
+          ...(tip === 'Kisi'
+            ? { FirmaAdi: '', Unvan: '', VergiNumarasi: '' }
+            : { AdSoyad: '', TcKimlikNo: '' }),
+        }
+      }
+      return { ...onceki, [alan]: deger }
+    })
   }
 
   async function kaydet(e: FormEvent) {
@@ -71,8 +114,19 @@ export function useCariForm(cariId?: number) {
     setKaydediliyor(true)
     setHata('')
     try {
-      if (!form.CariKodu.trim() || !form.Unvan.trim()) {
-        setHata('Cari kodu ve ünvan zorunludur.')
+      if (!form.CariTipi) {
+        setHata('Cari tipi zorunludur.')
+        setSekme('genel')
+        return
+      }
+      if (form.CariTipi === 'Kisi' && !form.AdSoyad?.trim()) {
+        setHata('Kişi tipi için ad soyad zorunludur.')
+        setSekme('genel')
+        return
+      }
+      if (form.CariTipi === 'Firma' && !form.FirmaAdi?.trim()) {
+        setHata('Firma tipi için firma adı zorunludur.')
+        setSekme('genel')
         return
       }
       if (duzenlemeMi) {
@@ -99,6 +153,9 @@ export function useCariForm(cariId?: number) {
 
   return {
     form,
+    cariNo,
+    sekme,
+    setSekme,
     alanGuncelle,
     yukleniyor,
     kaydediliyor,

@@ -135,6 +135,37 @@ public class FirmaController : ControllerBase
         return Ok(firma);
     }
 
+    /// <summary>
+    /// Merkez firma kaydını kalıcı siler. Firma veritabanı (PostgreSQL) silinmez.
+    /// </summary>
+    [HttpDelete("{id:int}/sil")]
+    public async Task<ActionResult> Sil(int id)
+    {
+        var mevcut = await _firmaYonetimServisi.GetirAsync(id);
+        if (mevcut is null)
+        {
+            return NotFound();
+        }
+
+        var (basarili, hata) = await _firmaYonetimServisi.SilAsync(id);
+        if (!basarili)
+        {
+            return BadRequest(hata ?? "Firma silinemedi.");
+        }
+
+        await _logServisi.EkleAsync(
+            KimlikYardimcisi.SistemYoneticisiIdAl(User),
+            "FirmaSilme",
+            $"Id: {id}, Firma: {mevcut.FirmaAdi}, DB (manuel): {mevcut.VeritabaniAdi}",
+            firmaId: null);
+
+        return Ok(new
+        {
+            mesaj = "Firma kaydı silindi. Veritabanı otomatik silinmedi; gerekirse manuel kaldırın.",
+            veritabaniAdi = mevcut.VeritabaniAdi
+        });
+    }
+
     [HttpPut("{id:int}/aktif")]
     public async Task<ActionResult<FirmaDto>> AktifYap(int id)
     {

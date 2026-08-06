@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { CariListe } from '../models/Cari'
-import { carileriGetir, cariPasifYap } from '../services/CariService'
+import { carileriGetir, cariPasifYap, cariSil } from '../services/CariService'
 
 export type CariDurumFiltresi = 'aktif' | 'pasif' | 'tumu'
-export type CariTipFiltresi = '' | 'Musteri' | 'Tedarikci' | 'HerIkisi'
+export type CariTipFiltresi = '' | 'Kisi' | 'Firma'
 
 export function useCariler() {
   const [liste, setListe] = useState<CariListe[]>([])
@@ -19,6 +19,7 @@ export function useCariler() {
   const [tipFiltresi, setTipFiltresi] = useState<CariTipFiltresi>('')
   const [durumFiltresi, setDurumFiltresi] = useState<CariDurumFiltresi>('aktif')
   const [pasifId, setPasifId] = useState<number | null>(null)
+  const [silId, setSilId] = useState<number | null>(null)
   const [islemde, setIslemde] = useState(false)
 
   const yukle = useCallback(async () => {
@@ -84,6 +85,24 @@ export function useCariler() {
     }
   }
 
+  async function silOnayla() {
+    if (silId == null) return
+    setIslemde(true)
+    setHata('')
+    setBasari('')
+    try {
+      await cariSil(silId)
+      setBasari('Cari silindi.')
+      setSilId(null)
+      await yukle()
+    } catch (e) {
+      setHata(e instanceof Error ? e.message : 'Silme başarısız.')
+      setSilId(null)
+    } finally {
+      setIslemde(false)
+    }
+  }
+
   return {
     liste,
     toplamKayit,
@@ -102,8 +121,11 @@ export function useCariler() {
     durumDegistir,
     pasifId,
     setPasifId,
+    silId,
+    setSilId,
     islemde,
     pasifYapOnayla,
+    silOnayla,
     yenile: yukle,
   }
 }

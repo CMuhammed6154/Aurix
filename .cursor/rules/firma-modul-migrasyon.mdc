@@ -1,0 +1,43 @@
+---
+description: Yeni firma ERP modülü eklerken migration zorunluluğu — yeni firmada eksik tablo kalmasın
+alwaysApply: true
+---
+
+# Firma modülü / migration kuralı
+
+Yeni sayfa veya ERP modülü (Cari, Stok, Alış, Satış, Kasa vb.) eklerken **yalnızca frontend + API yetmez**. Firma DB şeması da güncellenmeli.
+
+## SQL yapısı
+
+```
+sql/aurix_sema.sql     ← tek şema dosyası (BÖLÜM 1 merkez, 2 firma CREATE, 3 yükseltme)
+```
+
+Ayrı `firma-migrasyon/` / `merkez-migrasyon/` / `revizyon/` klasörü **yok**.
+
+API runtime migration’lar gömülü:
+- Firma: `FirmaMigrasyonKayitDefteri.Gomulu`
+- Merkez: `MerkezMigrasyonKayitDefteri.Gomulu`
+
+## Zorunlu checklist
+
+1. **`FirmaMigrasyonKayitDefteri.Gomulu`** — yeni `NNN_ModulAdi` SQL ekle (idempotent).
+2. **`sql/aurix_sema.sql` BÖLÜM 2** — CREATE referansını güncelle.
+3. Mevcut tenant için gerekirse **BÖLÜM 3B**’ye idempotent ALTER/DO ekle.
+4. Domain / Repository / Service / DTO / Client — Clean Architecture.
+5. Menü + yetki: mevcut `Sayfa` / yetki kodları.
+
+## Yeni firma
+
+`FirmaOlusturmaServisi` → `EksikleriUygulaAsync` → `Gomulu` sırayla uygulanır.
+
+## Adlandırma
+
+- Versiyon: `010` Cari, `020` Stok, `030` Alış…  
+- `SistemVersiyon` INSERT’ini SQL içinde yazma (runner yazar)
+
+## Yapma
+
+- Sadece Client menü ekleyip Gomulu/aurix_sema unutma
+- Ayrı sql klasörüne migration dosyası açma
+- Admin’e migration “Uygula” butonu ekleme

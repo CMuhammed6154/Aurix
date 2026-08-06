@@ -216,6 +216,52 @@ public class FirmaYonetimServisi : IFirmaYonetimServisi
         return DtoyaCevir(firma);
     }
 
+    public async Task<(bool Basarili, string? Hata)> SilAsync(int id)
+    {
+        var firma = await _db.Firma.AsNoTracking().FirstOrDefaultAsync(f => f.Id == id);
+        if (firma is null)
+        {
+            return (false, "Firma bulunamadı.");
+        }
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            // Merkez bağımlı kayıtlar — PostgreSQL firma DB'sine dokunulmaz.
+            await _db.Lisans.Where(l => l.FirmaId == id).ExecuteDeleteAsync();
+            await _db.FirmaSube.Where(s => s.FirmaId == id).ExecuteDeleteAsync();
+            await _db.DosyaBilgileri.Where(d => d.FirmaId == id).ExecuteDeleteAsync();
+            await _db.Bildirimler.Where(b => b.FirmaId == id).ExecuteDeleteAsync();
+            await _db.YedeklemeAyarlar.Where(a => a.FirmaId == id).ExecuteDeleteAsync();
+
+            await _db.SistemLog
+                .Where(l => l.FirmaId == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.FirmaId, (int?)null));
+            await _db.HataLoglari
+                .Where(h => h.FirmaId == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.FirmaId, (int?)null));
+            await _db.YedekKayitlari
+                .Where(y => y.FirmaId == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.FirmaId, (int?)null));
+
+            var silinen = await _db.Firma.Where(f => f.Id == id).ExecuteDeleteAsync();
+            if (silinen == 0)
+            {
+                await tx.RollbackAsync();
+                return (false, "Firma kaydı silinemedi.");
+            }
+
+            await tx.CommitAsync();
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            await tx.RollbackAsync();
+            var detay = ex.InnerException?.Message ?? ex.Message;
+            return (false, $"Firma silinemedi: {detay}");
+        }
+    }
+
     private static FirmaDto DtoyaCevir(Firma firma)
     {
         return new FirmaDto

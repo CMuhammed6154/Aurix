@@ -1,5 +1,7 @@
 -- ============================================================
--- Aurix — Tek şema dosyası
+-- Aurix — Tek şema dosyası (manuel / referans)
+--
+-- Klasör: sql/aurix_sema.sql  (yalnız bu dosya)
 --
 -- BÖLÜM 1–2: CREATE (yeni kurulum; idempotent IF NOT EXISTS)
 -- BÖLÜM 3:   Mevcut DB yükseltmeleri (ALTER / DO; idempotent)
@@ -12,10 +14,9 @@
 --   2) Firma:  Her firma DB'sinde BÖLÜM 2
 --      (mevcut tenant için yükseltme: BÖLÜM 3B)
 --
--- API migrasyon:
---   Merkez: MerkezMigrasyonKayitDefteri / sql/merkez-migrasyon (varsa)
---   Firma:  sql/firma-migrasyon/*.sql (IFirmaMigrasyonDosyaOkuyucu; gömülü yedek: FirmaMigrasyonKayitDefteri)
--- Manuel / yeni kurulum: bu dosya (BÖLÜM 1–2 CREATE, BÖLÜM 3 yükseltme).
+-- API migrasyon (yeni firma / startup):
+--   Merkez: MerkezMigrasyonKayitDefteri.Gomulu
+--   Firma:  FirmaMigrasyonKayitDefteri.Gomulu  (EksikleriUygulaAsync)
 -- ============================================================
 
 
@@ -641,19 +642,33 @@ CREATE INDEX IF NOT EXISTS "IX_SistemVersiyon_OlusturmaTarihi"
 
 
 -- ------------------------------------------------------------
--- Cari Yönetimi (V1.1) — eşdeğer: sql/firma-migrasyon/010_Cari.sql
+-- Cari Yönetimi (V1.1) — API: FirmaMigrasyonKayitDefteri 010_Cari
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS "Cari"
 (
     "Id" SERIAL PRIMARY KEY,
     "FirmaId" INTEGER NOT NULL,
-    "CariKodu" VARCHAR(50) NOT NULL,
-    "Unvan" VARCHAR(250) NOT NULL,
+    "CariNo" VARCHAR(20) NOT NULL,
     "CariTipi" VARCHAR(30) NOT NULL,
+    "AdSoyad" VARCHAR(150) NOT NULL DEFAULT '',
+    "FirmaAdi" VARCHAR(250) NOT NULL DEFAULT '',
+    "Unvan" VARCHAR(250) NOT NULL DEFAULT '',
+    "KisaAdi" VARCHAR(100) NOT NULL DEFAULT '',
     "VergiDairesi" VARCHAR(150) NOT NULL DEFAULT '',
     "VergiNumarasi" VARCHAR(50) NOT NULL DEFAULT '',
+    "TcKimlikNo" VARCHAR(11) NOT NULL DEFAULT '',
     "Telefon" VARCHAR(50) NOT NULL DEFAULT '',
+    "Telefon2" VARCHAR(50) NOT NULL DEFAULT '',
     "Email" VARCHAR(200) NOT NULL DEFAULT '',
+    "WebSitesi" VARCHAR(250) NOT NULL DEFAULT '',
+    "MuhasebeKodu" VARCHAR(50) NOT NULL DEFAULT '',
+    "DisSistemId" VARCHAR(100) NOT NULL DEFAULT '',
+    "EntegrasyonDurumu" VARCHAR(30) NOT NULL DEFAULT 'Eslesmedi',
+    "CariGrubu" VARCHAR(100) NOT NULL DEFAULT '',
+    "OzelKod1" VARCHAR(50) NOT NULL DEFAULT '',
+    "OzelKod2" VARCHAR(50) NOT NULL DEFAULT '',
+    "RiskLimiti" NUMERIC(18, 2) NULL,
+    "VadeGun" INTEGER NULL,
     "Aciklama" TEXT NOT NULL DEFAULT '',
     "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
     "OlusturanKullaniciId" INTEGER NOT NULL,
@@ -666,8 +681,8 @@ CREATE TABLE IF NOT EXISTS "Cari"
         REFERENCES "Kullanici" ("Id")
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS "IX_Cari_FirmaId_CariKodu"
-    ON "Cari" ("FirmaId", "CariKodu");
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Cari_FirmaId_CariNo"
+    ON "Cari" ("FirmaId", "CariNo");
 
 CREATE INDEX IF NOT EXISTS "IX_Cari_FirmaId"
     ON "Cari" ("FirmaId");
@@ -675,11 +690,35 @@ CREATE INDEX IF NOT EXISTS "IX_Cari_FirmaId"
 CREATE INDEX IF NOT EXISTS "IX_Cari_Unvan"
     ON "Cari" ("Unvan");
 
+CREATE INDEX IF NOT EXISTS "IX_Cari_AdSoyad"
+    ON "Cari" ("AdSoyad");
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_FirmaAdi"
+    ON "Cari" ("FirmaAdi");
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_KisaAdi"
+    ON "Cari" ("KisaAdi");
+
 CREATE INDEX IF NOT EXISTS "IX_Cari_FirmaId_AktifMi"
     ON "Cari" ("FirmaId", "AktifMi");
 
 CREATE INDEX IF NOT EXISTS "IX_Cari_CariTipi"
     ON "Cari" ("CariTipi");
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_MuhasebeKodu"
+    ON "Cari" ("MuhasebeKodu");
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_DisSistemId"
+    ON "Cari" ("DisSistemId");
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_EntegrasyonDurumu"
+    ON "Cari" ("EntegrasyonDurumu");
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_CariGrubu"
+    ON "Cari" ("CariGrubu");
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_TcKimlikNo"
+    ON "Cari" ("TcKimlikNo");
 
 
 CREATE TABLE IF NOT EXISTS "CariAdres"
@@ -770,7 +809,7 @@ CREATE INDEX IF NOT EXISTS "IX_CariHareket_Kaynak"
 -- BÖLÜM 3 — MEVCUT VERİTABANI YÜKSELTMELERİ (idempotent)
 -- Eski kurulumları güncel şemaya getirir.
 -- Yeni kurulumda BÖLÜM 1–2 yeterli; BÖLÜM 3 zararsız yeniden çalışır.
--- Kaynak: MerkezMigrasyonKayitDefteri / sql/firma-migrasyon (veya FirmaMigrasyonKayitDefteri.Gomulu)
+-- API eşdeğerleri: MerkezMigrasyonKayitDefteri / FirmaMigrasyonKayitDefteri.Gomulu
 -- ============================================================
 
 
@@ -833,8 +872,8 @@ WHERE NOT EXISTS (SELECT 1 FROM "SistemVersiyonlari" WHERE "Versiyon" = 1);
 
 -- ------------------------------------------------------------
 -- BÖLÜM 3B — Firma DB (her tenant)
--- Eşdeğer: FirmaMigrasyonKayitDefteri 002 + 003
--- Cari tabloları: BÖLÜM 2 (CREATE IF NOT EXISTS) veya migration 010_Cari
+-- Eşdeğer: FirmaMigrasyonKayitDefteri 002 + 003 (+ eski Cari → V1.1)
+-- Yeni Cari tabloları: BÖLÜM 2 CREATE veya migration 010_Cari
 -- ------------------------------------------------------------
 
 -- RefreshToken: düz metin Token → TokenHash (eski oturumlar sıfırlanır)
@@ -893,3 +932,108 @@ ALTER TABLE "Kullanici"
 
 ALTER TABLE "Kullanici"
     ADD COLUMN IF NOT EXISTS "KilitBitisTarihi" TIMESTAMP NULL;
+
+
+-- ------------------------------------------------------------
+-- Cari V1.1 — eski şema yükseltmesi (CariKodu / Musteri → CariNo / Kisi|Firma + entegrasyon)
+-- Tablo yoksa atlanır; BÖLÜM 2 veya 010_Cari ile oluşturulan yeni şema zaten V1.1.
+-- ------------------------------------------------------------
+DO $cari_v11$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_name = 'Cari'
+    ) THEN
+        RETURN;
+    END IF;
+
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "CariNo" VARCHAR(20);
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "AdSoyad" VARCHAR(150) NOT NULL DEFAULT '';
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "FirmaAdi" VARCHAR(250) NOT NULL DEFAULT '';
+
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'Cari' AND column_name = 'CariKodu'
+    ) THEN
+        EXECUTE $u$
+            UPDATE "Cari"
+            SET "CariNo" = CASE
+                WHEN "CariKodu" IS NOT NULL AND BTRIM("CariKodu") <> '' THEN BTRIM("CariKodu")
+                ELSE 'CR' || LPAD("Id"::text, 6, '0')
+            END
+            WHERE "CariNo" IS NULL OR BTRIM("CariNo") = ''
+        $u$;
+    ELSE
+        EXECUTE $u$
+            UPDATE "Cari"
+            SET "CariNo" = 'CR' || LPAD("Id"::text, 6, '0')
+            WHERE "CariNo" IS NULL OR BTRIM("CariNo") = ''
+        $u$;
+    END IF;
+
+    UPDATE "Cari"
+    SET
+        "CariTipi" = 'Firma',
+        "FirmaAdi" = CASE
+            WHEN BTRIM(COALESCE("FirmaAdi", '')) <> '' THEN "FirmaAdi"
+            WHEN BTRIM(COALESCE("Unvan", '')) <> '' THEN BTRIM("Unvan")
+            ELSE COALESCE("CariNo", 'Firma')
+        END
+    WHERE "CariTipi" IN ('Musteri', 'Tedarikci', 'HerIkisi');
+
+    UPDATE "Cari"
+    SET "CariTipi" = 'Firma'
+    WHERE "CariTipi" IS NULL
+       OR BTRIM("CariTipi") = ''
+       OR "CariTipi" NOT IN ('Kisi', 'Firma');
+
+    UPDATE "Cari"
+    SET "FirmaAdi" = '', "Unvan" = COALESCE("Unvan", '')
+    WHERE "CariTipi" = 'Kisi';
+
+    UPDATE "Cari"
+    SET "AdSoyad" = ''
+    WHERE "CariTipi" = 'Firma';
+
+    ALTER TABLE "Cari" ALTER COLUMN "CariNo" SET NOT NULL;
+    ALTER TABLE "Cari" ALTER COLUMN "CariNo" SET DEFAULT '';
+
+    DROP INDEX IF EXISTS "IX_Cari_FirmaId_CariKodu";
+
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'Cari' AND column_name = 'CariKodu'
+    ) THEN
+        ALTER TABLE "Cari" DROP COLUMN "CariKodu";
+    END IF;
+
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "KisaAdi" VARCHAR(100) NOT NULL DEFAULT '';
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "TcKimlikNo" VARCHAR(11) NOT NULL DEFAULT '';
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "Telefon2" VARCHAR(50) NOT NULL DEFAULT '';
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "WebSitesi" VARCHAR(250) NOT NULL DEFAULT '';
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "MuhasebeKodu" VARCHAR(50) NOT NULL DEFAULT '';
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "DisSistemId" VARCHAR(100) NOT NULL DEFAULT '';
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "EntegrasyonDurumu" VARCHAR(30) NOT NULL DEFAULT 'Eslesmedi';
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "CariGrubu" VARCHAR(100) NOT NULL DEFAULT '';
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "OzelKod1" VARCHAR(50) NOT NULL DEFAULT '';
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "OzelKod2" VARCHAR(50) NOT NULL DEFAULT '';
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "RiskLimiti" NUMERIC(18, 2) NULL;
+    ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "VadeGun" INTEGER NULL;
+
+    UPDATE "Cari"
+    SET "EntegrasyonDurumu" = 'Eslesmedi'
+    WHERE "EntegrasyonDurumu" IS NULL
+       OR BTRIM("EntegrasyonDurumu") = ''
+       OR "EntegrasyonDurumu" NOT IN ('Eslesmedi', 'Eslesti', 'Hata');
+
+    EXECUTE 'CREATE UNIQUE INDEX IF NOT EXISTS "IX_Cari_FirmaId_CariNo" ON "Cari" ("FirmaId", "CariNo")';
+    EXECUTE 'CREATE INDEX IF NOT EXISTS "IX_Cari_AdSoyad" ON "Cari" ("AdSoyad")';
+    EXECUTE 'CREATE INDEX IF NOT EXISTS "IX_Cari_FirmaAdi" ON "Cari" ("FirmaAdi")';
+    EXECUTE 'CREATE INDEX IF NOT EXISTS "IX_Cari_KisaAdi" ON "Cari" ("KisaAdi")';
+    EXECUTE 'CREATE INDEX IF NOT EXISTS "IX_Cari_MuhasebeKodu" ON "Cari" ("MuhasebeKodu")';
+    EXECUTE 'CREATE INDEX IF NOT EXISTS "IX_Cari_DisSistemId" ON "Cari" ("DisSistemId")';
+    EXECUTE 'CREATE INDEX IF NOT EXISTS "IX_Cari_EntegrasyonDurumu" ON "Cari" ("EntegrasyonDurumu")';
+    EXECUTE 'CREATE INDEX IF NOT EXISTS "IX_Cari_CariGrubu" ON "Cari" ("CariGrubu")';
+    EXECUTE 'CREATE INDEX IF NOT EXISTS "IX_Cari_TcKimlikNo" ON "Cari" ("TcKimlikNo")';
+END
+$cari_v11$;

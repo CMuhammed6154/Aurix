@@ -6,21 +6,43 @@ using Aurix.Domain.ValueObjects;
 namespace Aurix.Domain.Entities;
 
 /// <summary>
-/// Firma DB — müşteri / tedarikçi kartı.
-/// Firma bazlıdır; şubeye ait değildir. Tüm şubeler aynı kartı kullanır.
+/// Firma DB — cari kartı (kişi / firma).
+/// Firma bazlıdır; şubeye ait değildir. CariNo sistem tarafından üretilir.
+/// Muhasebe entegrasyon alanları (MuhasebeKodu, DisSistemId, EntegrasyonDurumu) hazırdır.
 /// </summary>
 public class Cari : IFirmaBaglamli, IAktiflikDurumlu
 {
     public int Id { get; set; }
     public int FirmaId { get; set; }
-    public string CariKodu { get; set; } = string.Empty;
+    /// <summary>Sistem üretimi — örn. CR000001. Kullanıcı değiştirmez.</summary>
+    public string CariNo { get; set; } = string.Empty;
+    /// <summary>DB VARCHAR — <see cref="CariTipleri"/> (Kisi | Firma).</summary>
+    public string CariTipi { get; set; } = CariTipleri.Kisi;
+    public string AdSoyad { get; set; } = string.Empty;
+    public string FirmaAdi { get; set; } = string.Empty;
     public string Unvan { get; set; } = string.Empty;
-    /// <summary>DB VARCHAR — <see cref="CariTipleri"/>.</summary>
-    public string CariTipi { get; set; } = CariTipleri.Musteri;
+    public string KisaAdi { get; set; } = string.Empty;
+
     public string VergiDairesi { get; set; } = string.Empty;
     public string VergiNumarasi { get; set; } = string.Empty;
+    public string TcKimlikNo { get; set; } = string.Empty;
+
     public string Telefon { get; set; } = string.Empty;
+    public string Telefon2 { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
+    public string WebSitesi { get; set; } = string.Empty;
+
+    public string MuhasebeKodu { get; set; } = string.Empty;
+    public string DisSistemId { get; set; } = string.Empty;
+    /// <summary>DB VARCHAR — <see cref="CariEntegrasyonDurumlari"/>.</summary>
+    public string EntegrasyonDurumu { get; set; } = CariEntegrasyonDurumlari.Eslesmedi;
+
+    public string CariGrubu { get; set; } = string.Empty;
+    public string OzelKod1 { get; set; } = string.Empty;
+    public string OzelKod2 { get; set; } = string.Empty;
+    public decimal? RiskLimiti { get; set; }
+    public int? VadeGun { get; set; }
+
     public string Aciklama { get; set; } = string.Empty;
     public bool AktifMi { get; set; } = true;
     public int OlusturanKullaniciId { get; set; }
@@ -30,20 +52,63 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
 
     public CariTipi Tip => ValueObjects.CariTipi.Olustur(CariTipi);
 
-    public bool MusteriIslemineUygunMu => Tip.MusteriIslemineUygunMu;
-    public bool TedarikciIslemineUygunMu => Tip.TedarikciIslemineUygunMu;
+    /// <summary>
+    /// Listelerde gösterilecek ad.
+    /// Öncelik: KisaAdi → (Kişi: AdSoyad / Firma: FirmaAdi → Unvan) → CariNo.
+    /// </summary>
+    public string GorunenAd
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(KisaAdi))
+            {
+                return KisaAdi.Trim();
+            }
 
-    /// <summary>Yeni cari kartı oluşturur (firma bazlı; şube atanmaz).</summary>
+            if (Tip.KisiMi)
+            {
+                return string.IsNullOrWhiteSpace(AdSoyad) ? CariNo : AdSoyad.Trim();
+            }
+
+            if (!string.IsNullOrWhiteSpace(FirmaAdi))
+            {
+                return FirmaAdi.Trim();
+            }
+
+            if (!string.IsNullOrWhiteSpace(Unvan))
+            {
+                return Unvan.Trim();
+            }
+
+            return CariNo;
+        }
+    }
+
+    /// <summary>Yeni cari kartı. CariNo servis/repository tarafından atanır.</summary>
     public static Cari Olustur(
         int firmaId,
-        string cariKodu,
-        string unvan,
+        string cariNo,
         string cariTipi,
         int olusturanKullaniciId,
+        string? adSoyad = null,
+        string? firmaAdi = null,
+        string? unvan = null,
+        string? kisaAdi = null,
         string? vergiDairesi = null,
         string? vergiNumarasi = null,
+        string? tcKimlikNo = null,
         string? telefon = null,
+        string? telefon2 = null,
         string? email = null,
+        string? webSitesi = null,
+        string? muhasebeKodu = null,
+        string? disSistemId = null,
+        string? entegrasyonDurumu = null,
+        string? cariGrubu = null,
+        string? ozelKod1 = null,
+        string? ozelKod2 = null,
+        decimal? riskLimiti = null,
+        int? vadeGun = null,
         string? aciklama = null)
     {
         if (firmaId <= 0)
@@ -56,19 +121,36 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
             throw new DomainDogrulamaException("Oluşturan kullanıcı kimliği geçersiz.");
         }
 
+        CariKurallari.CariNoDogrula(cariNo);
         var tip = ValueObjects.CariTipi.Olustur(cariTipi);
-        CariKurallari.TemelAlanlariDogrula(cariKodu, unvan, tip.Deger);
+        CariKurallari.TemelAlanlariDogrula(tip.Deger, adSoyad, firmaAdi, unvan);
+        CariKurallari.KimlikAlanlariniDogrula(tip.Deger, vergiNumarasi, tcKimlikNo);
+        CariKurallari.TicariAlanlariDogrula(riskLimiti, vadeGun);
 
         return new Cari
         {
             FirmaId = firmaId,
-            CariKodu = cariKodu.Trim(),
-            Unvan = unvan.Trim(),
+            CariNo = cariNo.Trim(),
             CariTipi = tip.Deger,
+            AdSoyad = tip.KisiMi ? (adSoyad ?? string.Empty).Trim() : string.Empty,
+            FirmaAdi = tip.FirmaMi ? (firmaAdi ?? string.Empty).Trim() : string.Empty,
+            Unvan = tip.FirmaMi ? (unvan ?? string.Empty).Trim() : string.Empty,
+            KisaAdi = (kisaAdi ?? string.Empty).Trim(),
             VergiDairesi = (vergiDairesi ?? string.Empty).Trim(),
-            VergiNumarasi = (vergiNumarasi ?? string.Empty).Trim(),
+            VergiNumarasi = tip.FirmaMi ? (vergiNumarasi ?? string.Empty).Trim() : string.Empty,
+            TcKimlikNo = tip.KisiMi ? (tcKimlikNo ?? string.Empty).Trim() : string.Empty,
             Telefon = (telefon ?? string.Empty).Trim(),
+            Telefon2 = (telefon2 ?? string.Empty).Trim(),
             Email = (email ?? string.Empty).Trim(),
+            WebSitesi = (webSitesi ?? string.Empty).Trim(),
+            MuhasebeKodu = (muhasebeKodu ?? string.Empty).Trim(),
+            DisSistemId = (disSistemId ?? string.Empty).Trim(),
+            EntegrasyonDurumu = CariEntegrasyonDurumlari.Dogrula(entegrasyonDurumu),
+            CariGrubu = (cariGrubu ?? string.Empty).Trim(),
+            OzelKod1 = (ozelKod1 ?? string.Empty).Trim(),
+            OzelKod2 = (ozelKod2 ?? string.Empty).Trim(),
+            RiskLimiti = riskLimiti,
+            VadeGun = vadeGun,
             Aciklama = (aciklama ?? string.Empty).Trim(),
             AktifMi = true,
             OlusturanKullaniciId = olusturanKullaniciId,
@@ -76,15 +158,29 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         };
     }
 
+    /// <summary>Kart bilgilerini günceller. CariNo değiştirilemez.</summary>
     public void BilgileriGuncelle(
-        string cariKodu,
-        string unvan,
         string cariTipi,
         int guncelleyenKullaniciId,
+        string? adSoyad = null,
+        string? firmaAdi = null,
+        string? unvan = null,
+        string? kisaAdi = null,
         string? vergiDairesi = null,
         string? vergiNumarasi = null,
+        string? tcKimlikNo = null,
         string? telefon = null,
+        string? telefon2 = null,
         string? email = null,
+        string? webSitesi = null,
+        string? muhasebeKodu = null,
+        string? disSistemId = null,
+        string? entegrasyonDurumu = null,
+        string? cariGrubu = null,
+        string? ozelKod1 = null,
+        string? ozelKod2 = null,
+        decimal? riskLimiti = null,
+        int? vadeGun = null,
         string? aciklama = null)
     {
         CariKurallari.IslemIcinAktifOlmali(this);
@@ -94,15 +190,30 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         }
 
         var tip = ValueObjects.CariTipi.Olustur(cariTipi);
-        CariKurallari.TemelAlanlariDogrula(cariKodu, unvan, tip.Deger);
+        CariKurallari.TemelAlanlariDogrula(tip.Deger, adSoyad, firmaAdi, unvan);
+        CariKurallari.KimlikAlanlariniDogrula(tip.Deger, vergiNumarasi, tcKimlikNo);
+        CariKurallari.TicariAlanlariDogrula(riskLimiti, vadeGun);
 
-        CariKodu = cariKodu.Trim();
-        Unvan = unvan.Trim();
         CariTipi = tip.Deger;
+        AdSoyad = tip.KisiMi ? (adSoyad ?? string.Empty).Trim() : string.Empty;
+        FirmaAdi = tip.FirmaMi ? (firmaAdi ?? string.Empty).Trim() : string.Empty;
+        Unvan = tip.FirmaMi ? (unvan ?? string.Empty).Trim() : string.Empty;
+        KisaAdi = (kisaAdi ?? string.Empty).Trim();
         VergiDairesi = (vergiDairesi ?? string.Empty).Trim();
-        VergiNumarasi = (vergiNumarasi ?? string.Empty).Trim();
+        VergiNumarasi = tip.FirmaMi ? (vergiNumarasi ?? string.Empty).Trim() : string.Empty;
+        TcKimlikNo = tip.KisiMi ? (tcKimlikNo ?? string.Empty).Trim() : string.Empty;
         Telefon = (telefon ?? string.Empty).Trim();
+        Telefon2 = (telefon2 ?? string.Empty).Trim();
         Email = (email ?? string.Empty).Trim();
+        WebSitesi = (webSitesi ?? string.Empty).Trim();
+        MuhasebeKodu = (muhasebeKodu ?? string.Empty).Trim();
+        DisSistemId = (disSistemId ?? string.Empty).Trim();
+        EntegrasyonDurumu = CariEntegrasyonDurumlari.Dogrula(entegrasyonDurumu);
+        CariGrubu = (cariGrubu ?? string.Empty).Trim();
+        OzelKod1 = (ozelKod1 ?? string.Empty).Trim();
+        OzelKod2 = (ozelKod2 ?? string.Empty).Trim();
+        RiskLimiti = riskLimiti;
+        VadeGun = vadeGun;
         Aciklama = (aciklama ?? string.Empty).Trim();
         GuncelleyenKullaniciId = guncelleyenKullaniciId;
         GuncellemeTarihi = DateTime.UtcNow;

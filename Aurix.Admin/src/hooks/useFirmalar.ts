@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { firmaGirisAdresi, type DurumFiltresi, SAYFA_BOYUTU } from '../components/firma/firmaYardimci'
 import type { Firma } from '../models/Firma'
-import { firmaAktifYap, firmaPasifYap, firmalariSayfaliGetir } from '../services/FirmaServisi'
+import { firmaAktifYap, firmaPasifYap, firmaSil, firmalariSayfaliGetir } from '../services/FirmaServisi'
 
 export function useFirmalar() {
   const navigate = useNavigate()
@@ -16,6 +16,8 @@ export function useFirmalar() {
   const [aramaGecikmeli, setAramaGecikmeli] = useState(arama)
   const [durumFiltresi, setDurumFiltresi] = useState<DurumFiltresi>('tumu')
   const [sayfa, setSayfa] = useState(1)
+  const [silId, setSilId] = useState<number | null>(null)
+  const [silIslemde, setSilIslemde] = useState(false)
 
   useEffect(() => {
     const t = window.setTimeout(() => setAramaGecikmeli(arama), 300)
@@ -109,6 +111,28 @@ export function useFirmalar() {
     }
   }
 
+  async function silOnayla() {
+    if (silId == null) return
+    try {
+      setSilIslemde(true)
+      setHata('')
+      setBasari('')
+      const sonuc = await firmaSil(silId)
+      setSilId(null)
+      setBasari(
+        sonuc.veritabaniAdi
+          ? `${sonuc.mesaj} DB: ${sonuc.veritabaniAdi}`
+          : sonuc.mesaj,
+      )
+      await listeyiYukle()
+    } catch (e) {
+      setHata(e instanceof Error ? e.message : 'Firma silinemedi.')
+      setSilId(null)
+    } finally {
+      setSilIslemde(false)
+    }
+  }
+
   function firmaGirisi(altAlanAdi: string) {
     window.open(firmaGirisAdresi(altAlanAdi), '_blank', 'noopener,noreferrer')
   }
@@ -120,6 +144,8 @@ export function useFirmalar() {
   function duzenlemeyeGit(id: number) {
     navigate(`/yonetim/firmalar/duzenle/${id}`)
   }
+
+  const silinecekFirma = silId != null ? firmalar.find((f) => f.Id === silId) : undefined
 
   return {
     firmalar,
@@ -135,6 +161,11 @@ export function useFirmalar() {
     setSayfa,
     pasifYap,
     aktifYap,
+    silId,
+    setSilId,
+    silIslemde,
+    silOnayla,
+    silinecekFirma,
     firmaGirisi,
     detayaGit,
     duzenlemeyeGit,

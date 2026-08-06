@@ -4,11 +4,17 @@ namespace Aurix.Application.DTOs;
 public sealed class CariListeDto
 {
     public int Id { get; set; }
-    public string CariKodu { get; set; } = string.Empty;
-    public string Unvan { get; set; } = string.Empty;
+    public string CariNo { get; set; } = string.Empty;
     public string CariTipi { get; set; } = string.Empty;
+    public string GorunenAd { get; set; } = string.Empty;
+    public string AdSoyad { get; set; } = string.Empty;
+    public string FirmaAdi { get; set; } = string.Empty;
+    public string Unvan { get; set; } = string.Empty;
+    public string KisaAdi { get; set; } = string.Empty;
     public string Telefon { get; set; } = string.Empty;
     public string VergiNumarasi { get; set; } = string.Empty;
+    public string CariGrubu { get; set; } = string.Empty;
+    public string EntegrasyonDurumu { get; set; } = string.Empty;
     public bool AktifMi { get; set; }
 }
 
@@ -17,13 +23,28 @@ public sealed class CariDto
 {
     public int Id { get; set; }
     public int FirmaId { get; set; }
-    public string CariKodu { get; set; } = string.Empty;
-    public string Unvan { get; set; } = string.Empty;
+    public string CariNo { get; set; } = string.Empty;
     public string CariTipi { get; set; } = string.Empty;
+    public string AdSoyad { get; set; } = string.Empty;
+    public string FirmaAdi { get; set; } = string.Empty;
+    public string Unvan { get; set; } = string.Empty;
+    public string KisaAdi { get; set; } = string.Empty;
+    public string GorunenAd { get; set; } = string.Empty;
     public string VergiDairesi { get; set; } = string.Empty;
     public string VergiNumarasi { get; set; } = string.Empty;
+    public string TcKimlikNo { get; set; } = string.Empty;
     public string Telefon { get; set; } = string.Empty;
+    public string Telefon2 { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
+    public string WebSitesi { get; set; } = string.Empty;
+    public string MuhasebeKodu { get; set; } = string.Empty;
+    public string DisSistemId { get; set; } = string.Empty;
+    public string EntegrasyonDurumu { get; set; } = string.Empty;
+    public string CariGrubu { get; set; } = string.Empty;
+    public string OzelKod1 { get; set; } = string.Empty;
+    public string OzelKod2 { get; set; } = string.Empty;
+    public decimal? RiskLimiti { get; set; }
+    public int? VadeGun { get; set; }
     public string Aciklama { get; set; } = string.Empty;
     public bool AktifMi { get; set; }
     public int OlusturanKullaniciId { get; set; }
@@ -40,27 +61,55 @@ public sealed class CariDetayDto
     public IReadOnlyList<CariYetkiliDto> Yetkililer { get; set; } = Array.Empty<CariYetkiliDto>();
 }
 
+/// <summary>Cari oluşturma. CariNo istemciden gelmez — sistem üretir.</summary>
 public sealed class CariOlusturDto
 {
-    public string CariKodu { get; set; } = string.Empty;
-    public string Unvan { get; set; } = string.Empty;
     public string CariTipi { get; set; } = string.Empty;
+    public string? AdSoyad { get; set; }
+    public string? FirmaAdi { get; set; }
+    public string? Unvan { get; set; }
+    public string? KisaAdi { get; set; }
     public string? VergiDairesi { get; set; }
     public string? VergiNumarasi { get; set; }
+    public string? TcKimlikNo { get; set; }
     public string? Telefon { get; set; }
+    public string? Telefon2 { get; set; }
     public string? Email { get; set; }
+    public string? WebSitesi { get; set; }
+    public string? MuhasebeKodu { get; set; }
+    public string? DisSistemId { get; set; }
+    public string? EntegrasyonDurumu { get; set; }
+    public string? CariGrubu { get; set; }
+    public string? OzelKod1 { get; set; }
+    public string? OzelKod2 { get; set; }
+    public decimal? RiskLimiti { get; set; }
+    public int? VadeGun { get; set; }
     public string? Aciklama { get; set; }
 }
 
+/// <summary>Cari güncelleme. CariNo değiştirilemez.</summary>
 public sealed class CariGuncelleDto
 {
-    public string CariKodu { get; set; } = string.Empty;
-    public string Unvan { get; set; } = string.Empty;
     public string CariTipi { get; set; } = string.Empty;
+    public string? AdSoyad { get; set; }
+    public string? FirmaAdi { get; set; }
+    public string? Unvan { get; set; }
+    public string? KisaAdi { get; set; }
     public string? VergiDairesi { get; set; }
     public string? VergiNumarasi { get; set; }
+    public string? TcKimlikNo { get; set; }
     public string? Telefon { get; set; }
+    public string? Telefon2 { get; set; }
     public string? Email { get; set; }
+    public string? WebSitesi { get; set; }
+    public string? MuhasebeKodu { get; set; }
+    public string? DisSistemId { get; set; }
+    public string? EntegrasyonDurumu { get; set; }
+    public string? CariGrubu { get; set; }
+    public string? OzelKod1 { get; set; }
+    public string? OzelKod2 { get; set; }
+    public decimal? RiskLimiti { get; set; }
+    public int? VadeGun { get; set; }
     public string? Aciklama { get; set; }
 }
 

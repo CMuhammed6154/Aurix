@@ -3,6 +3,7 @@ using Aurix.Application.DTOs;
 using Aurix.Application.Helpers;
 using Aurix.Application.SubeContext;
 using Aurix.Infrastructure.Tenant;
+using Microsoft.AspNetCore.Authentication;
 
 namespace Aurix.Api.Middleware;
 
@@ -13,6 +14,8 @@ namespace Aurix.Api.Middleware;
 /// </summary>
 public sealed class SubeContextMiddleware
 {
+    public const string FirmaBearerScheme = "FirmaBearer";
+
     private readonly RequestDelegate _next;
     private readonly ILogger<SubeContextMiddleware> _logger;
 
@@ -41,6 +44,17 @@ public sealed class SubeContextMiddleware
 
         context.Request.Headers.TryGetValue(SubeContextKurucu.HeaderAdi, out var headerValues);
         var header = headerValues.FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(header))
+        {
+            await _next(context);
+            return;
+        }
+
+        // UseAuthentication yalnızca varsayılan (Admin) şemasını doğrular.
+        // FirmaBearer Authorization aşamasında seçilir; şube middleware'i daha önce çalıştığı için
+        // ERP isteklerinde KullaniciId claim'i burada açıkça yüklenmelidir.
+        await FirmaBearerKimliginiYukleAsync(context);
+
         var sonuc = await dogrulayici.DogrulaHeaderAsync(context.User, header, context.RequestAborted);
 
         if (sonuc is null)
@@ -57,6 +71,20 @@ public sealed class SubeContextMiddleware
 
         accessor.Current = sonuc.Context;
         await _next(context);
+    }
+
+    private static async Task FirmaBearerKimliginiYukleAsync(HttpContext context)
+    {
+        if (KimlikYardimcisi.KullaniciIdAl(context.User) is > 0)
+        {
+            return;
+        }
+
+        var auth = await context.AuthenticateAsync(FirmaBearerScheme);
+        if (auth.Succeeded && auth.Principal is not null)
+        {
+            context.User = auth.Principal;
+        }
     }
 
     private async Task HataYazAsync(HttpContext context, SubeContextDogrulamaSonucu sonuc)

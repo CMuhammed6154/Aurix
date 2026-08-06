@@ -2,24 +2,45 @@
 
 export type CariListe = {
   Id: number
-  CariKodu: string
-  Unvan: string
+  CariNo: string
   CariTipi: string
+  GorunenAd: string
+  AdSoyad: string
+  FirmaAdi: string
+  Unvan: string
+  KisaAdi: string
   Telefon: string
   VergiNumarasi: string
+  CariGrubu: string
+  EntegrasyonDurumu: string
   AktifMi: boolean
 }
 
 export type Cari = {
   Id: number
   FirmaId: number
-  CariKodu: string
-  Unvan: string
+  CariNo: string
   CariTipi: string
+  AdSoyad: string
+  FirmaAdi: string
+  Unvan: string
+  KisaAdi: string
+  GorunenAd: string
   VergiDairesi: string
   VergiNumarasi: string
+  TcKimlikNo: string
   Telefon: string
+  Telefon2: string
   Email: string
+  WebSitesi: string
+  MuhasebeKodu: string
+  DisSistemId: string
+  EntegrasyonDurumu: string
+  CariGrubu: string
+  OzelKod1: string
+  OzelKod2: string
+  RiskLimiti?: number | null
+  VadeGun?: number | null
   Aciklama: string
   AktifMi: boolean
   OlusturanKullaniciId: number
@@ -69,14 +90,28 @@ export type CariHareket = {
   OlusturmaTarihi: string
 }
 
+/** Oluşturma / güncelleme — CariNo istemciden gönderilmez. */
 export type CariOlustur = {
-  CariKodu: string
-  Unvan: string
   CariTipi: string
+  AdSoyad?: string
+  FirmaAdi?: string
+  Unvan?: string
+  KisaAdi?: string
   VergiDairesi?: string
   VergiNumarasi?: string
+  TcKimlikNo?: string
   Telefon?: string
+  Telefon2?: string
   Email?: string
+  WebSitesi?: string
+  MuhasebeKodu?: string
+  DisSistemId?: string
+  EntegrasyonDurumu?: string
+  CariGrubu?: string
+  OzelKod1?: string
+  OzelKod2?: string
+  RiskLimiti?: number | null
+  VadeGun?: number | null
   Aciklama?: string
 }
 
@@ -98,9 +133,8 @@ export type CariYetkiliOlustur = {
 }
 
 export const CARI_TIPLERI = [
-  { deger: 'Musteri', etiket: 'Müşteri' },
-  { deger: 'Tedarikci', etiket: 'Tedarikçi' },
-  { deger: 'HerIkisi', etiket: 'Müşteri + Tedarikçi' },
+  { deger: 'Kisi', etiket: 'Kişi' },
+  { deger: 'Firma', etiket: 'Firma' },
 ] as const
 
 export const CARI_ADRES_TIPLERI = [
@@ -116,6 +150,14 @@ export const CARI_HAREKET_TIPLERI = [
   { deger: 'Odeme', etiket: 'Ödeme' },
   { deger: 'Tahsilat', etiket: 'Tahsilat' },
 ] as const
+
+export type CariFormSekme = 'genel' | 'vergi' | 'iletisim'
+
+export const CARI_FORM_SEKMELER: { id: CariFormSekme; etiket: string }[] = [
+  { id: 'genel', etiket: 'Genel Bilgiler' },
+  { id: 'vergi', etiket: 'Vergi / Kimlik' },
+  { id: 'iletisim', etiket: 'İletişim' },
+]
 
 export function cariTipEtiket(tip: string): string {
   return CARI_TIPLERI.find((t) => t.deger === tip)?.etiket ?? tip

@@ -26,6 +26,14 @@ public interface ICariRepository : IFirmaDbRepository<Cari>
         int id,
         CancellationToken iptalToken = default);
 
+    /// <summary>
+    /// Firma bazlı sonraki CariNo (CR000001…).
+    /// Çağıran taraf Ekle ile aynı transaction'da kullanmalıdır.
+    /// </summary>
+    Task<string> SonrakiCariNoUretAsync(
+        int firmaId,
+        CancellationToken iptalToken = default);
+
     /// <summary>Yeni cari kartı ekler; oluşan Id döner.</summary>
     Task<int> EkleAsync(
         Cari cari,
@@ -38,11 +46,17 @@ public interface ICariRepository : IFirmaDbRepository<Cari>
 
     /// <summary>
     /// Cari kartını siler (adres/yetkili CASCADE).
-    /// Hareketi olan kayıt FK nedeniyle silinemez.
+    /// Çağıran taraf hareket kontrolünü yapmalıdır.
     /// </summary>
     Task<bool> SilAsync(
         int firmaId,
         int id,
+        CancellationToken iptalToken = default);
+
+    /// <summary>Firmadaki cariye ait herhangi bir şubede hareket var mı?</summary>
+    Task<bool> HareketVarMiAsync(
+        int firmaId,
+        int cariId,
         CancellationToken iptalToken = default);
 
     // —— CariAdres ——

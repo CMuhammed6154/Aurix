@@ -28,6 +28,7 @@ type Props = {
   onDetay: (id: number) => void
   onDuzenle: (id: number) => void
   onPasif: (id: number) => void
+  onSil: (id: number) => void
   onYeni: () => void
 }
 
@@ -47,20 +48,21 @@ function CariListeTablo({
   onDetay,
   onDuzenle,
   onPasif,
+  onSil,
   onYeni,
 }: Props) {
   const kolonlar: TableColumn<CariListe>[] = [
     {
-      id: 'kod',
-      baslik: 'Kod',
-      hucre: (c) => <span className="ax-text-mono">{c.CariKodu}</span>,
+      id: 'no',
+      baslik: 'Cari No',
+      hucre: (c) => <span className="ax-text-mono">{c.CariNo}</span>,
     },
     {
-      id: 'unvan',
-      baslik: 'Ünvan',
+      id: 'ad',
+      baslik: 'Ad / Firma',
       hucre: (c) => (
         <button type="button" className="ax-islem-link" onClick={() => onDetay(c.Id)}>
-          {c.Unvan}
+          {c.GorunenAd || '—'}
         </button>
       ),
     },
@@ -106,6 +108,9 @@ function CariListeTablo({
               Pasif Yap
             </button>
           )}
+          <button type="button" className="ax-islem-link ax-islem-link--tehlike" onClick={() => onSil(c.Id)}>
+            Sil
+          </button>
         </div>
       ),
     },

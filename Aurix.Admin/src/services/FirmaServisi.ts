@@ -1,7 +1,7 @@
 ﻿import type { FirmaDetay } from '../models/FirmaDetay'
 import type { Firma, FirmaGuncelleIstek, FirmaOlusturIstek } from '../models/Firma'
 import { apiIstek } from './apiIstemci'
-import { apiGovdeOku } from './apiGovde'
+import { apiGovdeOku, apiHataOku } from './apiGovde'
 import { sayfalamaOku, sayfalamaQuery, type SayfalamaParametre } from './sayfalama'
 
 type FirmaApiYaniti = {
@@ -82,8 +82,7 @@ function firmayaCevir(kayit: FirmaApiYaniti): Firma {
 
 async function yanitiOku(yanit: Response, hataMesaji: string): Promise<FirmaApiYaniti> {
   if (!yanit.ok) {
-    const metin = await yanit.text()
-    throw new Error(metin || hataMesaji)
+    throw new Error(await apiHataOku(yanit, hataMesaji))
   }
 
   return (await apiGovdeOku<FirmaApiYaniti>(yanit))
@@ -228,4 +227,23 @@ export async function firmaAktifYap(id: number): Promise<Firma> {
 
   const kayit = await yanitiOku(yanit, 'Firma aktif yapılamadı.')
   return firmayaCevir(kayit)
+}
+
+export async function firmaSil(id: number): Promise<{ mesaj: string; veritabaniAdi: string }> {
+  const yanit = await apiIstek(`/api/firma/${id}/sil`, {
+    method: 'DELETE',
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Firma silinemedi.'))
+  }
+  const ham = await apiGovdeOku<{
+    mesaj?: string
+    veritabaniAdi?: string
+    Mesaj?: string
+    VeritabaniAdi?: string
+  }>(yanit)
+  return {
+    mesaj: ham?.mesaj ?? ham?.Mesaj ?? 'Firma kaydı silindi.',
+    veritabaniAdi: ham?.veritabaniAdi ?? ham?.VeritabaniAdi ?? '',
+  }
 }

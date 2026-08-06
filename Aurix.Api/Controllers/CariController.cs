@@ -88,6 +88,18 @@ public sealed class CariController : ControllerBase
         return Ok(kayit);
     }
 
+    /// <summary>Cariyi siler. Hareketi varsa engellenir.</summary>
+    [HttpDelete("{id:int}")]
+    [FirmaYetkiGerekli(YetkiKodlari.Cari.Sil)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult> Sil(int id, CancellationToken iptalToken = default)
+    {
+        await _servis.SilAsync(id, iptalToken);
+        return Ok();
+    }
+
     // —— Adres ——
 
     /// <summary>Cari adreslerini listeler.</summary>

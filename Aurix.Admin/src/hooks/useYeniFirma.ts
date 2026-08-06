@@ -92,7 +92,12 @@ export function useYeniFirma() {
       if (!lisansPaketiId) hatalar.lisansPaketiId = 'Lisans paketi seçimi zorunludur.'
       if (!ilkSubeAdi.trim()) hatalar.ilkSubeAdi = 'İlk şube adı zorunludur.'
       if (!yoneticiAdSoyad.trim()) hatalar.yoneticiAdSoyad = 'Yönetici ad soyad zorunludur.'
-      if (!yoneticiEmail.trim()) hatalar.yoneticiEmail = 'Yönetici e-posta zorunludur.'
+      if (!yoneticiEmail.trim()) {
+        hatalar.yoneticiEmail = 'Yönetici e-posta zorunludur.'
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(yoneticiEmail.trim())) {
+        hatalar.yoneticiEmail =
+          'Geçersiz e-posta adresi. @ işareti içeren geçerli bir adres girin (örn. ornek@firma.com).'
+      }
       if (yoneticiSifre.trim().length < 8) {
         hatalar.yoneticiSifre = 'Şifre en az 8 karakter olmalıdır.'
       } else if (!/[A-ZÇĞİÖŞÜ]/.test(yoneticiSifre) || !/[a-zçğıöşü]/.test(yoneticiSifre) || !/\d/.test(yoneticiSifre)) {
@@ -140,14 +145,38 @@ export function useYeniFirma() {
         navigate(`/yonetim/firmalar/detay/${olusan.Id}`)
       }
     } catch (err) {
-      const mesaj = err instanceof Error ? err.message : ''
-      setHata(
-        mesaj && !mesaj.startsWith('{')
-          ? mesaj
-          : duzenlemeModu
-            ? 'Firma güncellenemedi.'
-            : 'Firma oluşturulamadı.',
-      )
+      const mesaj = err instanceof Error ? err.message.trim() : ''
+      if (mesaj) {
+        // API JSON zarfı gelirse mesaj/hatalar alanını çıkar
+        if (mesaj.startsWith('{')) {
+          try {
+            const json = JSON.parse(mesaj) as {
+              mesaj?: string
+              Mesaj?: string
+              hatalar?: string[]
+              detail?: string
+              title?: string
+            }
+            const cozulmus =
+              (json.hatalar?.length ? json.hatalar.join(' ') : '') ||
+              json.mesaj ||
+              json.Mesaj ||
+              json.detail ||
+              json.title ||
+              ''
+            setHata(
+              cozulmus ||
+                (duzenlemeModu ? 'Firma güncellenemedi.' : 'Firma oluşturulamadı.'),
+            )
+            return
+          } catch {
+            /* düz metin gibi kullan */
+          }
+        }
+        setHata(mesaj)
+        return
+      }
+      setHata(duzenlemeModu ? 'Firma güncellenemedi.' : 'Firma oluşturulamadı.')
     } finally {
       setKaydediliyor(false)
     }

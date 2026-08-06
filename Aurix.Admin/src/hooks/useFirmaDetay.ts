@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { FirmaDetay as FirmaDetayVeri } from '../models/FirmaDetay'
 import type { SistemLog } from '../models/SistemLog'
-import { firmaAktifYap, firmaDetayGetir, firmaPasifYap } from '../services/FirmaServisi'
+import { firmaAktifYap, firmaDetayGetir, firmaPasifYap, firmaSil } from '../services/FirmaServisi'
 import { lisansPasifYap } from '../services/LisansServisi'
 import { firmaLoglariGetir } from '../services/LogService'
 
@@ -39,6 +39,7 @@ export function useFirmaDetay() {
   const [hata, setHata] = useState('')
   const [basari, setBasari] = useState('')
   const [islemde, setIslemde] = useState(false)
+  const [silOnay, setSilOnay] = useState(false)
 
   const [loglar, setLoglar] = useState<SistemLog[]>([])
   const [logYukleniyor, setLogYukleniyor] = useState(false)
@@ -152,6 +153,30 @@ export function useFirmaDetay() {
     }
   }
 
+  async function silOnayla() {
+    if (!firma) return
+    try {
+      setIslemde(true)
+      setHata('')
+      setBasari('')
+      const sonuc = await firmaSil(firma.Id)
+      setSilOnay(false)
+      navigate('/yonetim/firmalar', {
+        replace: true,
+        state: {
+          basari: sonuc.veritabaniAdi
+            ? `${sonuc.mesaj} DB: ${sonuc.veritabaniAdi}`
+            : sonuc.mesaj,
+        },
+      })
+    } catch (e) {
+      setHata(e instanceof Error ? e.message : 'Firma silinemedi.')
+      setSilOnay(false)
+    } finally {
+      setIslemde(false)
+    }
+  }
+
   function duzenle() {
     if (!firma) return
     navigate(`/yonetim/firmalar/duzenle/${firma.Id}`)
@@ -190,5 +215,8 @@ export function useFirmaDetay() {
     lisansPasifEt,
     pasifYap,
     aktifYap,
+    silOnay,
+    setSilOnay,
+    silOnayla,
   }
 }

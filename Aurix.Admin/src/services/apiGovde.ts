@@ -47,14 +47,41 @@ export async function apiHataOku(yanit: Response, varsayilan: string): Promise<s
   try {
     const metin = await yanit.text()
     if (!metin.trim()) {
+      if (yanit.status === 404) {
+        return 'Endpoint bulunamadı. API yeniden başlatılmış mı kontrol edin.'
+      }
       return varsayilan
     }
     try {
-      const json = JSON.parse(metin) as ApiHataGovde
+      const json = JSON.parse(metin) as ApiHataGovde & {
+        title?: string
+        detail?: string
+      }
+      if (typeof json === 'string') {
+        return json
+      }
       if (json.hatalar?.length) {
         return json.hatalar.join(' ')
       }
-      return json.mesaj || json.Mesaj || metin
+      const genis = json as ApiHataGovde & {
+        title?: string
+        detail?: string
+        hataMesaji?: string
+        HataMesaji?: string
+        veri?: { hataMesaji?: string; HataMesaji?: string; mesaj?: string }
+      }
+      return (
+        genis.hataMesaji ||
+        genis.HataMesaji ||
+        genis.veri?.hataMesaji ||
+        genis.veri?.HataMesaji ||
+        genis.veri?.mesaj ||
+        json.mesaj ||
+        json.Mesaj ||
+        json.detail ||
+        json.title ||
+        metin
+      )
     } catch {
       return metin
     }

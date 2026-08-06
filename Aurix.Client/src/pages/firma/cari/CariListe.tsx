@@ -38,6 +38,7 @@ function CariListe() {
         onDetay={(id) => navigate(`/firma/cari/${id}`)}
         onDuzenle={(id) => navigate(`/firma/cari/${id}/duzenle`)}
         onPasif={(id) => c.setPasifId(id)}
+        onSil={(id) => c.setSilId(id)}
         onYeni={() => navigate('/firma/cari/yeni')}
       />
 
@@ -48,6 +49,17 @@ function CariListe() {
         baslik="Cariyi pasife al"
         aciklama="Bu cari pasife alınacak. Hareketler korunur; yeni işlem yapılamaz."
         onayMetin="Pasife Al"
+        tehlikeMi
+        yukleniyorMu={c.islemde}
+      />
+
+      <ConfirmDialog
+        acik={c.silId != null}
+        onKapat={() => c.setSilId(null)}
+        onOnayla={() => void c.silOnayla()}
+        baslik="Cariyi sil"
+        aciklama="Bu cari kalıcı olarak silinecek. Hareketi varsa silme engellenir."
+        onayMetin="Sil"
         tehlikeMi
         yukleniyorMu={c.islemde}
       />

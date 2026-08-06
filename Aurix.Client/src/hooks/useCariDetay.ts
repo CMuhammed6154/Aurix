@@ -9,6 +9,7 @@ import {
   cariGetir,
   cariHareketleriGetir,
   cariPasifYap,
+  cariSil,
   cariYetkiliEkle,
   cariYetkiliGuncelle,
   cariYetkiliSil,
@@ -39,6 +40,7 @@ export function useCariDetay(cariId: number) {
   const [basari, setBasari] = useState('')
   const [islemde, setIslemde] = useState(false)
   const [pasifOnay, setPasifOnay] = useState(false)
+  const [silOnay, setSilOnay] = useState(false)
 
   const [hareketler, setHareketler] = useState<CariHareket[]>([])
   const [hareketYukleniyor, setHareketYukleniyor] = useState(false)
@@ -118,6 +120,22 @@ export function useCariDetay(cariId: number) {
       await yukle()
     } catch (e) {
       setHata(e instanceof Error ? e.message : 'İşlem başarısız.')
+    } finally {
+      setIslemde(false)
+    }
+  }
+
+  async function sil() {
+    setIslemde(true)
+    setHata('')
+    try {
+      await cariSil(cariId)
+      setSilOnay(false)
+      return true
+    } catch (e) {
+      setHata(e instanceof Error ? e.message : 'Silme başarısız.')
+      setSilOnay(false)
+      return false
     } finally {
       setIslemde(false)
     }
@@ -209,6 +227,9 @@ export function useCariDetay(cariId: number) {
     pasifOnay,
     setPasifOnay,
     pasifYap,
+    silOnay,
+    setSilOnay,
+    sil,
     adresKaydet,
     adresSil,
     yetkiliKaydet,

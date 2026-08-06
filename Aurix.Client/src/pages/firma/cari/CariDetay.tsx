@@ -50,9 +50,9 @@ function CariDetayIcerik({
     <div className="ax-page">
       <div className="ax-page__header">
         <div>
-          <h1>{cari.Unvan}</h1>
+          <h1>{cari.GorunenAd || cari.CariNo}</h1>
           <p>
-            <span className="ax-text-mono">{cari.CariKodu}</span>
+            <span className="ax-text-mono">{cari.CariNo}</span>
             {' · '}
             Cari detay ve hareketler
           </p>
@@ -72,6 +72,9 @@ function CariDetayIcerik({
               Pasif Yap
             </Button>
           )}
+          <Button variant="danger" onClick={() => d.setSilOnay(true)}>
+            Sil
+          </Button>
         </div>
       </div>
 
@@ -122,8 +125,23 @@ function CariDetayIcerik({
         onKapat={() => d.setPasifOnay(false)}
         onOnayla={() => void d.pasifYap()}
         baslik="Cariyi pasife al"
-        aciklama={`${cari.Unvan} pasife alınacak.`}
+        aciklama={`${cari.GorunenAd || cari.CariNo} pasife alınacak.`}
         onayMetin="Pasife Al"
+        tehlikeMi
+        yukleniyorMu={d.islemde}
+      />
+
+      <ConfirmDialog
+        acik={d.silOnay}
+        onKapat={() => d.setSilOnay(false)}
+        onOnayla={() => {
+          void d.sil().then((ok) => {
+            if (ok) onGeri()
+          })
+        }}
+        baslik="Cariyi sil"
+        aciklama={`${cari.GorunenAd || cari.CariNo} kalıcı olarak silinecek. Hareketi varsa silme engellenir.`}
+        onayMetin="Sil"
         tehlikeMi
         yukleniyorMu={d.islemde}
       />

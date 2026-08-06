@@ -14,4 +14,10 @@ public interface IFirmaYonetimServisi
     Task<FirmaDto?> GuncelleAsync(int id, FirmaGuncelleDto dto);
     Task<FirmaDto?> PasifYapAsync(int id);
     Task<FirmaDto?> AktifYapAsync(int id);
+
+    /// <summary>
+    /// Merkez kaydını siler (lisans, şube vb.).
+    /// Firma PostgreSQL veritabanına dokunulmaz — manuel silinir.
+    /// </summary>
+    Task<(bool Basarili, string? Hata)> SilAsync(int id);
 }

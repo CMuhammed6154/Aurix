@@ -1,74 +1,40 @@
-# Firma Database Migration Standardı (V1 Sprint 0 — Madde 2)
+# Firma Database Migration Standardı
 
-ERP modül tabloları (Cari / Stok / Satış) bu aşamada eklenmez. Amaç: Firma DB değişikliklerinin numaralı SQL dosyalarıyla standart yönetimi.
+ERP şema değişiklikleri **Firma DB** üzerinde numaralı gömülü migration’larla ilerler.
 
-## Mimari
+## Kaynaklar
 
-```
-Merkez DB → Firma → Firma DB → Şube bazlı ERP kayıtları
-```
+| Kaynak | Rol |
+|--------|-----|
+| `sql/aurix_sema.sql` | Tek referans şema + manuel CREATE/yükseltme |
+| `FirmaMigrasyonKayitDefteri.Gomulu` | API runtime (yeni firma / EksikleriUygula) |
+| `MerkezMigrasyonKayitDefteri.Gomulu` | Merkez API startup migration |
 
-Tüm ERP şema değişiklikleri **Firma DB** üzerinde `sql/firma-migrasyon/` ile ilerler.
+Ayrı `sql/firma-migrasyon/` klasörü kullanılmaz (gömülü yedek birincil).
 
-## Dosya standardı
-
-```
-sql/firma-migrasyon/
- ├── 000_STANDART.sql
- ├── 001_SistemVersiyon.sql
- ├── 002_RefreshTokenHash.sql
- ├── 003_KullaniciGirisGuvenlik.sql
- ├── 010_Cari.sql
- └── (ileride) 020_Stok.sql, …
-```
+## Kurallar
 
 | Kural | Açıklama |
 |-------|----------|
-| Ad | `NNN_KisaAd.sql` |
-| Versiyon | Dosya adındaki `NNN` (integer) |
-| MigrationAdi | Uzantısız dosya adı (`001_SistemVersiyon`) |
-| SQL | PostgreSQL, idempotent (`IF NOT EXISTS` / güvenli `ALTER`) |
-| SistemVersiyon INSERT | Runner yazar; SQL içinde yazılmaz |
-| 000 / STANDART | Atlanır |
+| Ad | `NNN_KisaAd` (örn. `010_Cari`) |
+| Versiyon | Integer NNN |
+| SQL | PostgreSQL, idempotent |
+| SistemVersiyon INSERT | Runner yazar |
 
-## Çalıştırma sırası
+## Çalıştırma
 
-1. `IFirmaMigrasyonDosyaOkuyucu` → klasör bulursa dosyaları okur  
-2. Klasör yoksa → `FirmaMigrasyonKayitDefteri.Gomulu`  
-3. `FirmaDbMigrasyonServisi` → `SistemVersiyon` üzerinden eksikleri sırayla uygular (hata = dur)
+1. `IFirmaMigrasyonDosyaOkuyucu` — isteğe bağlı klasör yoksa → `Gomulu`
+2. `FirmaDbMigrasyonServisi` → `SistemVersiyon` üzerinden eksikleri uygular
 
-Klasör arama: `ContentRoot/sql/firma-migrasyon` → çıktı dizini → repo kökü.
+## Yeni ERP modülü
 
-## SistemVersiyon (takip)
-
-| Alan | Tip |
-|------|-----|
-| Versiyon | INTEGER |
-| MigrationAdi | VARCHAR(200) |
-| BasariliMi | BOOLEAN |
-| … | (UygulamaVersiyonu, OlusturmaTarihi, HataMesaji) |
-
-Başarılı versiyonlar: partial unique index `IX_SistemVersiyon_Versiyon_Basarili`.
-
-## Admin API
-
-| Endpoint | Açıklama |
-|----------|----------|
-| `GET /api/firma/{id}/veritabani-durum` | Versiyon + bekleyen migration + şube sync |
-| `POST /api/firma/{id}/veritabani/migrasyon` | Eksikleri uygula |
-
-## Yeni ERP modülü eklerken
-
-1. Sonraki boş numarayı seç (`010_Cari.sql` vb.)  
-2. SQL dosyasını `sql/firma-migrasyon/` altına koy  
-3. Gömülü yedek gerekirse `FirmaMigrasyonKayitDefteri.Gomulu` güncelle  
-4. Cari/Stok tablolarını bu madde kapsamında oluşturma — ilgili sprint’te
+1. `FirmaMigrasyonKayitDefteri.Gomulu` içine ekle  
+2. `sql/aurix_sema.sql` BÖLÜM 2 (+ gerekirse 3B) güncelle  
 
 ## İlgili kod
 
 | Bileşen | Konum |
 |---------|--------|
-| Dosya okuyucu | `Aurix.Infrastructure/.../FirmaMigrasyonDosyaOkuyucu.cs` |
-| Kayıt defteri (gömülü) | `FirmaMigrasyonKayitDefteri.cs` |
+| Gömülü kayıt | `FirmaMigrasyonKayitDefteri.cs` |
 | Runner | `FirmaDbMigrasyonServisi.cs` |
-| Şema referansı | `sql/aurix_sema.sql` BÖLÜM 2 |
+| Şema | `sql/aurix_sema.sql` |

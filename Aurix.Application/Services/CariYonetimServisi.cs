@@ -75,18 +75,32 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
 
         try
         {
-            await CariKoduBenzersizMiAsync(ctx.FirmaId, dto.CariKodu.Trim(), haricId: null, iptalToken);
+            var cariNo = await _cariRepository.SonrakiCariNoUretAsync(ctx.FirmaId, iptalToken);
 
             var cari = Cari.Olustur(
                 ctx.FirmaId,
-                dto.CariKodu,
-                dto.Unvan,
+                cariNo,
                 dto.CariTipi,
                 ctx.KullaniciId,
+                dto.AdSoyad,
+                dto.FirmaAdi,
+                dto.Unvan,
+                dto.KisaAdi,
                 dto.VergiDairesi,
                 dto.VergiNumarasi,
+                dto.TcKimlikNo,
                 dto.Telefon,
+                dto.Telefon2,
                 dto.Email,
+                dto.WebSitesi,
+                dto.MuhasebeKodu,
+                dto.DisSistemId,
+                dto.EntegrasyonDurumu,
+                dto.CariGrubu,
+                dto.OzelKod1,
+                dto.OzelKod2,
+                dto.RiskLimiti,
+                dto.VadeGun,
                 dto.Aciklama);
 
             await _cariRepository.EkleAsync(cari, iptalToken);
@@ -112,17 +126,29 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         try
         {
             CariKurallari.IslemIcinAktifOlmali(cari);
-            await CariKoduBenzersizMiAsync(ctx.FirmaId, dto.CariKodu.Trim(), haricId: id, iptalToken);
 
             cari.BilgileriGuncelle(
-                dto.CariKodu,
-                dto.Unvan,
                 dto.CariTipi,
                 ctx.KullaniciId,
+                dto.AdSoyad,
+                dto.FirmaAdi,
+                dto.Unvan,
+                dto.KisaAdi,
                 dto.VergiDairesi,
                 dto.VergiNumarasi,
+                dto.TcKimlikNo,
                 dto.Telefon,
+                dto.Telefon2,
                 dto.Email,
+                dto.WebSitesi,
+                dto.MuhasebeKodu,
+                dto.DisSistemId,
+                dto.EntegrasyonDurumu,
+                dto.CariGrubu,
+                dto.OzelKod1,
+                dto.OzelKod2,
+                dto.RiskLimiti,
+                dto.VadeGun,
                 dto.Aciklama);
 
             var ok = await _cariRepository.GuncelleAsync(cari, iptalToken);
@@ -158,6 +184,28 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
             var kayit = await _cariRepository.GetirAsync(ctx.FirmaId, id, iptalToken)
                 ?? throw new AurixNotFoundException();
             return CariDtoMap(kayit);
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
+    }
+
+    public async Task SilAsync(int id, CancellationToken iptalToken = default)
+    {
+        var ctx = BaglamAl();
+        await CariGetirVeyaHataAsync(ctx.FirmaId, id, iptalToken);
+
+        try
+        {
+            var hareketVar = await _cariRepository.HareketVarMiAsync(ctx.FirmaId, id, iptalToken);
+            CariKurallari.SilinebilirOlmali(hareketVar);
+
+            var ok = await _cariRepository.SilAsync(ctx.FirmaId, id, iptalToken);
+            if (!ok)
+            {
+                throw new AurixNotFoundException("Cari silinemedi.");
+            }
         }
         catch (DomainException ex)
         {
@@ -417,31 +465,6 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         return cari;
     }
 
-    private async Task CariKoduBenzersizMiAsync(
-        int firmaId,
-        string cariKodu,
-        int? haricId,
-        CancellationToken iptalToken)
-    {
-        var (liste, _) = await _cariRepository.ListeleAsync(
-            firmaId,
-            arama: cariKodu,
-            cariTipi: null,
-            aktifMi: null,
-            limit: 50,
-            offset: 0,
-            iptalToken);
-
-        var cakisan = liste.FirstOrDefault(c =>
-            string.Equals(c.CariKodu, cariKodu, StringComparison.OrdinalIgnoreCase) &&
-            (!haricId.HasValue || c.Id != haricId.Value));
-
-        if (cakisan is not null)
-        {
-            throw new AurixConflictException("Bu cari kodu firmada zaten kullanılıyor.");
-        }
-    }
-
     private static Exception DomainHatayiCevir(DomainException ex) =>
         ex switch
         {
@@ -455,11 +478,17 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
     private static CariListeDto CariListeDtoMap(Cari c) => new()
     {
         Id = c.Id,
-        CariKodu = c.CariKodu,
-        Unvan = c.Unvan,
+        CariNo = c.CariNo,
         CariTipi = c.CariTipi,
+        GorunenAd = c.GorunenAd,
+        AdSoyad = c.AdSoyad,
+        FirmaAdi = c.FirmaAdi,
+        Unvan = c.Unvan,
+        KisaAdi = c.KisaAdi,
         Telefon = c.Telefon,
         VergiNumarasi = c.VergiNumarasi,
+        CariGrubu = c.CariGrubu,
+        EntegrasyonDurumu = c.EntegrasyonDurumu,
         AktifMi = c.AktifMi
     };
 
@@ -467,13 +496,28 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
     {
         Id = c.Id,
         FirmaId = c.FirmaId,
-        CariKodu = c.CariKodu,
-        Unvan = c.Unvan,
+        CariNo = c.CariNo,
         CariTipi = c.CariTipi,
+        AdSoyad = c.AdSoyad,
+        FirmaAdi = c.FirmaAdi,
+        Unvan = c.Unvan,
+        KisaAdi = c.KisaAdi,
+        GorunenAd = c.GorunenAd,
         VergiDairesi = c.VergiDairesi,
         VergiNumarasi = c.VergiNumarasi,
+        TcKimlikNo = c.TcKimlikNo,
         Telefon = c.Telefon,
+        Telefon2 = c.Telefon2,
         Email = c.Email,
+        WebSitesi = c.WebSitesi,
+        MuhasebeKodu = c.MuhasebeKodu,
+        DisSistemId = c.DisSistemId,
+        EntegrasyonDurumu = c.EntegrasyonDurumu,
+        CariGrubu = c.CariGrubu,
+        OzelKod1 = c.OzelKod1,
+        OzelKod2 = c.OzelKod2,
+        RiskLimiti = c.RiskLimiti,
+        VadeGun = c.VadeGun,
         Aciklama = c.Aciklama,
         AktifMi = c.AktifMi,
         OlusturanKullaniciId = c.OlusturanKullaniciId,

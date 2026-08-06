@@ -25,6 +25,10 @@ function CariForm() {
       <CariFormKart
         baslik={f.duzenlemeMi ? 'Cari Bilgileri' : 'Yeni Cari Kartı'}
         form={f.form}
+        cariNo={f.cariNo}
+        duzenlemeMi={f.duzenlemeMi}
+        sekme={f.sekme}
+        onSekme={f.setSekme}
         yukleniyor={f.yukleniyor}
         kaydediliyor={f.kaydediliyor}
         hata={f.hata}
