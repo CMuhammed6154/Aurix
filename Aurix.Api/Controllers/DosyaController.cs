@@ -29,7 +29,11 @@ public class DosyaController : ControllerBase
 
     /// <summary>POST /api/dosyalar/yukle — multipart: dosya + dosyaTuru</summary>
     [HttpPost("yukle")]
-    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Ekle, YetkiKodlari.Ayarlar.Guncelle)]
+    [FirmaYetkiGerekli(
+        YetkiKodlari.Ayarlar.Ekle,
+        YetkiKodlari.Ayarlar.Guncelle,
+        YetkiKodlari.Urun.Ekle,
+        YetkiKodlari.Urun.Guncelle)]
     [RequestSizeLimit(20 * 1024 * 1024)]
     public async Task<ActionResult<DosyaBilgisiDto>> Yukle(
         [FromForm] IFormFile? dosya,
@@ -68,7 +72,7 @@ public class DosyaController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Goruntule)]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Goruntule, YetkiKodlari.Urun.Goruntule)]
     public async Task<ActionResult<DosyaBilgisiDto>> Getir(Guid id)
     {
         var firmaId = await _oturumBaglanti.FirmaIdAlAsync(User);
@@ -88,7 +92,7 @@ public class DosyaController : ControllerBase
     }
 
     [HttpGet("{id:guid}/indir")]
-    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Goruntule)]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Goruntule, YetkiKodlari.Urun.Goruntule)]
     public async Task<IActionResult> Indir(Guid id)
     {
         var firmaId = await _oturumBaglanti.FirmaIdAlAsync(User);

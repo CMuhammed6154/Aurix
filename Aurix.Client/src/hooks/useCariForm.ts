@@ -6,6 +6,8 @@ import { cariGetir, cariGuncelle, cariOlustur } from '../services/CariService'
 
 const bosForm: CariOlustur = {
   CariTipi: 'Kisi',
+  MusteriMi: true,
+  TedarikciMi: false,
   AdSoyad: '',
   FirmaAdi: '',
   Unvan: '',
@@ -58,6 +60,8 @@ export function useCariForm(cariId?: number) {
         setCariNo(c.CariNo)
         setForm({
           CariTipi: c.CariTipi,
+          MusteriMi: c.MusteriMi,
+          TedarikciMi: c.TedarikciMi,
           AdSoyad: c.AdSoyad,
           FirmaAdi: c.FirmaAdi,
           Unvan: c.Unvan,
@@ -120,7 +124,7 @@ export function useCariForm(cariId?: number) {
         return
       }
       if (form.CariTipi === 'Kisi' && !form.AdSoyad?.trim()) {
-        setHata('Kişi tipi için ad soyad zorunludur.')
+        setHata('Şahıs tipi için ad soyad zorunludur.')
         setSekme('genel')
         return
       }

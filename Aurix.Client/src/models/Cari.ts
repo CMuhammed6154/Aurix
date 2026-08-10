@@ -4,12 +4,16 @@ export type CariListe = {
   Id: number
   CariNo: string
   CariTipi: string
+  MusteriMi: boolean
+  TedarikciMi: boolean
+  TicariRolEtiket: string
   GorunenAd: string
   AdSoyad: string
   FirmaAdi: string
   Unvan: string
   KisaAdi: string
   Telefon: string
+  Email: string
   VergiNumarasi: string
   CariGrubu: string
   EntegrasyonDurumu: string
@@ -23,6 +27,9 @@ export type Cari = {
   FirmaId: number
   CariNo: string
   CariTipi: string
+  MusteriMi: boolean
+  TedarikciMi: boolean
+  TicariRolEtiket: string
   AdSoyad: string
   FirmaAdi: string
   Unvan: string
@@ -112,6 +119,8 @@ export type CariHareketOlustur = {
 /** Oluşturma / güncelleme — CariNo istemciden gönderilmez. */
 export type CariOlustur = {
   CariTipi: string
+  MusteriMi: boolean
+  TedarikciMi: boolean
   AdSoyad?: string
   FirmaAdi?: string
   Unvan?: string
@@ -152,7 +161,7 @@ export type CariYetkiliOlustur = {
 }
 
 export const CARI_TIPLERI = [
-  { deger: 'Kisi', etiket: 'Kişi' },
+  { deger: 'Kisi', etiket: 'Şahıs' },
   { deger: 'Firma', etiket: 'Firma' },
 ] as const
 
@@ -180,4 +189,11 @@ export const CARI_FORM_SEKMELER: { id: CariFormSekme; etiket: string }[] = [
 
 export function cariTipEtiket(tip: string): string {
   return CARI_TIPLERI.find((t) => t.deger === tip)?.etiket ?? tip
+}
+
+export function cariTicariRolEtiket(musteriMi: boolean, tedarikciMi: boolean): string {
+  if (musteriMi && tedarikciMi) return 'Müşteri / Tedarikçi'
+  if (musteriMi) return 'Müşteri'
+  if (tedarikciMi) return 'Tedarikçi'
+  return 'Diğer'
 }

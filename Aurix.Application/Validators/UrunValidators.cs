@@ -1,0 +1,205 @@
+using Aurix.Application.DTOs;
+using Aurix.Domain.Rules;
+using Aurix.Domain.ValueObjects;
+using FluentValidation;
+
+namespace Aurix.Application.Validators;
+
+public sealed class UrunOlusturDtoValidator : AbstractValidator<UrunOlusturDto>
+{
+    public UrunOlusturDtoValidator()
+    {
+        RuleFor(x => x.UrunAdi)
+            .NotEmpty().WithMessage("Ürün adı boş olamaz.")
+            .MaximumLength(250).WithMessage("Ürün adı en fazla 250 karakter olabilir.");
+
+        RuleFor(x => x.UrunTipi)
+            .NotEmpty().WithMessage("Ürün tipi zorunludur.")
+            .Must(UrunTipleri.GecerliMi)
+            .WithMessage("Ürün tipi geçersiz. Geçerli: Taki, Kulce, Hurda, Maden, Tas, Sarf, Diger.");
+
+        RuleFor(x => x.Gram).GreaterThanOrEqualTo(0)
+            .When(x => x.Gram.HasValue)
+            .WithMessage("Gram negatif olamaz.");
+        RuleFor(x => x.HasGram).GreaterThanOrEqualTo(0)
+            .When(x => x.HasGram.HasValue)
+            .WithMessage("Has gram negatif olamaz.");
+        RuleFor(x => x)
+            .Must(x => !x.Gram.HasValue || !x.HasGram.HasValue || x.HasGram <= x.Gram)
+            .WithMessage("Has gram, gram değerinden büyük olamaz.");
+
+        RuleFor(x => x.IscilikTutari).GreaterThanOrEqualTo(0)
+            .When(x => x.IscilikTutari.HasValue)
+            .WithMessage("İşçilik tutarı negatif olamaz.");
+        RuleFor(x => x.IscilikTuru).MaximumLength(50);
+        RuleFor(x => x.MuhasebeKodu).MaximumLength(50);
+        RuleFor(x => x.DisSistemId).MaximumLength(100);
+        RuleFor(x => x.EntegrasyonDurumu)
+            .Must(d => string.IsNullOrWhiteSpace(d) || UrunEntegrasyonDurumlari.GecerliMi(d))
+            .WithMessage("Entegrasyon durumu geçersiz. Geçerli: Eslesmedi, Eslesti, Hata.");
+        RuleFor(x => x.Aciklama).MaximumLength(2000);
+
+        RuleFor(x => x.UrunGrubuId).GreaterThan(0).When(x => x.UrunGrubuId.HasValue);
+        RuleFor(x => x.MarkaId).GreaterThan(0).When(x => x.MarkaId.HasValue);
+        RuleFor(x => x.BirimId).GreaterThan(0).When(x => x.BirimId.HasValue);
+        RuleFor(x => x.MadenId).GreaterThan(0).When(x => x.MadenId.HasValue);
+        RuleFor(x => x.AyarId).GreaterThan(0).When(x => x.AyarId.HasValue);
+
+        RuleForEach(x => x.Barkodlar).SetValidator(new UrunBarkodOlusturDtoValidator())
+            .When(x => x.Barkodlar is { Count: > 0 });
+        RuleFor(x => x.Barkodlar)
+            .Must(BarkodTekrariYok)
+            .WithMessage("Aynı barkod birden fazla kez eklenemez.")
+            .When(x => x.Barkodlar is { Count: > 0 });
+        RuleForEach(x => x.Taslar).SetValidator(new UrunTasOlusturDtoValidator())
+            .When(x => x.Taslar is { Count: > 0 });
+        RuleForEach(x => x.Sertifikalar).SetValidator(new UrunSertifikaOlusturDtoValidator())
+            .When(x => x.Sertifikalar is { Count: > 0 });
+    }
+
+    private static bool BarkodTekrariYok(IReadOnlyList<UrunBarkodOlusturDto>? barkodlar)
+    {
+        if (barkodlar is null || barkodlar.Count == 0)
+        {
+            return true;
+        }
+
+        var normalize = barkodlar
+            .Select(b => (b.Barkod ?? string.Empty).Trim())
+            .Where(b => b.Length > 0)
+            .ToList();
+        return normalize.Count == normalize.Distinct(StringComparer.OrdinalIgnoreCase).Count();
+    }
+}
+
+public sealed class UrunGuncelleDtoValidator : AbstractValidator<UrunGuncelleDto>
+{
+    public UrunGuncelleDtoValidator()
+    {
+        RuleFor(x => x.UrunAdi)
+            .NotEmpty().WithMessage("Ürün adı boş olamaz.")
+            .MaximumLength(250).WithMessage("Ürün adı en fazla 250 karakter olabilir.");
+
+        RuleFor(x => x.UrunTipi)
+            .NotEmpty().WithMessage("Ürün tipi zorunludur.")
+            .Must(UrunTipleri.GecerliMi)
+            .WithMessage("Ürün tipi geçersiz. Geçerli: Taki, Kulce, Hurda, Maden, Tas, Sarf, Diger.");
+
+        RuleFor(x => x.Gram).GreaterThanOrEqualTo(0)
+            .When(x => x.Gram.HasValue)
+            .WithMessage("Gram negatif olamaz.");
+        RuleFor(x => x.HasGram).GreaterThanOrEqualTo(0)
+            .When(x => x.HasGram.HasValue)
+            .WithMessage("Has gram negatif olamaz.");
+        RuleFor(x => x)
+            .Must(x => !x.Gram.HasValue || !x.HasGram.HasValue || x.HasGram <= x.Gram)
+            .WithMessage("Has gram, gram değerinden büyük olamaz.");
+
+        RuleFor(x => x.IscilikTutari).GreaterThanOrEqualTo(0)
+            .When(x => x.IscilikTutari.HasValue)
+            .WithMessage("İşçilik tutarı negatif olamaz.");
+        RuleFor(x => x.IscilikTuru).MaximumLength(50);
+        RuleFor(x => x.MuhasebeKodu).MaximumLength(50);
+        RuleFor(x => x.DisSistemId).MaximumLength(100);
+        RuleFor(x => x.EntegrasyonDurumu)
+            .Must(d => string.IsNullOrWhiteSpace(d) || UrunEntegrasyonDurumlari.GecerliMi(d))
+            .WithMessage("Entegrasyon durumu geçersiz. Geçerli: Eslesmedi, Eslesti, Hata.");
+        RuleFor(x => x.Aciklama).MaximumLength(2000);
+
+        RuleFor(x => x.UrunGrubuId).GreaterThan(0).When(x => x.UrunGrubuId.HasValue);
+        RuleFor(x => x.MarkaId).GreaterThan(0).When(x => x.MarkaId.HasValue);
+        RuleFor(x => x.BirimId).GreaterThan(0).When(x => x.BirimId.HasValue);
+        RuleFor(x => x.MadenId).GreaterThan(0).When(x => x.MadenId.HasValue);
+        RuleFor(x => x.AyarId).GreaterThan(0).When(x => x.AyarId.HasValue);
+
+        RuleForEach(x => x.Barkodlar).SetValidator(new UrunBarkodOlusturDtoValidator())
+            .When(x => x.Barkodlar is { Count: > 0 });
+        RuleFor(x => x.Barkodlar)
+            .Must(BarkodTekrariYok)
+            .WithMessage("Aynı barkod birden fazla kez eklenemez.")
+            .When(x => x.Barkodlar is { Count: > 0 });
+        RuleForEach(x => x.Taslar).SetValidator(new UrunTasOlusturDtoValidator())
+            .When(x => x.Taslar is { Count: > 0 });
+        RuleForEach(x => x.Sertifikalar).SetValidator(new UrunSertifikaOlusturDtoValidator())
+            .When(x => x.Sertifikalar is { Count: > 0 });
+    }
+
+    private static bool BarkodTekrariYok(IReadOnlyList<UrunBarkodOlusturDto>? barkodlar)
+    {
+        if (barkodlar is null || barkodlar.Count == 0)
+        {
+            return true;
+        }
+
+        var normalize = barkodlar
+            .Select(b => (b.Barkod ?? string.Empty).Trim())
+            .Where(b => b.Length > 0)
+            .ToList();
+        return normalize.Count == normalize.Distinct(StringComparer.OrdinalIgnoreCase).Count();
+    }
+}
+
+public sealed class UrunBarkodOlusturDtoValidator : AbstractValidator<UrunBarkodOlusturDto>
+{
+    public UrunBarkodOlusturDtoValidator()
+    {
+        RuleFor(x => x.Barkod)
+            .NotEmpty().WithMessage("Barkod zorunludur.")
+            .MaximumLength(100).WithMessage("Barkod en fazla 100 karakter olabilir.")
+            .Matches(@"^[A-Za-z0-9\-_./]+$")
+            .WithMessage("Barkod yalnızca harf, rakam ve - _ . / karakterlerini içerebilir.");
+        RuleFor(x => x.BarkodTipi)
+            .Must(t => string.IsNullOrWhiteSpace(t) || UrunBarkodTipleri.GecerliMi(t))
+            .WithMessage("Barkod tipi geçersiz. Geçerli: Ana, Ek, Etiket.");
+    }
+}
+
+public sealed class UrunTasOlusturDtoValidator : AbstractValidator<UrunTasOlusturDto>
+{
+    public UrunTasOlusturDtoValidator()
+    {
+        RuleFor(x => x.TasId).GreaterThan(0).WithMessage("Taş türü zorunludur.");
+        RuleFor(x => x.Adet).GreaterThan(0).WithMessage("Taş adedi 1 veya daha büyük olmalıdır.");
+        RuleFor(x => x.Karat).GreaterThanOrEqualTo(0)
+            .When(x => x.Karat.HasValue)
+            .WithMessage("Karat negatif olamaz.");
+        RuleFor(x => x.Renk).MaximumLength(UrunKurallari.TasRenkMaxUzunluk);
+        RuleFor(x => x.Berraklik).MaximumLength(UrunKurallari.TasBerraklikMaxUzunluk);
+        RuleFor(x => x.Kesim).MaximumLength(UrunKurallari.TasKesimMaxUzunluk);
+        RuleFor(x => x.Aciklama).MaximumLength(UrunKurallari.TasAciklamaMaxUzunluk);
+    }
+}
+
+public sealed class UrunSertifikaOlusturDtoValidator : AbstractValidator<UrunSertifikaOlusturDto>
+{
+    public UrunSertifikaOlusturDtoValidator()
+    {
+        RuleFor(x => x.SertifikaNo)
+            .NotEmpty().WithMessage("Sertifika numarası zorunludur.")
+            .MaximumLength(UrunKurallari.SertifikaNoMaxUzunluk);
+        RuleFor(x => x.SertifikaTuru).MaximumLength(UrunKurallari.SertifikaTuruMaxUzunluk);
+        RuleFor(x => x.SertifikaKurumu).MaximumLength(UrunKurallari.SertifikaKurumuMaxUzunluk);
+        RuleFor(x => x.SertifikaTarihi)
+            .Must(t => !t.HasValue || (t.Value.Year >= 1900 && t.Value.Year <= 2100))
+            .WithMessage("Sertifika tarihi geçersiz.");
+        RuleFor(x => x.Aciklama).MaximumLength(UrunKurallari.SertifikaAciklamaMaxUzunluk);
+        RuleFor(x => x.BelgeAdi).MaximumLength(UrunKurallari.SertifikaBelgeAdiMaxUzunluk);
+    }
+}
+
+public sealed class UrunSertifikaGuncelleDtoValidator : AbstractValidator<UrunSertifikaGuncelleDto>
+{
+    public UrunSertifikaGuncelleDtoValidator()
+    {
+        RuleFor(x => x.SertifikaNo)
+            .NotEmpty().WithMessage("Sertifika numarası zorunludur.")
+            .MaximumLength(UrunKurallari.SertifikaNoMaxUzunluk);
+        RuleFor(x => x.SertifikaTuru).MaximumLength(UrunKurallari.SertifikaTuruMaxUzunluk);
+        RuleFor(x => x.SertifikaKurumu).MaximumLength(UrunKurallari.SertifikaKurumuMaxUzunluk);
+        RuleFor(x => x.SertifikaTarihi)
+            .Must(t => !t.HasValue || (t.Value.Year >= 1900 && t.Value.Year <= 2100))
+            .WithMessage("Sertifika tarihi geçersiz.");
+        RuleFor(x => x.Aciklama).MaximumLength(UrunKurallari.SertifikaAciklamaMaxUzunluk);
+        RuleFor(x => x.BelgeAdi).MaximumLength(UrunKurallari.SertifikaBelgeAdiMaxUzunluk);
+    }
+}

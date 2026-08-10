@@ -50,7 +50,7 @@ public static class CariKurallari
         {
             if (zorunluMu)
             {
-                throw new DomainDogrulamaException("Kişi tipi için ad soyad zorunludur.");
+                throw new DomainDogrulamaException("Şahıs tipi için ad soyad zorunludur.");
             }
 
             return;

@@ -1,4 +1,4 @@
-﻿namespace Aurix.Application.Authorization;
+namespace Aurix.Application.Authorization;
 
 /// <summary>
 /// Ortak yetki kodları. V1: <c>Modul.Islem</c> (örn. Cari.Goruntule).
@@ -12,6 +12,11 @@ public static class YetkiKodlari
         public const string Ekle = "Cari.Ekle";
         public const string Guncelle = "Cari.Guncelle";
         public const string Sil = "Cari.Sil";
+        /// <summary>Aktif/pasif; Guncelle/Sil ile eşdeğer kabul edilir.</summary>
+        public const string PasifYap = "Cari.PasifYap";
+        public const string HareketGoruntule = "Cari.HareketGoruntule";
+        public const string HareketEkle = "Cari.HareketEkle";
+        public const string HareketDuzenle = "Cari.HareketDuzenle";
     }
 
     public static class Stok
@@ -30,6 +35,18 @@ public static class YetkiKodlari
         public const string Ekle = "Urun.Ekle";
         public const string Guncelle = "Urun.Guncelle";
         public const string Sil = "Urun.Sil";
+        /// <summary>Aktif/pasif; Guncelle/Sil ile eşdeğer kabul edilir.</summary>
+        public const string PasifYap = "Urun.PasifYap";
+    }
+
+    public static class Tamir
+    {
+        public const string Goruntule = "Tamir.Goruntule";
+        public const string Ekle = "Tamir.Ekle";
+        public const string Guncelle = "Tamir.Guncelle";
+        public const string Sil = "Tamir.Sil";
+        public const string DurumGuncelle = "Tamir.DurumGuncelle";
+        public const string TeslimEt = "Tamir.TeslimEt";
     }
 
     public static class Satis
@@ -80,14 +97,17 @@ public static class YetkiKodlari
     /// <summary>V1 ERP modül adları (Yetki + Lisans eşlemesi).</summary>
     public static readonly string[] ErpModuller =
     [
-        "Cari", "Stok", "Alis", "Satis", "Kasa", "Rapor", "Urun", "Dashboard", "Ayarlar"
+        "Cari", "Stok", "Alis", "Satis", "Kasa", "Rapor", "Urun", "Tamir", "Dashboard", "Ayarlar"
     ];
 
     /// <summary>Temel ERP yetki kataloğu (dokümantasyon / test / seed doğrulama).</summary>
     public static IReadOnlyList<string> ErpYetkiKatalogu { get; } =
     [
         Cari.Goruntule, Cari.Ekle, Cari.Guncelle, Cari.Sil,
+        Cari.PasifYap, Cari.HareketGoruntule, Cari.HareketEkle, Cari.HareketDuzenle,
         Stok.Goruntule, Stok.Ekle, Stok.Guncelle, Stok.Sil, Stok.Hareket,
+        Urun.Goruntule, Urun.Ekle, Urun.Guncelle, Urun.Sil, Urun.PasifYap,
+        Tamir.Goruntule, Tamir.Ekle, Tamir.Guncelle, Tamir.Sil, Tamir.DurumGuncelle, Tamir.TeslimEt,
         Alis.Goruntule, Alis.Ekle, Alis.Guncelle, Alis.Sil, Alis.Olustur,
         Satis.Goruntule, Satis.Ekle, Satis.Guncelle, Satis.Sil, Satis.Olustur,
         Kasa.Goruntule, Kasa.Ekle, Kasa.Guncelle, Kasa.Sil,
@@ -104,6 +124,10 @@ public static class YetkiKodlari
         {
             yield return $"{modul}.Goruntule";
             yield return $"{sayfa}_GORUNTULE";
+            if (sayfa == "CARI")
+            {
+                yield return Cari.HareketGoruntule;
+            }
         }
 
         if (degistirebilirMi)
@@ -116,6 +140,24 @@ public static class YetkiKodlari
             if (sayfa == "STOK")
             {
                 yield return Stok.Hareket;
+            }
+
+            if (sayfa == "CARI")
+            {
+                yield return Cari.PasifYap;
+                yield return Cari.HareketEkle;
+                yield return Cari.HareketDuzenle;
+            }
+
+            if (sayfa == "URUN")
+            {
+                yield return Urun.PasifYap;
+            }
+
+            if (sayfa == "TAMIR")
+            {
+                yield return Tamir.DurumGuncelle;
+                yield return Tamir.TeslimEt;
             }
 
             if (sayfa is "SATIS" or "ALIS")
@@ -147,7 +189,9 @@ public static class YetkiKodlari
             {
                 yield return $"{sayfa}_GORUNTULE";
             }
-            else if (aksiyon is "Ekle" or "Guncelle" or "Sil" or "Hareket" or "Olustur")
+            else if (aksiyon is "Ekle" or "Guncelle" or "Sil" or "Hareket" or "Olustur"
+                     or "PasifYap" or "HareketGoruntule" or "HareketEkle" or "HareketDuzenle"
+                     or "DurumGuncelle" or "TeslimEt")
             {
                 yield return $"{sayfa}_DUZENLE";
                 yield return $"{modul}.Ekle";
@@ -156,6 +200,30 @@ public static class YetkiKodlari
                 if (modul.Equals("Stok", StringComparison.OrdinalIgnoreCase))
                 {
                     yield return Stok.Hareket;
+                }
+
+                if (modul.Equals("Cari", StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return Cari.PasifYap;
+                    yield return Cari.HareketGoruntule;
+                    yield return Cari.HareketEkle;
+                    yield return Cari.HareketDuzenle;
+                    if (aksiyon.Equals("HareketGoruntule", StringComparison.OrdinalIgnoreCase))
+                    {
+                        yield return Cari.Goruntule;
+                        yield return $"{sayfa}_GORUNTULE";
+                    }
+                }
+
+                if (modul.Equals("Urun", StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return Urun.PasifYap;
+                }
+
+                if (modul.Equals("Tamir", StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return Tamir.DurumGuncelle;
+                    yield return Tamir.TeslimEt;
                 }
 
                 if (modul.Equals("Satis", StringComparison.OrdinalIgnoreCase) ||
@@ -233,6 +301,7 @@ public static class YetkiKodlari
             "CARI" => "Cari",
             "STOK" => "Stok",
             "URUN" => "Urun",
+            "TAMIR" => "Tamir",
             "SATIS" => "Satis",
             "ALIS" => "Alis",
             "KASA" => "Kasa",
@@ -250,6 +319,7 @@ public static class YetkiKodlari
             "CARI" => "CARI",
             "STOK" => "STOK",
             "URUN" => "URUN",
+            "TAMIR" => "TAMIR",
             "SATIS" => "SATIS",
             "ALIS" => "ALIS",
             "KASA" => "KASA",

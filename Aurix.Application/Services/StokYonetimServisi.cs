@@ -1,0 +1,302 @@
+using System.Security.Claims;
+using Aurix.Application.CalismaContext;
+using Aurix.Application.DTOs;
+using Aurix.Application.Exceptions;
+using Aurix.Application.Helpers;
+using Aurix.Application.Interfaces;
+using Aurix.Domain.Entities;
+using Aurix.Domain.Exceptions;
+using Aurix.Domain.ValueObjects;
+using Microsoft.AspNetCore.Http;
+
+namespace Aurix.Application.Services;
+
+/// <summary>
+/// Stok bakiyesi ve stok hareketleri. Şube yetkisi JWT SubeId claim'lerinden.
+/// Manuel giriş/çıkış; satış/alış/transfer sonraki maddelerde.
+/// </summary>
+public sealed class StokYonetimServisi : IStokYonetimServisi
+{
+    private readonly IStokRepository _stokRepository;
+    private readonly IUrunRepository _urunRepository;
+    private readonly IFirmaCalismaContextAccessor _calismaContext;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    public StokYonetimServisi(
+        IStokRepository stokRepository,
+        IUrunRepository urunRepository,
+        IFirmaCalismaContextAccessor calismaContext,
+        IHttpContextAccessor httpContextAccessor)
+    {
+        _stokRepository = stokRepository;
+        _urunRepository = urunRepository;
+        _calismaContext = calismaContext;
+        _httpContextAccessor = httpContextAccessor;
+    }
+
+    public async Task<SayfalamaYanit<StokListeDto>> ListeleAsync(
+        StokFiltreDto? filtre = null,
+        CancellationToken iptalToken = default)
+    {
+        var ctx = BaglamAl();
+        var yetkili = YetkiliSubeleriAl();
+        filtre ??= new StokFiltreDto();
+        var (s, b) = SayfalamaYardimcisi.NormalizeEt(filtre.Sayfa, filtre.SayfaBoyutu);
+
+        if (yetkili.Count == 0)
+        {
+            return SayfalamaYardimcisi.Olustur(Array.Empty<StokListeDto>(), 0, s, b);
+        }
+
+        var subeId = SubeFiltresiCoz(yetkili, filtre.SubeId);
+
+        var (liste, toplam) = await _stokRepository.ListeleAsync(
+            ctx.FirmaId,
+            yetkili,
+            filtre.Arama,
+            subeId,
+            filtre.UrunId,
+            b,
+            (s - 1) * b,
+            iptalToken);
+
+        return SayfalamaYardimcisi.Olustur(liste.Select(ListeDtoMap).ToList(), toplam, s, b);
+    }
+
+    public async Task<StokDto?> GetirAsync(int id, CancellationToken iptalToken = default)
+    {
+        var ctx = BaglamAl();
+        var satir = await _stokRepository.GetirAsync(ctx.FirmaId, id, iptalToken);
+        if (satir is null)
+        {
+            return null;
+        }
+
+        SubeYetkisiniDogrula(satir.SubeId);
+        return DetayDtoMap(satir);
+    }
+
+    public async Task<SayfalamaYanit<StokHareketListeDto>> HareketListeleAsync(
+        StokHareketFiltreDto? filtre = null,
+        CancellationToken iptalToken = default)
+    {
+        var ctx = BaglamAl();
+        var yetkili = YetkiliSubeleriAl();
+        filtre ??= new StokHareketFiltreDto();
+        var (s, b) = SayfalamaYardimcisi.NormalizeEt(filtre.Sayfa, filtre.SayfaBoyutu);
+
+        if (yetkili.Count == 0)
+        {
+            return SayfalamaYardimcisi.Olustur(Array.Empty<StokHareketListeDto>(), 0, s, b);
+        }
+
+        var subeId = SubeFiltresiCoz(yetkili, filtre.SubeId);
+        var bitis = filtre.BitisTarihi?.Date.AddDays(1);
+
+        var (liste, toplam) = await _stokRepository.HareketleriListeleAsync(
+            ctx.FirmaId,
+            yetkili,
+            filtre.UrunId,
+            subeId,
+            filtre.HareketTipi,
+            filtre.KaynakTipi,
+            filtre.BaslangicTarihi,
+            bitis,
+            b,
+            (s - 1) * b,
+            iptalToken);
+
+        return SayfalamaYardimcisi.Olustur(liste.Select(HareketListeDtoMap).ToList(), toplam, s, b);
+    }
+
+    public async Task<StokHareketDto?> HareketGetirAsync(
+        int hareketId,
+        CancellationToken iptalToken = default)
+    {
+        var ctx = BaglamAl();
+        var satir = await _stokRepository.HareketGetirAsync(ctx.FirmaId, hareketId, iptalToken);
+        if (satir is null)
+        {
+            return null;
+        }
+
+        SubeYetkisiniDogrula(satir.SubeId);
+        return HareketDetayDtoMap(satir);
+    }
+
+    public Task<StokHareketDto> ManuelGirisAsync(
+        StokHareketManuelDto dto,
+        CancellationToken iptalToken = default) =>
+        ManuelHareketAsync(dto, StokHareketTipleri.Giris, iptalToken);
+
+    public Task<StokHareketDto> ManuelCikisAsync(
+        StokHareketManuelDto dto,
+        CancellationToken iptalToken = default) =>
+        ManuelHareketAsync(dto, StokHareketTipleri.Cikis, iptalToken);
+
+    private async Task<StokHareketDto> ManuelHareketAsync(
+        StokHareketManuelDto dto,
+        string hareketTipi,
+        CancellationToken iptalToken)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var ctx = BaglamAl();
+        SubeYetkisiniDogrula(dto.SubeId);
+
+        try
+        {
+            if (!await _stokRepository.SubeVarMiAsync(dto.SubeId, iptalToken))
+            {
+                throw new AurixValidationException("Şube bulunamadı.");
+            }
+
+            var urun = await _urunRepository.GetirAsync(ctx.FirmaId, dto.UrunId, iptalToken)
+                ?? throw new AurixValidationException("Ürün bulunamadı.");
+
+            var hareket = StokHareket.Olustur(
+                ctx.FirmaId,
+                dto.SubeId,
+                dto.UrunId,
+                hareketTipi,
+                dto.Miktar,
+                dto.HareketTarihi,
+                ctx.KullaniciId,
+                dto.Gram,
+                dto.HasGram,
+                dto.Aciklama,
+                StokHareketKaynakTipleri.Manuel,
+                kaynakId: null,
+                urunAktifMi: urun.AktifMi);
+
+            var id = await _stokRepository.HareketUygulaAsync(hareket, iptalToken);
+            var kayit = await _stokRepository.HareketGetirAsync(ctx.FirmaId, id, iptalToken)
+                ?? throw new AurixBusinessException("Stok hareketi oluşturuldu ancak okunamadı.");
+            return HareketDetayDtoMap(kayit);
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new AurixBusinessException(ex.Message);
+        }
+    }
+
+    private FirmaCalismaContext BaglamAl() => _calismaContext.Gerekli();
+
+    private ClaimsPrincipal? KullaniciAl() => _httpContextAccessor.HttpContext?.User;
+
+    private IReadOnlyList<int> YetkiliSubeleriAl()
+    {
+        var yetkili = KimlikYardimcisi.SubeIdleriAl(KullaniciAl());
+        return yetkili.Count > 0 ? yetkili : Array.Empty<int>();
+    }
+
+    private void SubeYetkisiniDogrula(int subeId)
+    {
+        if (!KimlikYardimcisi.SubeYetkisiVarMi(KullaniciAl(), subeId))
+        {
+            throw new AurixSubeException(
+                HataKodlari.SubeYetki,
+                "Bu şube için yetkiniz yok.",
+                403);
+        }
+    }
+
+    private static int? SubeFiltresiCoz(IReadOnlyList<int> yetkili, int? subeId)
+    {
+        if (subeId is null or <= 0)
+        {
+            return null;
+        }
+
+        if (!yetkili.Contains(subeId.Value))
+        {
+            throw new AurixSubeException(
+                HataKodlari.SubeYetki,
+                "Seçilen şube için yetkiniz yok.",
+                403);
+        }
+
+        return subeId.Value;
+    }
+
+    private static Exception DomainHatayiCevir(DomainException ex) =>
+        ex switch
+        {
+            DomainDogrulamaException => new AurixValidationException(ex.Message),
+            DomainKuralIhlaliException => new AurixBusinessException(ex.Message, HataKodlari.Business),
+            _ => new AurixBusinessException(ex.Message)
+        };
+
+    private static StokListeDto ListeDtoMap(StokListeSatir s) => new()
+    {
+        Id = s.Id,
+        UrunId = s.UrunId,
+        UrunNo = s.UrunNo,
+        UrunAdi = s.UrunAdi,
+        SubeId = s.SubeId,
+        SubeAdi = s.SubeAdi,
+        Miktar = s.Miktar,
+        Gram = s.Gram,
+        HasGram = s.HasGram
+    };
+
+    private static StokDto DetayDtoMap(StokDetaySatir s) => new()
+    {
+        Id = s.Id,
+        FirmaId = s.FirmaId,
+        SubeId = s.SubeId,
+        SubeAdi = s.SubeAdi,
+        UrunId = s.UrunId,
+        UrunNo = s.UrunNo,
+        UrunAdi = s.UrunAdi,
+        UrunAktifMi = s.UrunAktifMi,
+        Miktar = s.Miktar,
+        Gram = s.Gram,
+        HasGram = s.HasGram,
+        AktifMi = s.AktifMi,
+        OlusturmaTarihi = s.OlusturmaTarihi,
+        GuncellemeTarihi = s.GuncellemeTarihi
+    };
+
+    private static StokHareketListeDto HareketListeDtoMap(StokHareketListeSatir s) => new()
+    {
+        Id = s.Id,
+        UrunId = s.UrunId,
+        UrunNo = s.UrunNo,
+        UrunAdi = s.UrunAdi,
+        SubeId = s.SubeId,
+        SubeAdi = s.SubeAdi,
+        HareketTipi = s.HareketTipi,
+        Miktar = s.Miktar,
+        Gram = s.Gram,
+        HasGram = s.HasGram,
+        HareketTarihi = s.HareketTarihi,
+        KaynakTipi = s.KaynakTipi,
+        KaynakId = s.KaynakId,
+        Aciklama = s.Aciklama
+    };
+
+    private static StokHareketDto HareketDetayDtoMap(StokHareketDetaySatir s) => new()
+    {
+        Id = s.Id,
+        FirmaId = s.FirmaId,
+        SubeId = s.SubeId,
+        SubeAdi = s.SubeAdi,
+        UrunId = s.UrunId,
+        UrunNo = s.UrunNo,
+        UrunAdi = s.UrunAdi,
+        HareketTipi = s.HareketTipi,
+        Miktar = s.Miktar,
+        Gram = s.Gram,
+        HasGram = s.HasGram,
+        HareketTarihi = s.HareketTarihi,
+        Aciklama = s.Aciklama,
+        KaynakTipi = s.KaynakTipi,
+        KaynakId = s.KaynakId,
+        OlusturanKullaniciId = s.OlusturanKullaniciId,
+        OlusturmaTarihi = s.OlusturmaTarihi
+    };
+}

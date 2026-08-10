@@ -5,8 +5,11 @@ import {
   AppShell,
   IkonAyar,
   IkonBildirim,
+  IkonCari,
   IkonCikis,
   IkonDashboard,
+  IkonTamir,
+  IkonUrun,
   type SidebarMenuOgesi,
 } from '../components/layout'
 import { Avatar, Button } from '../components/ui'
@@ -23,6 +26,7 @@ const sayfaBasliklari: Record<string, string> = {
   '/firma/yetkisiz': 'Yetkisiz Erişim',
   '/firma/cari': 'Cari',
   '/firma/urunler': 'Ürünler',
+  '/firma/tamir': 'Tamir / Servis',
   '/firma/stok': 'Stok',
   '/firma/alis': 'Alış',
   '/firma/satis': 'Satış',
@@ -46,6 +50,24 @@ function baslikAl(pathname: string): string {
   if (/^\/firma\/cari\/\d+$/.test(pathname)) {
     return 'Cari Detay'
   }
+  if (pathname === '/firma/urunler/yeni') {
+    return 'Yeni Ürün'
+  }
+  if (/^\/firma\/urunler\/\d+\/duzenle$/.test(pathname)) {
+    return 'Ürün Düzenle'
+  }
+  if (/^\/firma\/urunler\/\d+$/.test(pathname)) {
+    return 'Ürün Detay'
+  }
+  if (pathname === '/firma/tamir/yeni') {
+    return 'Yeni Tamir'
+  }
+  if (/^\/firma\/tamir\/\d+\/duzenle$/.test(pathname)) {
+    return 'Tamir Düzenle'
+  }
+  if (/^\/firma\/tamir\/\d+$/.test(pathname)) {
+    return 'Tamir Detay'
+  }
   return sayfaBasliklari[pathname] ?? 'Firma Paneli'
 }
 
@@ -62,7 +84,6 @@ function FirmaLayout() {
   const menu = useMemo(() => {
     const yetkiler = oturum?.Yetkiler
     const erpSayfalar: { yol: string; etiket: string; kod: string }[] = [
-      { yol: '/firma/urunler', etiket: 'Ürünler', kod: SayfaKodlari.URUN },
       { yol: '/firma/stok', etiket: 'Stok', kod: SayfaKodlari.STOK },
       { yol: '/firma/alis', etiket: 'Alış', kod: SayfaKodlari.ALIS },
       { yol: '/firma/satis', etiket: 'Satış', kod: SayfaKodlari.SATIS },
@@ -83,10 +104,37 @@ function FirmaLayout() {
       ogeler.push({
         yol: '/firma/cari',
         etiket: 'Cari',
+        ikon: <IkonCari />,
         aktifOnEk: '/firma/cari',
         altMenuler: [
           { yol: '/firma/cari', etiket: 'Cari Listesi', tamEslesme: true },
           { yol: '/firma/cari/yeni', etiket: 'Yeni Cari' },
+        ],
+      })
+    }
+
+    if (yoneticiMi || sayfaGorebilirMi(yetkiler, SayfaKodlari.URUN)) {
+      ogeler.push({
+        yol: '/firma/urunler',
+        etiket: 'Ürünler',
+        ikon: <IkonUrun />,
+        aktifOnEk: '/firma/urunler',
+        altMenuler: [
+          { yol: '/firma/urunler', etiket: 'Ürün Listesi', tamEslesme: true },
+          { yol: '/firma/urunler/yeni', etiket: 'Yeni Ürün' },
+        ],
+      })
+    }
+
+    if (yoneticiMi || sayfaGorebilirMi(yetkiler, SayfaKodlari.TAMIR)) {
+      ogeler.push({
+        yol: '/firma/tamir',
+        etiket: 'Tamir / Servis',
+        ikon: <IkonTamir />,
+        aktifOnEk: '/firma/tamir',
+        altMenuler: [
+          { yol: '/firma/tamir', etiket: 'Tamir Listesi', tamEslesme: true },
+          { yol: '/firma/tamir/yeni', etiket: 'Yeni Tamir' },
         ],
       })
     }

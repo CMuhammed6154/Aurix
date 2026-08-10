@@ -32,8 +32,9 @@ function CariFiltre({
   onDurum,
 }: Props) {
   return (
-    <div className="ax-filtre-satir">
+    <div className="ax-filtre-satir ax-cari-filtre">
       <Input
+        className="ax-cari-filtre__arama"
         placeholder="Cari no, ad, firma, vergi no, telefon…"
         value={arama}
         onChange={(e) => onArama(e.target.value)}

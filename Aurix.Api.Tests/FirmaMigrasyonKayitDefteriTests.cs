@@ -18,13 +18,25 @@ public class FirmaMigrasyonKayitDefteriTests
     public void EksikleriBul_baseline_sonrasi_sonraki_migrationlar()
     {
         var eksikler = FirmaMigrasyonKayitDefteri.EksikleriBul(FirmaMigrasyonKayitDefteri.BaselineVersiyon);
-        Assert.Equal(3, eksikler.Count);
+        Assert.Equal(9, eksikler.Count);
         Assert.Equal(2, eksikler[0].Versiyon);
         Assert.Equal("002_RefreshTokenHash", eksikler[0].MigrationAdi);
         Assert.Equal(3, eksikler[1].Versiyon);
         Assert.Equal("003_KullaniciGirisGuvenlik", eksikler[1].MigrationAdi);
         Assert.Equal(10, eksikler[2].Versiyon);
         Assert.Equal("010_Cari", eksikler[2].MigrationAdi);
+        Assert.Equal(11, eksikler[3].Versiyon);
+        Assert.Equal("011_CariMusteriTedarikci", eksikler[3].MigrationAdi);
+        Assert.Equal(20, eksikler[4].Versiyon);
+        Assert.Equal("020_Urun", eksikler[4].MigrationAdi);
+        Assert.Equal(21, eksikler[5].Versiyon);
+        Assert.Equal("021_UrunSertifika", eksikler[5].MigrationAdi);
+        Assert.Equal(30, eksikler[6].Versiyon);
+        Assert.Equal("030_Tamir", eksikler[6].MigrationAdi);
+        Assert.Equal(40, eksikler[7].Versiyon);
+        Assert.Equal("040_Stok", eksikler[7].MigrationAdi);
+        Assert.Equal(41, eksikler[8].Versiyon);
+        Assert.Equal("041_StokHareket", eksikler[8].MigrationAdi);
     }
 
     [Fact]
@@ -38,7 +50,7 @@ public class FirmaMigrasyonKayitDefteriTests
     public void HedefVersiyon_en_az_baseline()
     {
         Assert.True(FirmaMigrasyonKayitDefteri.HedefVersiyon() >= FirmaMigrasyonKayitDefteri.BaselineVersiyon);
-        Assert.Equal(10, FirmaMigrasyonKayitDefteri.HedefVersiyon());
+        Assert.Equal(41, FirmaMigrasyonKayitDefteri.HedefVersiyon());
     }
 
     [Fact]
@@ -58,6 +70,66 @@ public class FirmaMigrasyonKayitDefteriTests
         Assert.Contains("CREATE TABLE IF NOT EXISTS \"CariAdres\"", cari.Sql);
         Assert.Contains("CREATE TABLE IF NOT EXISTS \"CariYetkili\"", cari.Sql);
         Assert.Contains("CREATE TABLE IF NOT EXISTS \"CariHareket\"", cari.Sql);
+    }
+
+    [Fact]
+    public void Gomulu_020_Urun_tablolari_icerir()
+    {
+        var urun = FirmaMigrasyonKayitDefteri.Gomulu.Single(m => m.Versiyon == 20);
+        Assert.Equal("020_Urun", urun.MigrationAdi);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"Urun\"", urun.Sql);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"UrunBarkod\"", urun.Sql);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"UrunTas\"", urun.Sql);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"Maden\"", urun.Sql);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"Ayar\"", urun.Sql);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"Birim\"", urun.Sql);
+        Assert.DoesNotContain("\"SubeId\"", urun.Sql);
+    }
+
+    [Fact]
+    public void Gomulu_021_UrunSertifika_tablolari_icerir()
+    {
+        var s = FirmaMigrasyonKayitDefteri.Gomulu.Single(m => m.Versiyon == 21);
+        Assert.Equal("021_UrunSertifika", s.MigrationAdi);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"UrunSertifika\"", s.Sql);
+        Assert.Contains("\"DosyaId\"", s.Sql);
+        Assert.DoesNotContain("\"SubeId\"", s.Sql);
+    }
+
+    [Fact]
+    public void Gomulu_030_Tamir_tablolari_icerir()
+    {
+        var t = FirmaMigrasyonKayitDefteri.Gomulu.Single(m => m.Versiyon == 30);
+        Assert.Equal("030_Tamir", t.MigrationAdi);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"Tamir\"", t.Sql);
+        Assert.Contains("\"SubeId\"", t.Sql);
+        Assert.Contains("\"CariId\"", t.Sql);
+        Assert.Contains("\"UrunId\"", t.Sql);
+        Assert.Contains("\"MusteriFiyati\"", t.Sql);
+        Assert.Contains("'TAMIR'", t.Sql);
+    }
+
+    [Fact]
+    public void Gomulu_040_Stok_tablolari_icerir()
+    {
+        var s = FirmaMigrasyonKayitDefteri.Gomulu.Single(m => m.Versiyon == 40);
+        Assert.Equal("040_Stok", s.MigrationAdi);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"Stok\"", s.Sql);
+        Assert.Contains("\"SubeId\"", s.Sql);
+        Assert.Contains("\"UrunId\"", s.Sql);
+        Assert.Contains("\"Miktar\"", s.Sql);
+        Assert.Contains("IX_Stok_FirmaId_SubeId_UrunId", s.Sql);
+    }
+
+    [Fact]
+    public void Gomulu_041_StokHareket_tablolari_icerir()
+    {
+        var h = FirmaMigrasyonKayitDefteri.Gomulu.Single(m => m.Versiyon == 41);
+        Assert.Equal("041_StokHareket", h.MigrationAdi);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"StokHareket\"", h.Sql);
+        Assert.Contains("\"HareketTipi\"", h.Sql);
+        Assert.Contains("\"KaynakTipi\"", h.Sql);
+        Assert.Contains("\"KaynakId\"", h.Sql);
     }
 }
 

@@ -36,6 +36,8 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
         string? arama = null,
         string? cariTipi = null,
         bool? aktifMi = true,
+        bool? musteriMi = null,
+        bool? tedarikciMi = null,
         int limit = 50,
         int offset = 0,
         CancellationToken iptalToken = default)
@@ -52,6 +54,8 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
             WHERE c."FirmaId" = @firmaId
               AND (@aktifMi IS NULL OR c."AktifMi" = @aktifMi)
               AND (@cariTipi IS NULL OR c."CariTipi" = @cariTipi)
+              AND (@musteriMi IS NULL OR c."MusteriMi" = @musteriMi)
+              AND (@tedarikciMi IS NULL OR c."TedarikciMi" = @tedarikciMi)
               AND (
                     @arama IS NULL
                     OR c."CariNo" ILIKE @arama
@@ -62,6 +66,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                     OR c."VergiNumarasi" ILIKE @arama
                     OR c."TcKimlikNo" ILIKE @arama
                     OR c."Telefon" ILIKE @arama
+                    OR c."Email" ILIKE @arama
                     OR c."MuhasebeKodu" ILIKE @arama
                   )
             """;
@@ -71,6 +76,8 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
             firmaId,
             aktifMi,
             cariTipi = tip,
+            musteriMi,
+            tedarikciMi,
             arama = aramaMetin,
             limit = lim,
             offset = off
@@ -82,8 +89,9 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
             iptalToken);
 
         var liste = await oturum.SorgulaAsync<Cari>(
-            """
+            $"""
             SELECT c."Id", c."FirmaId", c."CariNo", c."CariTipi",
+                   c."MusteriMi", c."TedarikciMi",
                    c."AdSoyad", c."FirmaAdi", c."Unvan", c."KisaAdi",
                    c."VergiDairesi", c."VergiNumarasi", c."TcKimlikNo",
                    c."Telefon", c."Telefon2", c."Email", c."WebSitesi",
@@ -93,21 +101,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                    c."Aciklama", c."AktifMi", c."OlusturanKullaniciId", c."OlusturmaTarihi",
                    c."GuncelleyenKullaniciId", c."GuncellemeTarihi"
             FROM "Cari" c
-            WHERE c."FirmaId" = @firmaId
-              AND (@aktifMi IS NULL OR c."AktifMi" = @aktifMi)
-              AND (@cariTipi IS NULL OR c."CariTipi" = @cariTipi)
-              AND (
-                    @arama IS NULL
-                    OR c."CariNo" ILIKE @arama
-                    OR c."AdSoyad" ILIKE @arama
-                    OR c."FirmaAdi" ILIKE @arama
-                    OR c."Unvan" ILIKE @arama
-                    OR c."KisaAdi" ILIKE @arama
-                    OR c."VergiNumarasi" ILIKE @arama
-                    OR c."TcKimlikNo" ILIKE @arama
-                    OR c."Telefon" ILIKE @arama
-                    OR c."MuhasebeKodu" ILIKE @arama
-                  )
+            {where}
             ORDER BY c."CariNo" DESC, c."Id" DESC
             LIMIT @limit OFFSET @offset
             """,
@@ -132,6 +126,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
         return await oturum.TekVeyaVarsayilanAsync<Cari>(
             """
             SELECT "Id", "FirmaId", "CariNo", "CariTipi",
+                   "MusteriMi", "TedarikciMi",
                    "AdSoyad", "FirmaAdi", "Unvan", "KisaAdi",
                    "VergiDairesi", "VergiNumarasi", "TcKimlikNo",
                    "Telefon", "Telefon2", "Email", "WebSitesi",
@@ -207,7 +202,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                     """
                     INSERT INTO "Cari"
                     (
-                        "FirmaId", "CariNo", "CariTipi",
+                        "FirmaId", "CariNo", "CariTipi", "MusteriMi", "TedarikciMi",
                         "AdSoyad", "FirmaAdi", "Unvan", "KisaAdi",
                         "VergiDairesi", "VergiNumarasi", "TcKimlikNo",
                         "Telefon", "Telefon2", "Email", "WebSitesi",
@@ -218,7 +213,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                     )
                     VALUES
                     (
-                        @FirmaId, @CariNo, @CariTipi,
+                        @FirmaId, @CariNo, @CariTipi, @MusteriMi, @TedarikciMi,
                         @AdSoyad, @FirmaAdi, @Unvan, @KisaAdi,
                         @VergiDairesi, @VergiNumarasi, @TcKimlikNo,
                         @Telefon, @Telefon2, @Email, @WebSitesi,
@@ -234,6 +229,8 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         cari.FirmaId,
                         cari.CariNo,
                         cari.CariTipi,
+                        cari.MusteriMi,
+                        cari.TedarikciMi,
                         cari.AdSoyad,
                         cari.FirmaAdi,
                         cari.Unvan,
@@ -283,6 +280,8 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                     """
                     UPDATE "Cari"
                     SET "CariTipi" = @CariTipi,
+                        "MusteriMi" = @MusteriMi,
+                        "TedarikciMi" = @TedarikciMi,
                         "AdSoyad" = @AdSoyad,
                         "FirmaAdi" = @FirmaAdi,
                         "Unvan" = @Unvan,
@@ -313,6 +312,8 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         cari.Id,
                         cari.FirmaId,
                         cari.CariTipi,
+                        cari.MusteriMi,
+                        cari.TedarikciMi,
                         cari.AdSoyad,
                         cari.FirmaAdi,
                         cari.Unvan,

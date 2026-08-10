@@ -1,0 +1,41 @@
+---
+description: Seçmeli/tanımlamalı alanlar — Ayarlar > Tanımlamalar sekmesi + Firma DB tablosu; serbest metin yok
+alwaysApply: true
+---
+
+# Tanımlamalı alanlar kuralı
+
+Cari, Ürün, Tamir vb. formlarda **firma bazlı seçmeli** alanlar (grup, maden, ayar, birim, marka, taş türü, cari grubu…) serbest metin veya hardcoded enum listesi olmamalı.
+
+## Doğru model
+
+```
+Ayarlar → Tanımlamalar sekmesi
+        ↓ CRUD
+Firma DB tanım tablosu (Kod/Ad/AktifMi + gerekirse ilişkiler)
+        ↓ Id referansı
+Cari / Ürün / diğer kart formları (Select)
+```
+
+## Zorunlu checklist
+
+1. **Tablo** — Firma DB’de tanım entity’si (`FirmaId`, `Kod`, `Ad`, `AktifMi`, denetim alanları). Migration: `Gomulu` + `sql/aurix_sema.sql` (firma-modul-migrasyon kuralı).
+2. **Kart alanı** — Modül kaydında `XXXId` (FK); görünen ad join/DTO ile. Serbest `VARCHAR` “grup adı” yazma (geçiş hariç).
+3. **API** — Liste (aktif filtre), ekle, güncelle, pasif. Controller → Application Service; SQL yok.
+4. **UI yönetim** — `Firma Ayarları` içinde **Tanımlamalar** sekmesi (veya alt sekmeler). Modül kartına “tanım yönetimi” gömme.
+5. **UI kullanım** — Form Select’i tanım API’sinden doldur; yalnızca kullanıcının görebileceği aktif kayıtlar.
+6. **Yetki** — Mevcut `AYARLAR` / ilgili yetki kodları; yeni yetki sistemi uydurma.
+7. **Tenant** — Tanımlar yalnızca o Firma DB’de; merkez/JWT ile tanım çözme.
+
+## Mevcut örnekler (bozma, genişlet)
+
+- Ürün: `Maden`, `Ayar`, `Birim`, `Marka`, `UrunGrubu`, `Tas` — Id referanslı.
+- Cari: `CariGrubu` hâlâ metin ise → tanım tablosuna + Id’ye geçirilecek şekilde tasarla.
+
+## Yapma
+
+- Formda sabit `<option>` / hardcoded TR listesi ile “tanım” uydurma
+- Tanım CRUD’unu Cari/Ürün detay sayfasına gömme
+- Tanımı Merkez DB’ye koyma
+- Migration’sız sadece frontend Select ekleme
+- Fiziksel silme (kullanılmış tanımda); pasife al

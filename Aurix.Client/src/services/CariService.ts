@@ -20,12 +20,16 @@ type ListeApi = {
   id: number
   cariNo: string
   cariTipi: string
+  musteriMi?: boolean
+  tedarikciMi?: boolean
+  ticariRolEtiket?: string
   gorunenAd: string
   adSoyad: string
   firmaAdi: string
   unvan: string
   kisaAdi: string
   telefon: string
+  email?: string
   vergiNumarasi: string
   cariGrubu: string
   entegrasyonDurumu: string
@@ -38,6 +42,9 @@ type CariApi = {
   firmaId: number
   cariNo: string
   cariTipi: string
+  musteriMi?: boolean
+  tedarikciMi?: boolean
+  ticariRolEtiket?: string
   adSoyad: string
   firmaAdi: string
   unvan: string
@@ -113,12 +120,16 @@ function listeCevir(a: ListeApi): CariListe {
     Id: a.id,
     CariNo: a.cariNo ?? '',
     CariTipi: a.cariTipi,
+    MusteriMi: Boolean(a.musteriMi ?? true),
+    TedarikciMi: Boolean(a.tedarikciMi),
+    TicariRolEtiket: a.ticariRolEtiket ?? '',
     GorunenAd: a.gorunenAd ?? '',
     AdSoyad: a.adSoyad ?? '',
     FirmaAdi: a.firmaAdi ?? '',
     Unvan: a.unvan ?? '',
     KisaAdi: a.kisaAdi ?? '',
     Telefon: a.telefon ?? '',
+    Email: a.email ?? '',
     VergiNumarasi: a.vergiNumarasi ?? '',
     CariGrubu: a.cariGrubu ?? '',
     EntegrasyonDurumu: a.entegrasyonDurumu ?? '',
@@ -133,6 +144,9 @@ function cariCevir(a: CariApi): Cari {
     FirmaId: a.firmaId,
     CariNo: a.cariNo ?? '',
     CariTipi: a.cariTipi,
+    MusteriMi: Boolean(a.musteriMi ?? true),
+    TedarikciMi: Boolean(a.tedarikciMi),
+    TicariRolEtiket: a.ticariRolEtiket ?? '',
     AdSoyad: a.adSoyad ?? '',
     FirmaAdi: a.firmaAdi ?? '',
     Unvan: a.unvan ?? '',
@@ -207,6 +221,8 @@ function hareketCevir(a: HareketApi): CariHareket {
 function olusturGovde(istek: CariOlustur) {
   return {
     cariTipi: istek.CariTipi,
+    musteriMi: istek.MusteriMi,
+    tedarikciMi: istek.TedarikciMi,
     adSoyad: istek.AdSoyad ?? '',
     firmaAdi: istek.FirmaAdi ?? '',
     unvan: istek.Unvan ?? '',
@@ -242,6 +258,8 @@ export async function carileriGetir(filtre?: {
   arama?: string
   cariTipi?: string
   aktifMi?: boolean | null
+  musteriMi?: boolean | null
+  tedarikciMi?: boolean | null
   sayfa?: number
   sayfaBoyutu?: number
 }): Promise<CariListeSonuc> {
@@ -253,6 +271,12 @@ export async function carileriGetir(filtre?: {
     aktifMi: filtre?.aktifMi === null || filtre?.aktifMi === undefined
       ? undefined
       : filtre.aktifMi,
+    musteriMi: filtre?.musteriMi === null || filtre?.musteriMi === undefined
+      ? undefined
+      : filtre.musteriMi,
+    tedarikciMi: filtre?.tedarikciMi === null || filtre?.tedarikciMi === undefined
+      ? undefined
+      : filtre.tedarikciMi,
   })
   const yanit = await apiIstek(`/api/cari?${q}`)
   if (!yanit.ok) {
@@ -308,6 +332,17 @@ export async function cariPasifYap(id: number): Promise<Cari> {
   const yanit = await apiIstek(`/api/cari/${id}/pasif`, { method: 'PATCH' })
   if (!yanit.ok) {
     throw new Error(await apiHataOku(yanit, 'Cari pasif yapılamadı.'))
+  }
+  return cariCevir(await apiGovdeOku<CariApi>(yanit))
+}
+
+export async function cariAktifPasifAyarla(id: number, aktifMi: boolean): Promise<Cari> {
+  const yanit = await apiIstek(`/api/cari/${id}/aktif-pasif`, {
+    method: 'PATCH',
+    body: JSON.stringify({ aktifMi }),
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Cari durum güncellenemedi.'))
   }
   return cariCevir(await apiGovdeOku<CariApi>(yanit))
 }

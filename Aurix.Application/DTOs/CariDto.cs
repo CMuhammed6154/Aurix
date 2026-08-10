@@ -6,12 +6,16 @@ public sealed class CariListeDto
     public int Id { get; set; }
     public string CariNo { get; set; } = string.Empty;
     public string CariTipi { get; set; } = string.Empty;
+    public bool MusteriMi { get; set; }
+    public bool TedarikciMi { get; set; }
+    public string TicariRolEtiket { get; set; } = string.Empty;
     public string GorunenAd { get; set; } = string.Empty;
     public string AdSoyad { get; set; } = string.Empty;
     public string FirmaAdi { get; set; } = string.Empty;
     public string Unvan { get; set; } = string.Empty;
     public string KisaAdi { get; set; } = string.Empty;
     public string Telefon { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
     public string VergiNumarasi { get; set; } = string.Empty;
     public string CariGrubu { get; set; } = string.Empty;
     public string EntegrasyonDurumu { get; set; } = string.Empty;
@@ -27,6 +31,9 @@ public sealed class CariDto
     public int FirmaId { get; set; }
     public string CariNo { get; set; } = string.Empty;
     public string CariTipi { get; set; } = string.Empty;
+    public bool MusteriMi { get; set; }
+    public bool TedarikciMi { get; set; }
+    public string TicariRolEtiket { get; set; } = string.Empty;
     public string AdSoyad { get; set; } = string.Empty;
     public string FirmaAdi { get; set; } = string.Empty;
     public string Unvan { get; set; } = string.Empty;
@@ -69,6 +76,8 @@ public sealed class CariDetayDto
 public sealed class CariOlusturDto
 {
     public string CariTipi { get; set; } = string.Empty;
+    public bool MusteriMi { get; set; } = true;
+    public bool TedarikciMi { get; set; }
     public string? AdSoyad { get; set; }
     public string? FirmaAdi { get; set; }
     public string? Unvan { get; set; }
@@ -95,6 +104,8 @@ public sealed class CariOlusturDto
 public sealed class CariGuncelleDto
 {
     public string CariTipi { get; set; } = string.Empty;
+    public bool MusteriMi { get; set; } = true;
+    public bool TedarikciMi { get; set; }
     public string? AdSoyad { get; set; }
     public string? FirmaAdi { get; set; }
     public string? Unvan { get; set; }
@@ -115,6 +126,12 @@ public sealed class CariGuncelleDto
     public decimal? RiskLimiti { get; set; }
     public int? VadeGun { get; set; }
     public string? Aciklama { get; set; }
+}
+
+/// <summary>Cari aktif/pasif isteği.</summary>
+public sealed class CariAktifPasifDto
+{
+    public bool AktifMi { get; set; }
 }
 
 public sealed class CariAdresDto

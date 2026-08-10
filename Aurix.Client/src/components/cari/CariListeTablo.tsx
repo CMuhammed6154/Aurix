@@ -20,12 +20,20 @@ function bakiyeGoster(tutar: number) {
     maximumFractionDigits: 2,
   })
   if (tutar > 0) {
-    return <span className="ax-text-danger">{metin} ₺ borçlu</span>
+    return (
+      <span className="ax-cari-bakiye ax-cari-bakiye--borc">
+        {metin} ₺ <span className="ax-cari-bakiye__etiket">borçlu</span>
+      </span>
+    )
   }
   if (tutar < 0) {
-    return <span className="ax-text-success">{metin} ₺ alacaklı</span>
+    return (
+      <span className="ax-cari-bakiye ax-cari-bakiye--alacak">
+        {metin} ₺ <span className="ax-cari-bakiye__etiket">alacaklı</span>
+      </span>
+    )
   }
-  return <span className="ax-text-muted">0,00 ₺</span>
+  return <span className="ax-cari-bakiye ax-cari-bakiye--sifir">0,00 ₺</span>
 }
 
 type Props = {
@@ -69,29 +77,47 @@ function CariListeTablo({
 }: Props) {
   const kolonlar: TableColumn<CariListe>[] = [
     {
-      id: 'no',
-      baslik: 'Cari No',
-      hucre: (c) => <span className="ax-text-mono">{c.CariNo}</span>,
-    },
-    {
       id: 'ad',
-      baslik: 'Ad / Firma',
+      baslik: 'Cari',
       hucre: (c) => (
-        <button type="button" className="ax-islem-link" onClick={() => onDetay(c.Id)}>
-          {c.GorunenAd || '—'}
-        </button>
+        <div className="ax-cari-ad-hucre">
+          <button type="button" className="ax-cari-ad-hucre__ad" onClick={() => onDetay(c.Id)}>
+            {c.GorunenAd || '—'}
+          </button>
+          <span className="ax-text-mono ax-cari-ad-hucre__no">{c.CariNo}</span>
+        </div>
       ),
     },
     {
       id: 'tip',
       baslik: 'Tip',
-      hucre: (c) => <Badge variant="neutral">{cariTipEtiket(c.CariTipi)}</Badge>,
+      hucre: (c) => (
+        <div className="ax-cari-tip-hucre">
+          <Badge variant="neutral">{cariTipEtiket(c.CariTipi)}</Badge>
+          <span className="ax-text-caption">
+            {c.TicariRolEtiket ||
+              (c.MusteriMi && c.TedarikciMi
+                ? 'Müşteri / Tedarikçi'
+                : c.MusteriMi
+                  ? 'Müşteri'
+                  : c.TedarikciMi
+                    ? 'Tedarikçi'
+                    : 'Diğer')}
+          </span>
+        </div>
+      ),
     },
     {
       id: 'telefon',
       baslik: 'Telefon',
       gizle: 'md',
       hucre: (c) => c.Telefon || <span className="ax-text-muted">—</span>,
+    },
+    {
+      id: 'email',
+      baslik: 'E-posta',
+      gizle: 'sm',
+      hucre: (c) => c.Email || <span className="ax-text-muted">—</span>,
     },
     {
       id: 'vergi',
@@ -115,14 +141,14 @@ function CariListeTablo({
     },
     {
       id: 'islem',
-      baslik: '',
+      baslik: 'İşlemler',
       hucre: (c) => {
         const ogeler: DropdownItem[] = [
           { id: 'detay', label: 'Detay', onClick: () => onDetay(c.Id) },
           { id: 'duzenle', label: 'Düzenle', onClick: () => onDuzenle(c.Id) },
           { id: 'sep', label: '', ayiriciMi: true },
           ...(c.AktifMi
-            ? [{ id: 'pasif', label: 'Pasif Yap', onClick: () => onPasif(c.Id) }]
+            ? [{ id: 'pasif', label: 'Pasif Yap', onClick: () => onPasif(c.Id), dangerMi: true }]
             : []),
           { id: 'sil', label: 'Sil', onClick: () => onSil(c.Id), dangerMi: true },
         ]
@@ -157,7 +183,7 @@ function CariListeTablo({
   }
 
   return (
-    <>
+    <div className="ax-cari-liste">
       <Table
         kolonlar={kolonlar}
         veriler={liste}
@@ -173,30 +199,35 @@ function CariListeTablo({
           />
         }
       />
-      {toplamSayfa > 1 && (
+      {(toplamSayfa > 1 || toplamKayit > 0) && (
         <div className="ax-sayfalama">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={sayfa <= 1}
-            onClick={() => onSayfa(sayfa - 1)}
-          >
-            Önceki
-          </Button>
-          <span className="ax-text-muted">
-            Sayfa {sayfa} / {toplamSayfa} ({toplamKayit} kayıt)
+          <span className="ax-text-muted ax-sayfalama__ozet">
+            {toplamKayit} kayıt
+            {toplamSayfa > 1 ? ` · Sayfa ${sayfa} / ${toplamSayfa}` : ''}
           </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={sayfa >= toplamSayfa}
-            onClick={() => onSayfa(sayfa + 1)}
-          >
-            Sonraki
-          </Button>
+          {toplamSayfa > 1 && (
+            <div className="ax-sayfalama__aksiyonlar">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={sayfa <= 1}
+                onClick={() => onSayfa(sayfa - 1)}
+              >
+                Önceki
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={sayfa >= toplamSayfa}
+                onClick={() => onSayfa(sayfa + 1)}
+              >
+                Sonraki
+              </Button>
+            </div>
+          )}
         </div>
       )}
-    </>
+    </div>
   )
 }
 

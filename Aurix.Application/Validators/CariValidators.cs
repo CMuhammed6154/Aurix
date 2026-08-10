@@ -14,7 +14,7 @@ public sealed class CariOlusturDtoValidator : AbstractValidator<CariOlusturDto>
             .WithMessage("Cari tipi geçersiz. Geçerli: Kisi, Firma.");
 
         RuleFor(x => x.AdSoyad)
-            .NotEmpty().WithMessage("Kişi tipi için ad soyad zorunludur.")
+            .NotEmpty().WithMessage("Şahıs tipi için ad soyad zorunludur.")
             .MaximumLength(150)
             .When(x => string.Equals(x.CariTipi, CariTipleri.Kisi, StringComparison.OrdinalIgnoreCase));
 
@@ -64,7 +64,7 @@ public sealed class CariGuncelleDtoValidator : AbstractValidator<CariGuncelleDto
             .WithMessage("Cari tipi geçersiz. Geçerli: Kisi, Firma.");
 
         RuleFor(x => x.AdSoyad)
-            .NotEmpty().WithMessage("Kişi tipi için ad soyad zorunludur.")
+            .NotEmpty().WithMessage("Şahıs tipi için ad soyad zorunludur.")
             .MaximumLength(150)
             .When(x => string.Equals(x.CariTipi, CariTipleri.Kisi, StringComparison.OrdinalIgnoreCase));
 

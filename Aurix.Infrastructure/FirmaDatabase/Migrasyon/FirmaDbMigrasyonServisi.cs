@@ -137,7 +137,7 @@ public sealed class FirmaDbMigrasyonServisi : IFirmaDbMigrasyonServisi
             {
                 try
                 {
-                    await MigrationUygulaAsync(baglanti, migration);
+                    await MigrationUygulaAsync(baglanti, migration, firmaId);
                     sonuc.UygulananSayisi++;
                     sonuc.Uygulananlar.Add($"{migration.Versiyon}:{migration.MigrationAdi}");
                     versiyon = migration.Versiyon;
@@ -254,12 +254,16 @@ public sealed class FirmaDbMigrasyonServisi : IFirmaDbMigrasyonServisi
         return (okuyucu.GetInt32(0), okuyucu.GetString(1));
     }
 
-    private static async Task MigrationUygulaAsync(NpgsqlConnection baglanti, FirmaMigrasyonTanimi migration)
+    private static async Task MigrationUygulaAsync(
+        NpgsqlConnection baglanti,
+        FirmaMigrasyonTanimi migration,
+        int firmaId)
     {
         await using var tx = await baglanti.BeginTransactionAsync();
         try
         {
-            await using (var komut = new NpgsqlCommand(migration.Sql, baglanti, tx))
+            var sql = migration.Sql.Replace("__FIRMA_ID__", firmaId.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+            await using (var komut = new NpgsqlCommand(sql, baglanti, tx))
             {
                 await komut.ExecuteNonQueryAsync();
             }

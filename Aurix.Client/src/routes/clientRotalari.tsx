@@ -9,6 +9,12 @@ import PlaceholderSayfa from '../pages/firma/PlaceholderSayfa'
 import CariDetay from '../pages/firma/cari/CariDetay'
 import CariForm from '../pages/firma/cari/CariForm'
 import CariListe from '../pages/firma/cari/CariListe'
+import UrunDetay from '../pages/firma/urunler/UrunDetay'
+import UrunForm from '../pages/firma/urunler/UrunForm'
+import UrunListe from '../pages/firma/urunler/UrunListe'
+import TamirDetaySayfa from '../pages/firma/tamir/TamirDetaySayfa'
+import TamirFormSayfa from '../pages/firma/tamir/TamirFormSayfa'
+import Tamirler from '../pages/firma/tamir/Tamirler'
 import FirmaAyarlari from '../pages/firma/ayarlar/FirmaAyarlari'
 import Kullanicilar from '../pages/firma/ayarlar/Kullanicilar'
 import Roller from '../pages/firma/ayarlar/Roller'
@@ -36,7 +42,16 @@ export function ClientRotalari() {
             <Route path="cari/:id/duzenle" element={<CariForm />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.URUN} />}>
-            <Route path="urunler" element={<PlaceholderSayfa baslik="Ürünler" />} />
+            <Route path="urunler" element={<UrunListe />} />
+            <Route path="urunler/yeni" element={<UrunForm />} />
+            <Route path="urunler/:id" element={<UrunDetay />} />
+            <Route path="urunler/:id/duzenle" element={<UrunForm />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.TAMIR} />}>
+            <Route path="tamir" element={<Tamirler />} />
+            <Route path="tamir/yeni" element={<TamirFormSayfa />} />
+            <Route path="tamir/:id" element={<TamirDetaySayfa />} />
+            <Route path="tamir/:id/duzenle" element={<TamirFormSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.STOK} />}>
             <Route path="stok" element={<PlaceholderSayfa baslik="Stok" />} />

@@ -1,12 +1,8 @@
 import type { FormEvent } from 'react'
-import { Button, FormField, Input, Select, Textarea, Loading } from '../ui'
-import type { SelectOption } from '../ui'
+import { Button, FormField, Input, Textarea, Loading } from '../ui'
 import { sinifBirlestir } from '../../utils/sinifBirlestir'
 import type { CariFormSekme, CariOlustur } from '../../models/Cari'
-import {
-  CARI_FORM_SEKMELER,
-  CARI_TIPLERI,
-} from '../../models/Cari'
+import { CARI_FORM_SEKMELER, CARI_TIPLERI } from '../../models/Cari'
 
 type Props = {
   baslik: string
@@ -22,11 +18,6 @@ type Props = {
   onSubmit: (e: FormEvent) => void
   onIptal: () => void
 }
-
-const tipSecenekleri: SelectOption[] = CARI_TIPLERI.map((t) => ({
-  value: t.deger,
-  label: t.etiket,
-}))
 
 function CariFormKart({
   baslik,
@@ -50,11 +41,17 @@ function CariFormKart({
   const firmaMi = form.CariTipi === 'Firma'
 
   return (
-    <form className="ax-form-card" onSubmit={onSubmit}>
-      <h2>{baslik}</h2>
+    <form className="ax-form-card ax-cari-form" onSubmit={onSubmit}>
+      <div className="ax-cari-form__baslik">
+        <h2 className="ax-form-card__title">{baslik}</h2>
+        {duzenlemeMi && cariNo ? (
+          <span className="ax-text-mono ax-cari-form__no">{cariNo}</span>
+        ) : null}
+      </div>
+
       {hata && <div className="hata">{hata}</div>}
 
-      <div className="ax-tabs" role="tablist" style={{ marginBottom: '1rem' }}>
+      <div className="ax-tabs" role="tablist">
         {CARI_FORM_SEKMELER.map((s) => (
           <button
             key={s.id}
@@ -70,206 +67,297 @@ function CariFormKart({
       </div>
 
       {sekme === 'genel' && (
-        <div className="ax-form-grid">
-          <FormField label="Cari No" htmlFor="cariNo" aciklama="Sistem tarafından otomatik üretilir">
-            <Input
-              id="cariNo"
-              value={duzenlemeMi ? cariNo ?? '' : 'Kaydedince atanacak'}
-              readOnly
-              disabled
-            />
-          </FormField>
-          <FormField label="Cari Tipi" htmlFor="cariTipi" zorunluMu>
-            <Select
-              id="cariTipi"
-              options={tipSecenekleri}
-              value={form.CariTipi}
-              onChange={(e) => onAlan('CariTipi', e.target.value)}
-            />
-          </FormField>
-
-          {kisiMi && (
-            <FormField label="Ad Soyad" htmlFor="cariAdSoyad" zorunluMu className="ax-field--full">
-              <Input
-                id="cariAdSoyad"
-                value={form.AdSoyad ?? ''}
-                onChange={(e) => onAlan('AdSoyad', e.target.value)}
-                required
-                maxLength={150}
-              />
-            </FormField>
-          )}
-
-          {firmaMi && (
-            <>
-              <FormField label="Firma Adı" htmlFor="cariFirmaAdi" zorunluMu>
+        <div className="ax-cari-form__govde">
+          <section className="ax-form-section ax-form-section--ilk">
+            <h3 className="ax-form-section__title">Kimlik</h3>
+            <div className="ax-form-grid">
+              <FormField
+                label="Cari No"
+                htmlFor="cariNo"
+                aciklama="Sistem tarafından otomatik üretilir"
+              >
                 <Input
-                  id="cariFirmaAdi"
-                  value={form.FirmaAdi ?? ''}
-                  onChange={(e) => onAlan('FirmaAdi', e.target.value)}
-                  required
-                  maxLength={250}
+                  id="cariNo"
+                  value={duzenlemeMi ? cariNo ?? '' : 'Kaydedince atanacak'}
+                  readOnly
+                  disabled
                 />
               </FormField>
-              <FormField label="Ünvan" htmlFor="cariUnvan" aciklama="Resmi ünvan (opsiyonel)">
+
+              <FormField label="Cari Tipi" htmlFor="cariTipi" zorunluMu>
+                <div
+                  id="cariTipi"
+                  className="ax-cari-tip-secim"
+                  role="radiogroup"
+                  aria-label="Cari tipi"
+                >
+                  {CARI_TIPLERI.map((t) => (
+                    <button
+                      key={t.deger}
+                      type="button"
+                      role="radio"
+                      aria-checked={form.CariTipi === t.deger}
+                      className={sinifBirlestir(
+                        'ax-cari-tip-secim__btn',
+                        form.CariTipi === t.deger && 'ax-cari-tip-secim__btn--aktif',
+                      )}
+                      onClick={() => onAlan('CariTipi', t.deger)}
+                    >
+                      {t.etiket}
+                    </button>
+                  ))}
+                </div>
+              </FormField>
+
+              <FormField
+                label="Ticari rol"
+                htmlFor="cariTicariRol"
+                aciklama="Müşteri ve tedarikçi birlikte seçilebilir; ikisi de boşsa Diğer."
+                className="ax-field--full"
+              >
+                <div id="cariTicariRol" className="ax-cari-rol-secim">
+                  <label className="ax-cari-rol-secim__oge">
+                    <input
+                      type="checkbox"
+                      checked={form.MusteriMi}
+                      onChange={(e) => onAlan('MusteriMi', e.target.checked)}
+                    />
+                    Müşteri
+                  </label>
+                  <label className="ax-cari-rol-secim__oge">
+                    <input
+                      type="checkbox"
+                      checked={form.TedarikciMi}
+                      onChange={(e) => onAlan('TedarikciMi', e.target.checked)}
+                    />
+                    Tedarikçi
+                  </label>
+                </div>
+              </FormField>
+
+              {kisiMi && (
+                <FormField
+                  label="Ad Soyad"
+                  htmlFor="cariAdSoyad"
+                  zorunluMu
+                  className="ax-field--full"
+                >
+                  <Input
+                    id="cariAdSoyad"
+                    value={form.AdSoyad ?? ''}
+                    onChange={(e) => onAlan('AdSoyad', e.target.value)}
+                    required
+                    maxLength={150}
+                    autoComplete="name"
+                  />
+                </FormField>
+              )}
+
+              {firmaMi && (
+                <>
+                  <FormField label="Firma Adı" htmlFor="cariFirmaAdi" zorunluMu>
+                    <Input
+                      id="cariFirmaAdi"
+                      value={form.FirmaAdi ?? ''}
+                      onChange={(e) => onAlan('FirmaAdi', e.target.value)}
+                      required
+                      maxLength={250}
+                    />
+                  </FormField>
+                  <FormField
+                    label="Ünvan"
+                    htmlFor="cariUnvan"
+                    aciklama="Resmi ünvan (opsiyonel)"
+                  >
+                    <Input
+                      id="cariUnvan"
+                      value={form.Unvan ?? ''}
+                      onChange={(e) => onAlan('Unvan', e.target.value)}
+                      maxLength={250}
+                    />
+                  </FormField>
+                </>
+              )}
+
+              <FormField
+                label="Kısa Ad"
+                htmlFor="cariKisaAdi"
+                aciklama="Listeleme için kısa isim"
+              >
                 <Input
-                  id="cariUnvan"
-                  value={form.Unvan ?? ''}
-                  onChange={(e) => onAlan('Unvan', e.target.value)}
-                  maxLength={250}
+                  id="cariKisaAdi"
+                  value={form.KisaAdi ?? ''}
+                  onChange={(e) => onAlan('KisaAdi', e.target.value)}
+                  maxLength={100}
                 />
               </FormField>
-            </>
-          )}
+            </div>
+          </section>
 
-          <FormField label="Kısa Ad" htmlFor="cariKisaAdi" aciklama="Listeleme için kısa isim">
-            <Input
-              id="cariKisaAdi"
-              value={form.KisaAdi ?? ''}
-              onChange={(e) => onAlan('KisaAdi', e.target.value)}
-              maxLength={100}
-            />
-          </FormField>
-          <FormField label="Cari Grubu" htmlFor="cariGrubu">
-            <Input
-              id="cariGrubu"
-              value={form.CariGrubu ?? ''}
-              onChange={(e) => onAlan('CariGrubu', e.target.value)}
-              maxLength={100}
-              placeholder="Örn. Toptan, Perakende"
-            />
-          </FormField>
-          <FormField label="Özel Kod 1" htmlFor="ozelKod1">
-            <Input
-              id="ozelKod1"
-              value={form.OzelKod1 ?? ''}
-              onChange={(e) => onAlan('OzelKod1', e.target.value)}
-              maxLength={50}
-            />
-          </FormField>
-          <FormField label="Özel Kod 2" htmlFor="ozelKod2">
-            <Input
-              id="ozelKod2"
-              value={form.OzelKod2 ?? ''}
-              onChange={(e) => onAlan('OzelKod2', e.target.value)}
-              maxLength={50}
-            />
-          </FormField>
-          <FormField label="Risk Limiti" htmlFor="riskLimiti">
-            <Input
-              id="riskLimiti"
-              type="number"
-              min={0}
-              step="0.01"
-              value={form.RiskLimiti ?? ''}
-              onChange={(e) =>
-                onAlan('RiskLimiti', e.target.value === '' ? null : Number(e.target.value))
-              }
-            />
-          </FormField>
-          <FormField label="Vade (gün)" htmlFor="vadeGun">
-            <Input
-              id="vadeGun"
-              type="number"
-              min={0}
-              max={3650}
-              value={form.VadeGun ?? ''}
-              onChange={(e) =>
-                onAlan('VadeGun', e.target.value === '' ? null : Number(e.target.value))
-              }
-            />
-          </FormField>
-          <FormField label="Açıklama" htmlFor="cariAciklama" className="ax-field--full">
-            <Textarea
-              id="cariAciklama"
-              value={form.Aciklama ?? ''}
-              onChange={(e) => onAlan('Aciklama', e.target.value)}
-              rows={3}
-            />
-          </FormField>
+          <section className="ax-form-section">
+            <h3 className="ax-form-section__title">Ticari</h3>
+            <div className="ax-form-grid">
+              <FormField label="Cari Grubu" htmlFor="cariGrubu">
+                <Input
+                  id="cariGrubu"
+                  value={form.CariGrubu ?? ''}
+                  onChange={(e) => onAlan('CariGrubu', e.target.value)}
+                  maxLength={100}
+                  placeholder="Örn. Toptan, Perakende"
+                />
+              </FormField>
+              <FormField label="Özel Kod 1" htmlFor="ozelKod1">
+                <Input
+                  id="ozelKod1"
+                  value={form.OzelKod1 ?? ''}
+                  onChange={(e) => onAlan('OzelKod1', e.target.value)}
+                  maxLength={50}
+                />
+              </FormField>
+              <FormField label="Özel Kod 2" htmlFor="ozelKod2">
+                <Input
+                  id="ozelKod2"
+                  value={form.OzelKod2 ?? ''}
+                  onChange={(e) => onAlan('OzelKod2', e.target.value)}
+                  maxLength={50}
+                />
+              </FormField>
+              <FormField label="Risk Limiti" htmlFor="riskLimiti">
+                <Input
+                  id="riskLimiti"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={form.RiskLimiti ?? ''}
+                  onChange={(e) =>
+                    onAlan('RiskLimiti', e.target.value === '' ? null : Number(e.target.value))
+                  }
+                />
+              </FormField>
+              <FormField label="Vade (gün)" htmlFor="vadeGun">
+                <Input
+                  id="vadeGun"
+                  type="number"
+                  min={0}
+                  max={3650}
+                  value={form.VadeGun ?? ''}
+                  onChange={(e) =>
+                    onAlan('VadeGun', e.target.value === '' ? null : Number(e.target.value))
+                  }
+                />
+              </FormField>
+            </div>
+          </section>
+
+          <section className="ax-form-section">
+            <h3 className="ax-form-section__title">Not</h3>
+            <div className="ax-form-grid">
+              <FormField label="Açıklama" htmlFor="cariAciklama" className="ax-field--full">
+                <Textarea
+                  id="cariAciklama"
+                  value={form.Aciklama ?? ''}
+                  onChange={(e) => onAlan('Aciklama', e.target.value)}
+                  rows={3}
+                />
+              </FormField>
+            </div>
+          </section>
         </div>
       )}
 
       {sekme === 'vergi' && (
-        <div className="ax-form-grid">
-          <FormField label="Vergi Dairesi" htmlFor="vergiDairesi">
-            <Input
-              id="vergiDairesi"
-              value={form.VergiDairesi ?? ''}
-              onChange={(e) => onAlan('VergiDairesi', e.target.value)}
-              maxLength={150}
-            />
-          </FormField>
-          {firmaMi && (
-            <FormField label="Vergi No" htmlFor="vergiNo" aciklama="10 veya 11 hane">
-              <Input
-                id="vergiNo"
-                value={form.VergiNumarasi ?? ''}
-                onChange={(e) => onAlan('VergiNumarasi', e.target.value)}
-                maxLength={11}
-                inputMode="numeric"
-              />
-            </FormField>
-          )}
-          {kisiMi && (
-            <FormField label="TC Kimlik No" htmlFor="tcKimlikNo">
-              <Input
-                id="tcKimlikNo"
-                value={form.TcKimlikNo ?? ''}
-                onChange={(e) => onAlan('TcKimlikNo', e.target.value)}
-                maxLength={11}
-                inputMode="numeric"
-              />
-            </FormField>
-          )}
+        <div className="ax-cari-form__govde">
+          <section className="ax-form-section ax-form-section--ilk">
+            <h3 className="ax-form-section__title">Vergi / Kimlik</h3>
+            <div className="ax-form-grid">
+              <FormField label="Vergi Dairesi" htmlFor="vergiDairesi">
+                <Input
+                  id="vergiDairesi"
+                  value={form.VergiDairesi ?? ''}
+                  onChange={(e) => onAlan('VergiDairesi', e.target.value)}
+                  maxLength={150}
+                />
+              </FormField>
+              {firmaMi && (
+                <FormField label="Vergi No" htmlFor="vergiNo" aciklama="10 veya 11 hane">
+                  <Input
+                    id="vergiNo"
+                    value={form.VergiNumarasi ?? ''}
+                    onChange={(e) => onAlan('VergiNumarasi', e.target.value)}
+                    maxLength={11}
+                    inputMode="numeric"
+                  />
+                </FormField>
+              )}
+              {kisiMi && (
+                <FormField label="TC Kimlik No" htmlFor="tcKimlikNo">
+                  <Input
+                    id="tcKimlikNo"
+                    value={form.TcKimlikNo ?? ''}
+                    onChange={(e) => onAlan('TcKimlikNo', e.target.value)}
+                    maxLength={11}
+                    inputMode="numeric"
+                  />
+                </FormField>
+              )}
+            </div>
+          </section>
         </div>
       )}
 
       {sekme === 'iletisim' && (
-        <div className="ax-form-grid">
-          <FormField label="Telefon" htmlFor="cariTelefon">
-            <Input
-              id="cariTelefon"
-              value={form.Telefon ?? ''}
-              onChange={(e) => onAlan('Telefon', e.target.value)}
-              maxLength={50}
-            />
-          </FormField>
-          <FormField label="Telefon 2" htmlFor="cariTelefon2">
-            <Input
-              id="cariTelefon2"
-              value={form.Telefon2 ?? ''}
-              onChange={(e) => onAlan('Telefon2', e.target.value)}
-              maxLength={50}
-            />
-          </FormField>
-          <FormField label="E-posta" htmlFor="cariEmail">
-            <Input
-              id="cariEmail"
-              type="email"
-              value={form.Email ?? ''}
-              onChange={(e) => onAlan('Email', e.target.value)}
-              maxLength={200}
-            />
-          </FormField>
-          <FormField label="Web Sitesi" htmlFor="webSitesi">
-            <Input
-              id="webSitesi"
-              value={form.WebSitesi ?? ''}
-              onChange={(e) => onAlan('WebSitesi', e.target.value)}
-              maxLength={250}
-              placeholder="https://"
-            />
-          </FormField>
+        <div className="ax-cari-form__govde">
+          <section className="ax-form-section ax-form-section--ilk">
+            <h3 className="ax-form-section__title">İletişim</h3>
+            <div className="ax-form-grid">
+              <FormField label="Telefon" htmlFor="cariTelefon">
+                <Input
+                  id="cariTelefon"
+                  value={form.Telefon ?? ''}
+                  onChange={(e) => onAlan('Telefon', e.target.value)}
+                  maxLength={50}
+                  inputMode="tel"
+                />
+              </FormField>
+              <FormField label="Telefon 2" htmlFor="cariTelefon2">
+                <Input
+                  id="cariTelefon2"
+                  value={form.Telefon2 ?? ''}
+                  onChange={(e) => onAlan('Telefon2', e.target.value)}
+                  maxLength={50}
+                  inputMode="tel"
+                />
+              </FormField>
+              <FormField label="E-posta" htmlFor="cariEmail">
+                <Input
+                  id="cariEmail"
+                  type="email"
+                  value={form.Email ?? ''}
+                  onChange={(e) => onAlan('Email', e.target.value)}
+                  maxLength={200}
+                  autoComplete="email"
+                />
+              </FormField>
+              <FormField label="Web Sitesi" htmlFor="webSitesi">
+                <Input
+                  id="webSitesi"
+                  value={form.WebSitesi ?? ''}
+                  onChange={(e) => onAlan('WebSitesi', e.target.value)}
+                  maxLength={250}
+                  placeholder="https://"
+                />
+              </FormField>
+            </div>
+          </section>
         </div>
       )}
 
-      <div className="ax-form-actions">
+      <div className="ax-form-actions ax-form-actions--sticky ax-cari-form__aksiyonlar">
         <Button type="button" variant="outline" onClick={onIptal} disabled={kaydediliyor}>
           İptal
         </Button>
-        <Button type="submit" variant="primary" disabled={kaydediliyor}>
-          {kaydediliyor ? 'Kaydediliyor…' : 'Kaydet'}
+        <Button type="submit" variant="primary" loading={kaydediliyor}>
+          Kaydet
         </Button>
       </div>
     </form>

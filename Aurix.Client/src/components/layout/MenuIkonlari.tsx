@@ -74,6 +74,41 @@ export function IkonKullanici(p: IkonProps) {
   )
 }
 
+/** Cari — kişi / kart */
+export function IkonCari(p: IkonProps) {
+  return (
+    <Svg {...p}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M3 20c1.2-3.2 3.8-5 6-5s4.8 1.8 6 5" />
+      <path d="M16 8h5" />
+      <path d="M16 12h5" />
+      <path d="M19 16h2" />
+    </Svg>
+  )
+}
+
+/** Ürünler — kutu / ürün kartı */
+export function IkonUrun(p: IkonProps) {
+  return (
+    <Svg {...p}>
+      <path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" />
+      <path d="M12 22V13" />
+      <path d="m3 8 9 5 9-5" />
+      <path d="M7.5 10.5 12 13l4.5-2.5" />
+    </Svg>
+  )
+}
+
+/** Tamir / Servis — anahtar / tamir */
+export function IkonTamir(p: IkonProps) {
+  return (
+    <Svg {...p}>
+      <path d="M14.7 6.3a4.5 4.5 0 0 0-6.4 6.4L3 18v3h3l5.3-5.3a4.5 4.5 0 0 0 6.4-6.4Z" />
+      <path d="m12.5 8.5 3 3" />
+    </Svg>
+  )
+}
+
 export function IkonGuncelleme(p: IkonProps) {
   return (
     <Svg {...p}>

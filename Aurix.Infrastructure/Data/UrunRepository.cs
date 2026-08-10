@@ -1,0 +1,1337 @@
+using Aurix.Application.Helpers;
+using Aurix.Application.Interfaces;
+using Aurix.Domain.Entities;
+using Aurix.Domain.Rules;
+using Aurix.Infrastructure.FirmaDatabase.Transaction;
+
+namespace Aurix.Infrastructure.Data;
+
+/// <summary>
+/// Firma DB Ürün / UrunBarkod / UrunTas / UrunSertifika / tanım Dapper repository.
+/// Ürün kartı: FirmaId (SubeId yok).
+/// </summary>
+public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
+{
+    private const string IslemUrunOlustur = "UrunOlustur";
+    private const string IslemUrunGuncelle = "UrunGuncelle";
+    private const string IslemUrunPasif = "UrunPasif";
+    private const string IslemUrunAktif = "UrunAktif";
+    private const string IslemUrunSil = "UrunSil";
+    private const string IslemBarkodEkle = "UrunBarkodEkle";
+    private const string IslemBarkodGuncelle = "UrunBarkodGuncelle";
+    private const string IslemBarkodPasif = "UrunBarkodPasif";
+    private const string IslemBarkodSil = "UrunBarkodSil";
+    private const string IslemBarkodDegistir = "UrunBarkodDegistir";
+    private const string IslemTasEkle = "UrunTasEkle";
+    private const string IslemTasGuncelle = "UrunTasGuncelle";
+    private const string IslemTasSil = "UrunTasSil";
+    private const string IslemTasDegistir = "UrunTasDegistir";
+    private const string IslemSertifikaEkle = "UrunSertifikaEkle";
+    private const string IslemSertifikaGuncelle = "UrunSertifikaGuncelle";
+    private const string IslemSertifikaPasif = "UrunSertifikaPasif";
+    private const string IslemSertifikaAktif = "UrunSertifikaAktif";
+    private const string IslemSertifikaDegistir = "UrunSertifikaDegistir";
+
+    private const string UrunKolonlari =
+        """
+        "Id", "FirmaId", "UrunNo", "UrunAdi", "UrunTipi",
+        "UrunGrubuId", "MarkaId", "BirimId", "MadenId", "AyarId",
+        "Gram", "HasGram", "IscilikTuru", "IscilikTutari",
+        "Aciklama", "MuhasebeKodu", "DisSistemId", "EntegrasyonDurumu",
+        "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi",
+        "GuncelleyenKullaniciId", "GuncellemeTarihi"
+        """;
+
+    private const string UrunKolonlariAlias =
+        """
+        u."Id", u."FirmaId", u."UrunNo", u."UrunAdi", u."UrunTipi",
+        u."UrunGrubuId", u."MarkaId", u."BirimId", u."MadenId", u."AyarId",
+        u."Gram", u."HasGram", u."IscilikTuru", u."IscilikTutari",
+        u."Aciklama", u."MuhasebeKodu", u."DisSistemId", u."EntegrasyonDurumu",
+        u."AktifMi", u."OlusturanKullaniciId", u."OlusturmaTarihi",
+        u."GuncelleyenKullaniciId", u."GuncellemeTarihi"
+        """;
+
+    public UrunRepository(
+        IFirmaDbBaglantiFabrikasi baglantiFabrikasi,
+        IFirmaDbTransactionServisi transactionServisi)
+        : base(baglantiFabrikasi, transactionServisi)
+    {
+    }
+
+    // —— Ürün kart ——
+
+    public async Task<(IReadOnlyList<Urun> Liste, int Toplam)> ListeleAsync(
+        int firmaId,
+        string? arama = null,
+        string? urunNo = null,
+        string? urunAdi = null,
+        string? urunTipi = null,
+        int? urunGrubuId = null,
+        int? madenId = null,
+        int? ayarId = null,
+        bool? aktifMi = true,
+        int limit = 50,
+        int offset = 0,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        var (lim, off) = LimitOffsetNormalize(limit, offset);
+        var aramaMetin = NormalizeArama(arama);
+        var noMetin = NormalizeArama(urunNo);
+        var adiMetin = NormalizeArama(urunAdi);
+        var tip = string.IsNullOrWhiteSpace(urunTipi) ? null : urunTipi.Trim();
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+
+        const string where =
+            """
+            WHERE u."FirmaId" = @firmaId
+              AND (@aktifMi IS NULL OR u."AktifMi" = @aktifMi)
+              AND (@urunTipi IS NULL OR u."UrunTipi" = @urunTipi)
+              AND (@urunGrubuId IS NULL OR u."UrunGrubuId" = @urunGrubuId)
+              AND (@madenId IS NULL OR u."MadenId" = @madenId)
+              AND (@ayarId IS NULL OR u."AyarId" = @ayarId)
+              AND (@urunNo IS NULL OR u."UrunNo" ILIKE @urunNo)
+              AND (@urunAdi IS NULL OR u."UrunAdi" ILIKE @urunAdi)
+              AND (
+                    @arama IS NULL
+                    OR u."UrunNo" ILIKE @arama
+                    OR u."UrunAdi" ILIKE @arama
+                    OR u."MuhasebeKodu" ILIKE @arama
+                    OR EXISTS (
+                        SELECT 1 FROM "UrunBarkod" b
+                        WHERE b."UrunId" = u."Id"
+                          AND b."FirmaId" = @firmaId
+                          AND b."Barkod" ILIKE @arama
+                    )
+                  )
+            """;
+
+        var parametre = new
+        {
+            firmaId,
+            aktifMi,
+            urunTipi = tip,
+            urunGrubuId,
+            madenId,
+            ayarId,
+            urunNo = noMetin,
+            urunAdi = adiMetin,
+            arama = aramaMetin,
+            limit = lim,
+            offset = off
+        };
+
+        var toplam = await oturum.SkalerAsync<int>(
+            $"""SELECT COUNT(*)::int FROM "Urun" u {where}""",
+            parametre,
+            iptalToken);
+
+        var liste = await oturum.SorgulaAsync<Urun>(
+            $"""
+            SELECT {UrunKolonlariAlias}
+            FROM "Urun" u
+            {where}
+            ORDER BY u."UrunNo" DESC, u."Id" DESC
+            LIMIT @limit OFFSET @offset
+            """,
+            parametre,
+            iptalToken);
+
+        return (liste, toplam);
+    }
+
+    public async Task<Urun?> GetirAsync(
+        int firmaId,
+        int id,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (id <= 0)
+        {
+            return null;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.TekVeyaVarsayilanAsync<Urun>(
+            $"""
+            SELECT {UrunKolonlari}
+            FROM "Urun"
+            WHERE "Id" = @id AND "FirmaId" = @firmaId
+            """,
+            new { id, firmaId },
+            iptalToken);
+    }
+
+    public async Task<string> SonrakiUrunNoUretAsync(
+        int firmaId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        var sira = await oturum.SkalerAsync<int>(
+            """
+            SELECT COALESCE(MAX(
+                CASE
+                    WHEN "UrunNo" ~ '^UR[0-9]+$'
+                    THEN CAST(SUBSTRING("UrunNo" FROM 3) AS INTEGER)
+                    ELSE 0
+                END
+            ), 0) + 1
+            FROM "Urun"
+            WHERE "FirmaId" = @firmaId
+            """,
+            new { firmaId },
+            iptalToken);
+
+        return UrunKurallari.UrunNoBicimle(sira);
+    }
+
+    public Task<int> OlusturAsync(Urun urun, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(urun);
+        FirmaIdDogrula(urun.FirmaId);
+        if (urun.OlusturanKullaniciId <= 0)
+        {
+            throw new ArgumentException("OlusturanKullaniciId geçersiz.", nameof(urun));
+        }
+
+        return CalistirIslemAsync(
+            IslemUrunOlustur,
+            async (kapsam, ct) =>
+            {
+                if (string.IsNullOrWhiteSpace(urun.UrunNo))
+                {
+                    var sira = await kapsam.SkalerAsync<int>(
+                        """
+                        SELECT COALESCE(MAX(
+                            CASE
+                                WHEN "UrunNo" ~ '^UR[0-9]+$'
+                                THEN CAST(SUBSTRING("UrunNo" FROM 3) AS INTEGER)
+                                ELSE 0
+                            END
+                        ), 0) + 1
+                        FROM "Urun"
+                        WHERE "FirmaId" = @firmaId
+                        """,
+                        new { firmaId = urun.FirmaId },
+                        ct);
+                    urun.UrunNo = UrunKurallari.UrunNoBicimle(sira);
+                }
+
+                var id = await kapsam.SkalerAsync<int>(
+                    """
+                    INSERT INTO "Urun"
+                    (
+                        "FirmaId", "UrunNo", "UrunAdi", "UrunTipi",
+                        "UrunGrubuId", "MarkaId", "BirimId", "MadenId", "AyarId",
+                        "Gram", "HasGram", "IscilikTuru", "IscilikTutari",
+                        "Aciklama", "MuhasebeKodu", "DisSistemId", "EntegrasyonDurumu",
+                        "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi"
+                    )
+                    VALUES
+                    (
+                        @FirmaId, @UrunNo, @UrunAdi, @UrunTipi,
+                        @UrunGrubuId, @MarkaId, @BirimId, @MadenId, @AyarId,
+                        @Gram, @HasGram, @IscilikTuru, @IscilikTutari,
+                        @Aciklama, @MuhasebeKodu, @DisSistemId, @EntegrasyonDurumu,
+                        @AktifMi, @OlusturanKullaniciId, COALESCE(@OlusturmaTarihi, NOW())
+                    )
+                    RETURNING "Id"
+                    """,
+                    new
+                    {
+                        urun.FirmaId,
+                        urun.UrunNo,
+                        urun.UrunAdi,
+                        urun.UrunTipi,
+                        urun.UrunGrubuId,
+                        urun.MarkaId,
+                        urun.BirimId,
+                        urun.MadenId,
+                        urun.AyarId,
+                        urun.Gram,
+                        urun.HasGram,
+                        urun.IscilikTuru,
+                        urun.IscilikTutari,
+                        urun.Aciklama,
+                        urun.MuhasebeKodu,
+                        urun.DisSistemId,
+                        urun.EntegrasyonDurumu,
+                        urun.AktifMi,
+                        urun.OlusturanKullaniciId,
+                        urun.OlusturmaTarihi
+                    },
+                    ct);
+
+                urun.Id = id;
+                return id;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> GuncelleAsync(Urun urun, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(urun);
+        FirmaIdDogrula(urun.FirmaId);
+        if (urun.Id <= 0)
+        {
+            throw new ArgumentException("Ürün Id geçersiz.", nameof(urun));
+        }
+
+        return CalistirIslemAsync(
+            IslemUrunGuncelle,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    UPDATE "Urun"
+                    SET "UrunAdi" = @UrunAdi,
+                        "UrunTipi" = @UrunTipi,
+                        "UrunGrubuId" = @UrunGrubuId,
+                        "MarkaId" = @MarkaId,
+                        "BirimId" = @BirimId,
+                        "MadenId" = @MadenId,
+                        "AyarId" = @AyarId,
+                        "Gram" = @Gram,
+                        "HasGram" = @HasGram,
+                        "IscilikTuru" = @IscilikTuru,
+                        "IscilikTutari" = @IscilikTutari,
+                        "Aciklama" = @Aciklama,
+                        "MuhasebeKodu" = @MuhasebeKodu,
+                        "DisSistemId" = @DisSistemId,
+                        "EntegrasyonDurumu" = @EntegrasyonDurumu,
+                        "AktifMi" = @AktifMi,
+                        "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
+                        "GuncellemeTarihi" = COALESCE(@GuncellemeTarihi, NOW())
+                    WHERE "Id" = @Id AND "FirmaId" = @FirmaId
+                    """,
+                    new
+                    {
+                        urun.Id,
+                        urun.FirmaId,
+                        urun.UrunAdi,
+                        urun.UrunTipi,
+                        urun.UrunGrubuId,
+                        urun.MarkaId,
+                        urun.BirimId,
+                        urun.MadenId,
+                        urun.AyarId,
+                        urun.Gram,
+                        urun.HasGram,
+                        urun.IscilikTuru,
+                        urun.IscilikTutari,
+                        urun.Aciklama,
+                        urun.MuhasebeKodu,
+                        urun.DisSistemId,
+                        urun.EntegrasyonDurumu,
+                        urun.AktifMi,
+                        urun.GuncelleyenKullaniciId,
+                        urun.GuncellemeTarihi
+                    },
+                    ct);
+
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> PasifYapAsync(
+        int firmaId,
+        int id,
+        int guncelleyenKullaniciId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(id);
+        if (guncelleyenKullaniciId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(guncelleyenKullaniciId));
+        }
+
+        return CalistirIslemAsync(
+            IslemUrunPasif,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    UPDATE "Urun"
+                    SET "AktifMi" = FALSE,
+                        "GuncelleyenKullaniciId" = @guncelleyenKullaniciId,
+                        "GuncellemeTarihi" = NOW()
+                    WHERE "Id" = @id AND "FirmaId" = @firmaId AND "AktifMi" = TRUE
+                    """,
+                    new { id, firmaId, guncelleyenKullaniciId },
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> AktifeAlAsync(
+        int firmaId,
+        int id,
+        int guncelleyenKullaniciId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(id);
+        if (guncelleyenKullaniciId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(guncelleyenKullaniciId));
+        }
+
+        return CalistirIslemAsync(
+            IslemUrunAktif,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    UPDATE "Urun"
+                    SET "AktifMi" = TRUE,
+                        "GuncelleyenKullaniciId" = @guncelleyenKullaniciId,
+                        "GuncellemeTarihi" = NOW()
+                    WHERE "Id" = @id AND "FirmaId" = @firmaId AND "AktifMi" = FALSE
+                    """,
+                    new { id, firmaId, guncelleyenKullaniciId },
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> SilAsync(
+        int firmaId,
+        int id,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (id <= 0)
+        {
+            return Task.FromResult(false);
+        }
+
+        return CalistirIslemAsync(
+            IslemUrunSil,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    DELETE FROM "Urun"
+                    WHERE "Id" = @id AND "FirmaId" = @firmaId
+                    """,
+                    new { id, firmaId },
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    // —— Barkod ——
+
+    public async Task<IReadOnlyList<UrunBarkod>> BarkodlariGetirAsync(
+        int firmaId,
+        int urunId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SorgulaAsync<UrunBarkod>(
+            """
+            SELECT b."Id", b."FirmaId", b."UrunId", b."Barkod", b."BarkodTipi",
+                   b."AktifMi", b."OlusturmaTarihi"
+            FROM "UrunBarkod" b
+            INNER JOIN "Urun" u ON u."Id" = b."UrunId"
+            WHERE b."UrunId" = @urunId
+              AND b."FirmaId" = @firmaId
+              AND u."FirmaId" = @firmaId
+            ORDER BY b."BarkodTipi", b."Id"
+            """,
+            new { firmaId, urunId },
+            iptalToken);
+    }
+
+    public Task<int> BarkodEkleAsync(
+        int firmaId,
+        UrunBarkod barkod,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(barkod);
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(barkod.UrunId);
+
+        return CalistirIslemAsync(
+            IslemBarkodEkle,
+            async (kapsam, ct) =>
+            {
+                await UrunFirmaAidiyetiDogrulaAsync(kapsam, firmaId, barkod.UrunId, ct);
+                barkod.FirmaId = firmaId;
+
+                var id = await kapsam.SkalerAsync<int>(
+                    """
+                    INSERT INTO "UrunBarkod"
+                        ("FirmaId", "UrunId", "Barkod", "BarkodTipi", "AktifMi", "OlusturmaTarihi")
+                    VALUES
+                        (@FirmaId, @UrunId, @Barkod, @BarkodTipi, @AktifMi, COALESCE(@OlusturmaTarihi, NOW()))
+                    RETURNING "Id"
+                    """,
+                    new
+                    {
+                        barkod.FirmaId,
+                        barkod.UrunId,
+                        barkod.Barkod,
+                        barkod.BarkodTipi,
+                        barkod.AktifMi,
+                        barkod.OlusturmaTarihi
+                    },
+                    ct);
+
+                barkod.Id = id;
+                return id;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> BarkodGuncelleAsync(
+        int firmaId,
+        UrunBarkod barkod,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(barkod);
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(barkod.UrunId);
+        if (barkod.Id <= 0)
+        {
+            throw new ArgumentException("Barkod Id geçersiz.", nameof(barkod));
+        }
+
+        return CalistirIslemAsync(
+            IslemBarkodGuncelle,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    UPDATE "UrunBarkod" b
+                    SET "Barkod" = @Barkod,
+                        "BarkodTipi" = @BarkodTipi,
+                        "AktifMi" = @AktifMi
+                    FROM "Urun" u
+                    WHERE b."Id" = @Id
+                      AND b."UrunId" = @UrunId
+                      AND b."FirmaId" = @firmaId
+                      AND u."Id" = b."UrunId"
+                      AND u."FirmaId" = @firmaId
+                    """,
+                    new
+                    {
+                        barkod.Id,
+                        barkod.UrunId,
+                        firmaId,
+                        barkod.Barkod,
+                        barkod.BarkodTipi,
+                        barkod.AktifMi
+                    },
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> BarkodPasifYapAsync(
+        int firmaId,
+        int urunId,
+        int barkodId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+        if (barkodId <= 0)
+        {
+            return Task.FromResult(false);
+        }
+
+        return CalistirIslemAsync(
+            IslemBarkodPasif,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    UPDATE "UrunBarkod" b
+                    SET "AktifMi" = FALSE
+                    FROM "Urun" u
+                    WHERE b."Id" = @barkodId
+                      AND b."UrunId" = @urunId
+                      AND b."FirmaId" = @firmaId
+                      AND u."Id" = b."UrunId"
+                      AND u."FirmaId" = @firmaId
+                    """,
+                    new { firmaId, urunId, barkodId },
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> BarkodSilAsync(
+        int firmaId,
+        int urunId,
+        int barkodId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+        if (barkodId <= 0)
+        {
+            return Task.FromResult(false);
+        }
+
+        return CalistirIslemAsync(
+            IslemBarkodSil,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    DELETE FROM "UrunBarkod" b
+                    USING "Urun" u
+                    WHERE b."Id" = @barkodId
+                      AND b."UrunId" = @urunId
+                      AND b."FirmaId" = @firmaId
+                      AND u."Id" = b."UrunId"
+                      AND u."FirmaId" = @firmaId
+                    """,
+                    new { firmaId, urunId, barkodId },
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task BarkodlariDegistirAsync(
+        int firmaId,
+        int urunId,
+        IReadOnlyList<UrunBarkod> barkodlar,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(barkodlar);
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+
+        return CalistirIslemAsync(
+            IslemBarkodDegistir,
+            async (kapsam, ct) =>
+            {
+                await UrunFirmaAidiyetiDogrulaAsync(kapsam, firmaId, urunId, ct);
+
+                await kapsam.YurutAsync(
+                    """
+                    DELETE FROM "UrunBarkod"
+                    WHERE "UrunId" = @urunId AND "FirmaId" = @firmaId
+                    """,
+                    new { urunId, firmaId },
+                    ct);
+
+                foreach (var barkod in barkodlar)
+                {
+                    await kapsam.YurutAsync(
+                        """
+                        INSERT INTO "UrunBarkod"
+                            ("FirmaId", "UrunId", "Barkod", "BarkodTipi", "AktifMi", "OlusturmaTarihi")
+                        VALUES
+                            (@FirmaId, @UrunId, @Barkod, @BarkodTipi, @AktifMi, COALESCE(@OlusturmaTarihi, NOW()))
+                        """,
+                        new
+                        {
+                            FirmaId = firmaId,
+                            UrunId = urunId,
+                            barkod.Barkod,
+                            barkod.BarkodTipi,
+                            AktifMi = barkod.AktifMi,
+                            barkod.OlusturmaTarihi
+                        },
+                        ct);
+                }
+
+                return true;
+            },
+            iptalToken: iptalToken);
+    }
+
+    // —— Taş ——
+
+    public async Task<IReadOnlyList<UrunTas>> TaslariGetirAsync(
+        int firmaId,
+        int urunId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SorgulaAsync<UrunTas>(
+            """
+            SELECT t."Id", t."UrunId", t."TasId", t."Adet", t."Karat",
+                   t."Renk", t."Berraklik", t."Kesim", t."Aciklama"
+            FROM "UrunTas" t
+            INNER JOIN "Urun" u ON u."Id" = t."UrunId"
+            WHERE t."UrunId" = @urunId AND u."FirmaId" = @firmaId
+            ORDER BY t."Id"
+            """,
+            new { firmaId, urunId },
+            iptalToken);
+    }
+
+    public Task<int> TasEkleAsync(
+        int firmaId,
+        UrunTas urunTas,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(urunTas);
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunTas.UrunId);
+
+        return CalistirIslemAsync(
+            IslemTasEkle,
+            async (kapsam, ct) =>
+            {
+                await UrunFirmaAidiyetiDogrulaAsync(kapsam, firmaId, urunTas.UrunId, ct);
+
+                var id = await kapsam.SkalerAsync<int>(
+                    """
+                    INSERT INTO "UrunTas"
+                        ("UrunId", "TasId", "Adet", "Karat", "Renk", "Berraklik", "Kesim", "Aciklama")
+                    VALUES
+                        (@UrunId, @TasId, @Adet, @Karat, @Renk, @Berraklik, @Kesim, @Aciklama)
+                    RETURNING "Id"
+                    """,
+                    new
+                    {
+                        urunTas.UrunId,
+                        urunTas.TasId,
+                        urunTas.Adet,
+                        urunTas.Karat,
+                        urunTas.Renk,
+                        urunTas.Berraklik,
+                        urunTas.Kesim,
+                        urunTas.Aciklama
+                    },
+                    ct);
+
+                urunTas.Id = id;
+                return id;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> TasGuncelleAsync(
+        int firmaId,
+        UrunTas urunTas,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(urunTas);
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunTas.UrunId);
+        if (urunTas.Id <= 0)
+        {
+            throw new ArgumentException("Ürün taş Id geçersiz.", nameof(urunTas));
+        }
+
+        return CalistirIslemAsync(
+            IslemTasGuncelle,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    UPDATE "UrunTas" t
+                    SET "TasId" = @TasId,
+                        "Adet" = @Adet,
+                        "Karat" = @Karat,
+                        "Renk" = @Renk,
+                        "Berraklik" = @Berraklik,
+                        "Kesim" = @Kesim,
+                        "Aciklama" = @Aciklama
+                    FROM "Urun" u
+                    WHERE t."Id" = @Id
+                      AND t."UrunId" = @UrunId
+                      AND u."Id" = t."UrunId"
+                      AND u."FirmaId" = @firmaId
+                    """,
+                    new
+                    {
+                        urunTas.Id,
+                        urunTas.UrunId,
+                        firmaId,
+                        urunTas.TasId,
+                        urunTas.Adet,
+                        urunTas.Karat,
+                        urunTas.Renk,
+                        urunTas.Berraklik,
+                        urunTas.Kesim,
+                        urunTas.Aciklama
+                    },
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> TasSilAsync(
+        int firmaId,
+        int urunId,
+        int urunTasId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+        if (urunTasId <= 0)
+        {
+            return Task.FromResult(false);
+        }
+
+        return CalistirIslemAsync(
+            IslemTasSil,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    DELETE FROM "UrunTas" t
+                    USING "Urun" u
+                    WHERE t."Id" = @urunTasId
+                      AND t."UrunId" = @urunId
+                      AND u."Id" = t."UrunId"
+                      AND u."FirmaId" = @firmaId
+                    """,
+                    new { firmaId, urunId, urunTasId },
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task TaslariGuncelleAsync(
+        int firmaId,
+        int urunId,
+        IReadOnlyList<UrunTas> taslar,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(taslar);
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+
+        return CalistirIslemAsync(
+            IslemTasDegistir,
+            async (kapsam, ct) =>
+            {
+                await UrunFirmaAidiyetiDogrulaAsync(kapsam, firmaId, urunId, ct);
+
+                await kapsam.YurutAsync(
+                    """
+                    DELETE FROM "UrunTas" t
+                    USING "Urun" u
+                    WHERE t."UrunId" = @urunId
+                      AND u."Id" = t."UrunId"
+                      AND u."FirmaId" = @firmaId
+                    """,
+                    new { urunId, firmaId },
+                    ct);
+
+                foreach (var satir in taslar)
+                {
+                    await kapsam.YurutAsync(
+                        """
+                        INSERT INTO "UrunTas"
+                            ("UrunId", "TasId", "Adet", "Karat", "Renk", "Berraklik", "Kesim", "Aciklama")
+                        VALUES
+                            (@UrunId, @TasId, @Adet, @Karat, @Renk, @Berraklik, @Kesim, @Aciklama)
+                        """,
+                        new
+                        {
+                            UrunId = urunId,
+                            satir.TasId,
+                            satir.Adet,
+                            satir.Karat,
+                            satir.Renk,
+                            satir.Berraklik,
+                            satir.Kesim,
+                            satir.Aciklama
+                        },
+                        ct);
+                }
+
+                return true;
+            },
+            iptalToken: iptalToken);
+    }
+
+    // —— Sertifika ——
+
+    public async Task<IReadOnlyList<UrunSertifika>> SertifikalariGetirAsync(
+        int firmaId,
+        int urunId,
+        bool? aktifMi = null,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SorgulaAsync<UrunSertifika>(
+            """
+            SELECT s."Id", s."FirmaId", s."UrunId", s."SertifikaNo", s."SertifikaTuru",
+                   s."SertifikaKurumu", s."SertifikaTarihi", s."Aciklama",
+                   s."DosyaId", s."BelgeAdi", s."AktifMi", s."OlusturmaTarihi"
+            FROM "UrunSertifika" s
+            INNER JOIN "Urun" u ON u."Id" = s."UrunId"
+            WHERE s."UrunId" = @urunId
+              AND s."FirmaId" = @firmaId
+              AND u."FirmaId" = @firmaId
+              AND (@aktifMi IS NULL OR s."AktifMi" = @aktifMi)
+            ORDER BY s."SertifikaTarihi" DESC NULLS LAST, s."Id" DESC
+            """,
+            new { firmaId, urunId, aktifMi },
+            iptalToken);
+    }
+
+    public async Task<UrunSertifika?> SertifikaGetirAsync(
+        int firmaId,
+        int urunId,
+        int sertifikaId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+        if (sertifikaId <= 0)
+        {
+            return null;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.TekVeyaVarsayilanAsync<UrunSertifika>(
+            """
+            SELECT s."Id", s."FirmaId", s."UrunId", s."SertifikaNo", s."SertifikaTuru",
+                   s."SertifikaKurumu", s."SertifikaTarihi", s."Aciklama",
+                   s."DosyaId", s."BelgeAdi", s."AktifMi", s."OlusturmaTarihi"
+            FROM "UrunSertifika" s
+            INNER JOIN "Urun" u ON u."Id" = s."UrunId"
+            WHERE s."Id" = @sertifikaId
+              AND s."UrunId" = @urunId
+              AND s."FirmaId" = @firmaId
+              AND u."FirmaId" = @firmaId
+            LIMIT 1
+            """,
+            new { firmaId, urunId, sertifikaId },
+            iptalToken);
+    }
+
+    public Task<int> SertifikaEkleAsync(
+        int firmaId,
+        UrunSertifika sertifika,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sertifika);
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(sertifika.UrunId);
+
+        return CalistirIslemAsync(
+            IslemSertifikaEkle,
+            async (kapsam, ct) =>
+            {
+                await UrunFirmaAidiyetiDogrulaAsync(kapsam, firmaId, sertifika.UrunId, ct);
+                sertifika.FirmaId = firmaId;
+
+                var id = await kapsam.SkalerAsync<int>(
+                    """
+                    INSERT INTO "UrunSertifika"
+                        ("FirmaId", "UrunId", "SertifikaNo", "SertifikaTuru", "SertifikaKurumu",
+                         "SertifikaTarihi", "Aciklama", "DosyaId", "BelgeAdi", "AktifMi", "OlusturmaTarihi")
+                    VALUES
+                        (@FirmaId, @UrunId, @SertifikaNo, @SertifikaTuru, @SertifikaKurumu,
+                         @SertifikaTarihi, @Aciklama, @DosyaId, @BelgeAdi, @AktifMi,
+                         COALESCE(@OlusturmaTarihi, NOW()))
+                    RETURNING "Id"
+                    """,
+                    new
+                    {
+                        sertifika.FirmaId,
+                        sertifika.UrunId,
+                        sertifika.SertifikaNo,
+                        sertifika.SertifikaTuru,
+                        sertifika.SertifikaKurumu,
+                        sertifika.SertifikaTarihi,
+                        sertifika.Aciklama,
+                        sertifika.DosyaId,
+                        sertifika.BelgeAdi,
+                        sertifika.AktifMi,
+                        sertifika.OlusturmaTarihi
+                    },
+                    ct);
+
+                sertifika.Id = id;
+                return id;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> SertifikaGuncelleAsync(
+        int firmaId,
+        UrunSertifika sertifika,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sertifika);
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(sertifika.UrunId);
+        if (sertifika.Id <= 0)
+        {
+            return Task.FromResult(false);
+        }
+
+        return CalistirIslemAsync(
+            IslemSertifikaGuncelle,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    UPDATE "UrunSertifika" s
+                    SET "SertifikaNo" = @SertifikaNo,
+                        "SertifikaTuru" = @SertifikaTuru,
+                        "SertifikaKurumu" = @SertifikaKurumu,
+                        "SertifikaTarihi" = @SertifikaTarihi,
+                        "Aciklama" = @Aciklama,
+                        "DosyaId" = @DosyaId,
+                        "BelgeAdi" = @BelgeAdi
+                    FROM "Urun" u
+                    WHERE s."Id" = @Id
+                      AND s."UrunId" = @UrunId
+                      AND s."FirmaId" = @firmaId
+                      AND u."Id" = s."UrunId"
+                      AND u."FirmaId" = @firmaId
+                    """,
+                    new
+                    {
+                        firmaId,
+                        sertifika.Id,
+                        sertifika.UrunId,
+                        sertifika.SertifikaNo,
+                        sertifika.SertifikaTuru,
+                        sertifika.SertifikaKurumu,
+                        sertifika.SertifikaTarihi,
+                        sertifika.Aciklama,
+                        sertifika.DosyaId,
+                        sertifika.BelgeAdi
+                    },
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> SertifikaPasifYapAsync(
+        int firmaId,
+        int urunId,
+        int sertifikaId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+        if (sertifikaId <= 0)
+        {
+            return Task.FromResult(false);
+        }
+
+        return CalistirIslemAsync(
+            IslemSertifikaPasif,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    UPDATE "UrunSertifika" s
+                    SET "AktifMi" = FALSE
+                    FROM "Urun" u
+                    WHERE s."Id" = @sertifikaId
+                      AND s."UrunId" = @urunId
+                      AND s."FirmaId" = @firmaId
+                      AND u."Id" = s."UrunId"
+                      AND u."FirmaId" = @firmaId
+                    """,
+                    new { firmaId, urunId, sertifikaId },
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> SertifikaAktifeAlAsync(
+        int firmaId,
+        int urunId,
+        int sertifikaId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+        if (sertifikaId <= 0)
+        {
+            return Task.FromResult(false);
+        }
+
+        return CalistirIslemAsync(
+            IslemSertifikaAktif,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    UPDATE "UrunSertifika" s
+                    SET "AktifMi" = TRUE
+                    FROM "Urun" u
+                    WHERE s."Id" = @sertifikaId
+                      AND s."UrunId" = @urunId
+                      AND s."FirmaId" = @firmaId
+                      AND u."Id" = s."UrunId"
+                      AND u."FirmaId" = @firmaId
+                    """,
+                    new { firmaId, urunId, sertifikaId },
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task SertifikalariDegistirAsync(
+        int firmaId,
+        int urunId,
+        IReadOnlyList<UrunSertifika> sertifikalar,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sertifikalar);
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+
+        return CalistirIslemAsync(
+            IslemSertifikaDegistir,
+            async (kapsam, ct) =>
+            {
+                await UrunFirmaAidiyetiDogrulaAsync(kapsam, firmaId, urunId, ct);
+
+                await kapsam.YurutAsync(
+                    """
+                    DELETE FROM "UrunSertifika" s
+                    USING "Urun" u
+                    WHERE s."UrunId" = @urunId
+                      AND u."Id" = s."UrunId"
+                      AND u."FirmaId" = @firmaId
+                      AND s."FirmaId" = @firmaId
+                    """,
+                    new { urunId, firmaId },
+                    ct);
+
+                foreach (var satir in sertifikalar)
+                {
+                    await kapsam.YurutAsync(
+                        """
+                        INSERT INTO "UrunSertifika"
+                            ("FirmaId", "UrunId", "SertifikaNo", "SertifikaTuru", "SertifikaKurumu",
+                             "SertifikaTarihi", "Aciklama", "DosyaId", "BelgeAdi", "AktifMi", "OlusturmaTarihi")
+                        VALUES
+                            (@FirmaId, @UrunId, @SertifikaNo, @SertifikaTuru, @SertifikaKurumu,
+                             @SertifikaTarihi, @Aciklama, @DosyaId, @BelgeAdi, @AktifMi,
+                             COALESCE(@OlusturmaTarihi, NOW()))
+                        """,
+                        new
+                        {
+                            FirmaId = firmaId,
+                            UrunId = urunId,
+                            satir.SertifikaNo,
+                            satir.SertifikaTuru,
+                            satir.SertifikaKurumu,
+                            satir.SertifikaTarihi,
+                            satir.Aciklama,
+                            satir.DosyaId,
+                            satir.BelgeAdi,
+                            satir.AktifMi,
+                            satir.OlusturmaTarihi
+                        },
+                        ct);
+                }
+
+                return true;
+            },
+            iptalToken: iptalToken);
+    }
+
+    // —— Tanımlar ——
+
+    public async Task<IReadOnlyList<UrunGrubu>> UrunGruplariniGetirAsync(
+        int firmaId,
+        bool? aktifMi = true,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SorgulaAsync<UrunGrubu>(
+            """
+            SELECT "Id", "FirmaId", "UstGrupId", "Kod", "Ad", "SiraNo", "AktifMi", "OlusturmaTarihi"
+            FROM "UrunGrubu"
+            WHERE "FirmaId" = @firmaId
+              AND (@aktifMi IS NULL OR "AktifMi" = @aktifMi)
+            ORDER BY "SiraNo", "Ad", "Id"
+            """,
+            new { firmaId, aktifMi },
+            iptalToken);
+    }
+
+    public async Task<IReadOnlyList<Maden>> MadenleriGetirAsync(
+        int firmaId,
+        bool? aktifMi = true,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SorgulaAsync<Maden>(
+            """
+            SELECT "Id", "FirmaId", "Kod", "Ad", "AktifMi", "OlusturmaTarihi"
+            FROM "Maden"
+            WHERE "FirmaId" = @firmaId
+              AND (@aktifMi IS NULL OR "AktifMi" = @aktifMi)
+            ORDER BY "Ad", "Id"
+            """,
+            new { firmaId, aktifMi },
+            iptalToken);
+    }
+
+    public async Task<IReadOnlyList<Ayar>> AyarlariGetirAsync(
+        int firmaId,
+        int? madenId = null,
+        bool? aktifMi = true,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SorgulaAsync<Ayar>(
+            """
+            SELECT "Id", "FirmaId", "MadenId", "Kod", "Ad", "Milyem", "AktifMi", "OlusturmaTarihi"
+            FROM "Ayar"
+            WHERE "FirmaId" = @firmaId
+              AND (@madenId IS NULL OR "MadenId" = @madenId)
+              AND (@aktifMi IS NULL OR "AktifMi" = @aktifMi)
+            ORDER BY "MadenId", "Kod", "Id"
+            """,
+            new { firmaId, madenId, aktifMi },
+            iptalToken);
+    }
+
+    public async Task<IReadOnlyList<Birim>> BirimleriGetirAsync(
+        int firmaId,
+        bool? aktifMi = true,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SorgulaAsync<Birim>(
+            """
+            SELECT "Id", "FirmaId", "Kod", "Ad", "AktifMi", "OlusturmaTarihi"
+            FROM "Birim"
+            WHERE "FirmaId" = @firmaId
+              AND (@aktifMi IS NULL OR "AktifMi" = @aktifMi)
+            ORDER BY "Ad", "Id"
+            """,
+            new { firmaId, aktifMi },
+            iptalToken);
+    }
+
+    public async Task<IReadOnlyList<Marka>> MarkalariGetirAsync(
+        int firmaId,
+        bool? aktifMi = true,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SorgulaAsync<Marka>(
+            """
+            SELECT "Id", "FirmaId", "Kod", "Ad", "AktifMi", "OlusturmaTarihi"
+            FROM "Marka"
+            WHERE "FirmaId" = @firmaId
+              AND (@aktifMi IS NULL OR "AktifMi" = @aktifMi)
+            ORDER BY "Ad", "Id"
+            """,
+            new { firmaId, aktifMi },
+            iptalToken);
+    }
+
+    public async Task<IReadOnlyList<Tas>> TasTurleriniGetirAsync(
+        int firmaId,
+        bool? aktifMi = true,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SorgulaAsync<Tas>(
+            """
+            SELECT "Id", "FirmaId", "Kod", "Ad", "AktifMi", "OlusturmaTarihi"
+            FROM "Tas"
+            WHERE "FirmaId" = @firmaId
+              AND (@aktifMi IS NULL OR "AktifMi" = @aktifMi)
+            ORDER BY "Ad", "Id"
+            """,
+            new { firmaId, aktifMi },
+            iptalToken);
+    }
+
+    // —— yardımcılar ——
+
+    private static async Task UrunFirmaAidiyetiDogrulaAsync(
+        IFirmaDbIslemKapsami kapsam,
+        int firmaId,
+        int urunId,
+        CancellationToken iptalToken)
+    {
+        var sayi = await kapsam.SkalerAsync<int>(
+            """
+            SELECT COUNT(*)::int FROM "Urun"
+            WHERE "Id" = @urunId AND "FirmaId" = @firmaId
+            """,
+            new { urunId, firmaId },
+            iptalToken);
+
+        if (sayi == 0)
+        {
+            throw new InvalidOperationException(
+                "Ürün kartı bulunamadı veya firmaya ait değil.");
+        }
+    }
+
+    private static void FirmaIdDogrula(int firmaId)
+    {
+        if (firmaId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(firmaId), "FirmaId geçersiz.");
+        }
+    }
+
+    private static void UrunIdDogrula(int urunId)
+    {
+        if (urunId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(urunId), "UrunId geçersiz.");
+        }
+    }
+
+    private static (int Limit, int Offset) LimitOffsetNormalize(int limit, int offset)
+    {
+        var lim = limit < 1
+            ? SayfalamaYardimcisi.VarsayilanSayfaBoyutu
+            : Math.Min(limit, SayfalamaYardimcisi.MaksimumSayfaBoyutu);
+        var off = offset < 0 ? 0 : offset;
+        return (lim, off);
+    }
+
+    private static string? NormalizeArama(string? arama)
+    {
+        if (string.IsNullOrWhiteSpace(arama))
+        {
+            return null;
+        }
+
+        return $"%{arama.Trim()}%";
+    }
+}

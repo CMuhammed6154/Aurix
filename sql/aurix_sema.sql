@@ -650,6 +650,8 @@ CREATE TABLE IF NOT EXISTS "Cari"
     "FirmaId" INTEGER NOT NULL,
     "CariNo" VARCHAR(20) NOT NULL,
     "CariTipi" VARCHAR(30) NOT NULL,
+    "MusteriMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "TedarikciMi" BOOLEAN NOT NULL DEFAULT FALSE,
     "AdSoyad" VARCHAR(150) NOT NULL DEFAULT '',
     "FirmaAdi" VARCHAR(250) NOT NULL DEFAULT '',
     "Unvan" VARCHAR(250) NOT NULL DEFAULT '',
@@ -704,6 +706,12 @@ CREATE INDEX IF NOT EXISTS "IX_Cari_FirmaId_AktifMi"
 
 CREATE INDEX IF NOT EXISTS "IX_Cari_CariTipi"
     ON "Cari" ("CariTipi");
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_MusteriMi"
+    ON "Cari" ("MusteriMi");
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_TedarikciMi"
+    ON "Cari" ("TedarikciMi");
 
 CREATE INDEX IF NOT EXISTS "IX_Cari_MuhasebeKodu"
     ON "Cari" ("MuhasebeKodu");
@@ -804,6 +812,379 @@ CREATE INDEX IF NOT EXISTS "IX_CariHareket_Kaynak"
     ON "CariHareket" ("KaynakTipi", "KaynakId");
 
 
+-- ------------------------------------------------------------
+-- Ürün Yönetimi (V1.2) — API: FirmaMigrasyonKayitDefteri 020_Urun
+-- Ürün kartı firma bazlıdır; SubeId yoktur.
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS "Birim"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "Kod" VARCHAR(30) NOT NULL,
+    "Ad" VARCHAR(100) NOT NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Birim_FirmaId_Kod"
+    ON "Birim" ("FirmaId", "Kod");
+CREATE INDEX IF NOT EXISTS "IX_Birim_FirmaId_AktifMi"
+    ON "Birim" ("FirmaId", "AktifMi");
+
+CREATE TABLE IF NOT EXISTS "Marka"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "Kod" VARCHAR(50) NOT NULL DEFAULT '',
+    "Ad" VARCHAR(150) NOT NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS "IX_Marka_FirmaId"
+    ON "Marka" ("FirmaId");
+CREATE INDEX IF NOT EXISTS "IX_Marka_FirmaId_AktifMi"
+    ON "Marka" ("FirmaId", "AktifMi");
+
+CREATE TABLE IF NOT EXISTS "Maden"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "Kod" VARCHAR(30) NOT NULL,
+    "Ad" VARCHAR(100) NOT NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Maden_FirmaId_Kod"
+    ON "Maden" ("FirmaId", "Kod");
+CREATE INDEX IF NOT EXISTS "IX_Maden_FirmaId_AktifMi"
+    ON "Maden" ("FirmaId", "AktifMi");
+
+CREATE TABLE IF NOT EXISTS "Ayar"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "MadenId" INTEGER NOT NULL,
+    "Kod" VARCHAR(30) NOT NULL,
+    "Ad" VARCHAR(100) NOT NULL,
+    "Milyem" NUMERIC(10, 6) NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_Ayar_Maden" FOREIGN KEY ("MadenId")
+        REFERENCES "Maden" ("Id")
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Ayar_FirmaId_MadenId_Kod"
+    ON "Ayar" ("FirmaId", "MadenId", "Kod");
+CREATE INDEX IF NOT EXISTS "IX_Ayar_FirmaId_MadenId"
+    ON "Ayar" ("FirmaId", "MadenId");
+CREATE INDEX IF NOT EXISTS "IX_Ayar_FirmaId_AktifMi"
+    ON "Ayar" ("FirmaId", "AktifMi");
+
+CREATE TABLE IF NOT EXISTS "UrunGrubu"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "UstGrupId" INTEGER NULL,
+    "Kod" VARCHAR(50) NOT NULL DEFAULT '',
+    "Ad" VARCHAR(150) NOT NULL,
+    "SiraNo" INTEGER NOT NULL DEFAULT 0,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_UrunGrubu_UstGrup" FOREIGN KEY ("UstGrupId")
+        REFERENCES "UrunGrubu" ("Id") ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS "IX_UrunGrubu_FirmaId"
+    ON "UrunGrubu" ("FirmaId");
+CREATE INDEX IF NOT EXISTS "IX_UrunGrubu_FirmaId_AktifMi"
+    ON "UrunGrubu" ("FirmaId", "AktifMi");
+CREATE INDEX IF NOT EXISTS "IX_UrunGrubu_UstGrupId"
+    ON "UrunGrubu" ("UstGrupId");
+
+CREATE TABLE IF NOT EXISTS "Tas"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "Kod" VARCHAR(30) NOT NULL,
+    "Ad" VARCHAR(100) NOT NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Tas_FirmaId_Kod"
+    ON "Tas" ("FirmaId", "Kod");
+CREATE INDEX IF NOT EXISTS "IX_Tas_FirmaId_AktifMi"
+    ON "Tas" ("FirmaId", "AktifMi");
+
+CREATE TABLE IF NOT EXISTS "Urun"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "UrunNo" VARCHAR(20) NOT NULL,
+    "UrunAdi" VARCHAR(200) NOT NULL,
+    "UrunTipi" VARCHAR(30) NOT NULL,
+    "UrunGrubuId" INTEGER NULL,
+    "MarkaId" INTEGER NULL,
+    "BirimId" INTEGER NULL,
+    "MadenId" INTEGER NULL,
+    "AyarId" INTEGER NULL,
+    "Gram" NUMERIC(18, 4) NULL,
+    "HasGram" NUMERIC(18, 4) NULL,
+    "IscilikTuru" VARCHAR(50) NOT NULL DEFAULT '',
+    "IscilikTutari" NUMERIC(18, 2) NULL,
+    "Aciklama" TEXT NOT NULL DEFAULT '',
+    "MuhasebeKodu" VARCHAR(50) NOT NULL DEFAULT '',
+    "DisSistemId" VARCHAR(100) NOT NULL DEFAULT '',
+    "EntegrasyonDurumu" VARCHAR(30) NOT NULL DEFAULT 'Eslesmedi',
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncelleyenKullaniciId" INTEGER NULL,
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_Urun_UrunGrubu" FOREIGN KEY ("UrunGrubuId")
+        REFERENCES "UrunGrubu" ("Id") ON DELETE SET NULL,
+    CONSTRAINT "FK_Urun_Marka" FOREIGN KEY ("MarkaId")
+        REFERENCES "Marka" ("Id") ON DELETE SET NULL,
+    CONSTRAINT "FK_Urun_Birim" FOREIGN KEY ("BirimId")
+        REFERENCES "Birim" ("Id") ON DELETE SET NULL,
+    CONSTRAINT "FK_Urun_Maden" FOREIGN KEY ("MadenId")
+        REFERENCES "Maden" ("Id") ON DELETE SET NULL,
+    CONSTRAINT "FK_Urun_Ayar" FOREIGN KEY ("AyarId")
+        REFERENCES "Ayar" ("Id") ON DELETE SET NULL,
+    CONSTRAINT "FK_Urun_OlusturanKullanici" FOREIGN KEY ("OlusturanKullaniciId")
+        REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "FK_Urun_GuncelleyenKullanici" FOREIGN KEY ("GuncelleyenKullaniciId")
+        REFERENCES "Kullanici" ("Id")
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Urun_FirmaId_UrunNo"
+    ON "Urun" ("FirmaId", "UrunNo");
+CREATE INDEX IF NOT EXISTS "IX_Urun_FirmaId"
+    ON "Urun" ("FirmaId");
+CREATE INDEX IF NOT EXISTS "IX_Urun_FirmaId_AktifMi"
+    ON "Urun" ("FirmaId", "AktifMi");
+CREATE INDEX IF NOT EXISTS "IX_Urun_UrunTipi"
+    ON "Urun" ("UrunTipi");
+CREATE INDEX IF NOT EXISTS "IX_Urun_UrunAdi"
+    ON "Urun" ("UrunAdi");
+CREATE INDEX IF NOT EXISTS "IX_Urun_MadenId"
+    ON "Urun" ("MadenId");
+CREATE INDEX IF NOT EXISTS "IX_Urun_AyarId"
+    ON "Urun" ("AyarId");
+CREATE INDEX IF NOT EXISTS "IX_Urun_UrunGrubuId"
+    ON "Urun" ("UrunGrubuId");
+CREATE INDEX IF NOT EXISTS "IX_Urun_MuhasebeKodu"
+    ON "Urun" ("MuhasebeKodu");
+CREATE INDEX IF NOT EXISTS "IX_Urun_DisSistemId"
+    ON "Urun" ("DisSistemId");
+CREATE INDEX IF NOT EXISTS "IX_Urun_EntegrasyonDurumu"
+    ON "Urun" ("EntegrasyonDurumu");
+
+CREATE TABLE IF NOT EXISTS "UrunBarkod"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "UrunId" INTEGER NOT NULL,
+    "Barkod" VARCHAR(64) NOT NULL,
+    "BarkodTipi" VARCHAR(30) NOT NULL DEFAULT 'Ana',
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_UrunBarkod_Urun" FOREIGN KEY ("UrunId")
+        REFERENCES "Urun" ("Id") ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_UrunBarkod_FirmaId_Barkod"
+    ON "UrunBarkod" ("FirmaId", "Barkod");
+CREATE INDEX IF NOT EXISTS "IX_UrunBarkod_UrunId"
+    ON "UrunBarkod" ("UrunId");
+CREATE INDEX IF NOT EXISTS "IX_UrunBarkod_FirmaId_AktifMi"
+    ON "UrunBarkod" ("FirmaId", "AktifMi");
+
+CREATE TABLE IF NOT EXISTS "UrunTas"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "UrunId" INTEGER NOT NULL,
+    "TasId" INTEGER NOT NULL,
+    "Adet" INTEGER NOT NULL DEFAULT 1,
+    "Karat" NUMERIC(18, 4) NULL,
+    "Renk" VARCHAR(50) NOT NULL DEFAULT '',
+    "Berraklik" VARCHAR(50) NOT NULL DEFAULT '',
+    "Kesim" VARCHAR(50) NOT NULL DEFAULT '',
+    "Aciklama" VARCHAR(250) NOT NULL DEFAULT '',
+    CONSTRAINT "FK_UrunTas_Urun" FOREIGN KEY ("UrunId")
+        REFERENCES "Urun" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_UrunTas_Tas" FOREIGN KEY ("TasId")
+        REFERENCES "Tas" ("Id"),
+    CONSTRAINT "CK_UrunTas_Adet" CHECK ("Adet" >= 1)
+);
+
+CREATE INDEX IF NOT EXISTS "IX_UrunTas_UrunId"
+    ON "UrunTas" ("UrunId");
+CREATE INDEX IF NOT EXISTS "IX_UrunTas_TasId"
+    ON "UrunTas" ("TasId");
+
+-- Sertifika (V1.2) — API: FirmaMigrasyonKayitDefteri 021_UrunSertifika
+-- Ürün alt kaydı; SubeId yoktur. Dosya içeriği Merkez DosyaBilgileri (DosyaId).
+CREATE TABLE IF NOT EXISTS "UrunSertifika"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "UrunId" INTEGER NOT NULL,
+    "SertifikaNo" VARCHAR(100) NOT NULL,
+    "SertifikaTuru" VARCHAR(100) NOT NULL DEFAULT '',
+    "SertifikaKurumu" VARCHAR(150) NOT NULL DEFAULT '',
+    "SertifikaTarihi" DATE NULL,
+    "Aciklama" VARCHAR(500) NOT NULL DEFAULT '',
+    "DosyaId" UUID NULL,
+    "BelgeAdi" VARCHAR(255) NOT NULL DEFAULT '',
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_UrunSertifika_Urun" FOREIGN KEY ("UrunId")
+        REFERENCES "Urun" ("Id") ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_UrunSertifika_FirmaId_SertifikaNo"
+    ON "UrunSertifika" ("FirmaId", "SertifikaNo");
+CREATE INDEX IF NOT EXISTS "IX_UrunSertifika_UrunId"
+    ON "UrunSertifika" ("UrunId");
+CREATE INDEX IF NOT EXISTS "IX_UrunSertifika_FirmaId_AktifMi"
+    ON "UrunSertifika" ("FirmaId", "AktifMi");
+CREATE INDEX IF NOT EXISTS "IX_UrunSertifika_DosyaId"
+    ON "UrunSertifika" ("DosyaId");
+
+-- Tamir / Servis (V1.2) — API: FirmaMigrasyonKayitDefteri 030_Tamir
+-- Operasyonel kayıt: FirmaId + SubeId. Cari ve Ürün referanslıdır.
+CREATE TABLE IF NOT EXISTS "Tamir"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "TamirNo" VARCHAR(20) NOT NULL,
+    "CariId" INTEGER NOT NULL,
+    "UrunId" INTEGER NOT NULL,
+    "KabulTarihi" DATE NOT NULL,
+    "TeslimAlmaAciklamasi" TEXT NOT NULL DEFAULT '',
+    "YapilacakIslem" VARCHAR(500) NOT NULL DEFAULT '',
+    "TahminiTeslimTarihi" DATE NULL,
+    "Maliyet" NUMERIC(18, 2) NULL,
+    "MusteriFiyati" NUMERIC(18, 2) NULL,
+    "Durum" VARCHAR(30) NOT NULL DEFAULT 'Beklemede',
+    "TeslimTarihi" DATE NULL,
+    "TeslimAciklamasi" TEXT NOT NULL DEFAULT '',
+    "Aciklama" TEXT NOT NULL DEFAULT '',
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncelleyenKullaniciId" INTEGER NULL,
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_Tamir_Sube" FOREIGN KEY ("SubeId")
+        REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "FK_Tamir_Cari" FOREIGN KEY ("CariId")
+        REFERENCES "Cari" ("Id"),
+    CONSTRAINT "FK_Tamir_Urun" FOREIGN KEY ("UrunId")
+        REFERENCES "Urun" ("Id"),
+    CONSTRAINT "FK_Tamir_OlusturanKullanici" FOREIGN KEY ("OlusturanKullaniciId")
+        REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "FK_Tamir_GuncelleyenKullanici" FOREIGN KEY ("GuncelleyenKullaniciId")
+        REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "CK_Tamir_Maliyet" CHECK ("Maliyet" IS NULL OR "Maliyet" >= 0),
+    CONSTRAINT "CK_Tamir_MusteriFiyati" CHECK ("MusteriFiyati" IS NULL OR "MusteriFiyati" >= 0)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Tamir_FirmaId_TamirNo"
+    ON "Tamir" ("FirmaId", "TamirNo");
+CREATE INDEX IF NOT EXISTS "IX_Tamir_FirmaId_SubeId"
+    ON "Tamir" ("FirmaId", "SubeId");
+CREATE INDEX IF NOT EXISTS "IX_Tamir_FirmaId_Durum"
+    ON "Tamir" ("FirmaId", "Durum");
+CREATE INDEX IF NOT EXISTS "IX_Tamir_CariId"
+    ON "Tamir" ("CariId");
+CREATE INDEX IF NOT EXISTS "IX_Tamir_UrunId"
+    ON "Tamir" ("UrunId");
+CREATE INDEX IF NOT EXISTS "IX_Tamir_KabulTarihi"
+    ON "Tamir" ("KabulTarihi");
+CREATE INDEX IF NOT EXISTS "IX_Tamir_FirmaId_SubeId_KabulTarihi"
+    ON "Tamir" ("FirmaId", "SubeId", "KabulTarihi");
+
+-- Stok (V1) — API: FirmaMigrasyonKayitDefteri 040_Stok
+-- Şube bakiyesi: FirmaId + SubeId + UrunId. Ürün kart bilgileri kopyalanmaz.
+CREATE TABLE IF NOT EXISTS "Stok"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "UrunId" INTEGER NOT NULL,
+    "Miktar" NUMERIC(18, 4) NOT NULL DEFAULT 0,
+    "Gram" NUMERIC(18, 4) NULL,
+    "HasGram" NUMERIC(18, 4) NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncelleyenKullaniciId" INTEGER NULL,
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_Stok_Sube" FOREIGN KEY ("SubeId")
+        REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "FK_Stok_Urun" FOREIGN KEY ("UrunId")
+        REFERENCES "Urun" ("Id"),
+    CONSTRAINT "FK_Stok_OlusturanKullanici" FOREIGN KEY ("OlusturanKullaniciId")
+        REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "FK_Stok_GuncelleyenKullanici" FOREIGN KEY ("GuncelleyenKullaniciId")
+        REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "CK_Stok_Miktar" CHECK ("Miktar" >= 0),
+    CONSTRAINT "CK_Stok_Gram" CHECK ("Gram" IS NULL OR "Gram" >= 0),
+    CONSTRAINT "CK_Stok_HasGram" CHECK ("HasGram" IS NULL OR "HasGram" >= 0)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Stok_FirmaId_SubeId_UrunId"
+    ON "Stok" ("FirmaId", "SubeId", "UrunId");
+CREATE INDEX IF NOT EXISTS "IX_Stok_FirmaId_SubeId"
+    ON "Stok" ("FirmaId", "SubeId");
+CREATE INDEX IF NOT EXISTS "IX_Stok_UrunId"
+    ON "Stok" ("UrunId");
+CREATE INDEX IF NOT EXISTS "IX_Stok_FirmaId_AktifMi"
+    ON "Stok" ("FirmaId", "AktifMi");
+
+-- Stok hareket (V1) — API: FirmaMigrasyonKayitDefteri 041_StokHareket
+-- Geçmiş kayıt; bakiye değişiminin kaynağı. Fiziksel DELETE yok.
+CREATE TABLE IF NOT EXISTS "StokHareket"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "UrunId" INTEGER NOT NULL,
+    "HareketTipi" VARCHAR(30) NOT NULL,
+    "Miktar" NUMERIC(18, 4) NOT NULL,
+    "Gram" NUMERIC(18, 4) NULL,
+    "HasGram" NUMERIC(18, 4) NULL,
+    "HareketTarihi" TIMESTAMP NOT NULL,
+    "Aciklama" TEXT NOT NULL DEFAULT '',
+    "KaynakTipi" VARCHAR(50) NOT NULL DEFAULT '',
+    "KaynakId" INTEGER NULL,
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_StokHareket_Sube" FOREIGN KEY ("SubeId")
+        REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "FK_StokHareket_Urun" FOREIGN KEY ("UrunId")
+        REFERENCES "Urun" ("Id"),
+    CONSTRAINT "FK_StokHareket_OlusturanKullanici" FOREIGN KEY ("OlusturanKullaniciId")
+        REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "CK_StokHareket_Miktar" CHECK ("Miktar" > 0),
+    CONSTRAINT "CK_StokHareket_Gram" CHECK ("Gram" IS NULL OR "Gram" >= 0),
+    CONSTRAINT "CK_StokHareket_HasGram" CHECK ("HasGram" IS NULL OR "HasGram" >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS "IX_StokHareket_FirmaId_SubeId_HareketTarihi"
+    ON "StokHareket" ("FirmaId", "SubeId", "HareketTarihi");
+CREATE INDEX IF NOT EXISTS "IX_StokHareket_UrunId"
+    ON "StokHareket" ("UrunId");
+CREATE INDEX IF NOT EXISTS "IX_StokHareket_HareketTipi"
+    ON "StokHareket" ("HareketTipi");
+CREATE INDEX IF NOT EXISTS "IX_StokHareket_Kaynak"
+    ON "StokHareket" ("KaynakTipi", "KaynakId");
+
+
 
 -- ============================================================
 -- BÖLÜM 3 — MEVCUT VERİTABANI YÜKSELTMELERİ (idempotent)
@@ -872,8 +1253,9 @@ WHERE NOT EXISTS (SELECT 1 FROM "SistemVersiyonlari" WHERE "Versiyon" = 1);
 
 -- ------------------------------------------------------------
 -- BÖLÜM 3B — Firma DB (her tenant)
--- Eşdeğer: FirmaMigrasyonKayitDefteri 002 + 003 (+ eski Cari → V1.1)
--- Yeni Cari tabloları: BÖLÜM 2 CREATE veya migration 010_Cari
+-- Eşdeğer: ... + 040_Stok + 041_StokHareket
+-- Stok: BÖLÜM 2 CREATE veya migration 040_Stok
+-- StokHareket: BÖLÜM 2 CREATE veya migration 041_StokHareket
 -- ------------------------------------------------------------
 
 -- RefreshToken: düz metin Token → TokenHash (eski oturumlar sıfırlanır)
@@ -1037,3 +1419,9 @@ BEGIN
     EXECUTE 'CREATE INDEX IF NOT EXISTS "IX_Cari_TcKimlikNo" ON "Cari" ("TcKimlikNo")';
 END
 $cari_v11$;
+
+-- Cari ticari roller (Müşteri / Tedarikçi) — eşdeğer: 011_CariMusteriTedarikci
+ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "MusteriMi" BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "TedarikciMi" BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE INDEX IF NOT EXISTS "IX_Cari_MusteriMi" ON "Cari" ("MusteriMi");
+CREATE INDEX IF NOT EXISTS "IX_Cari_TedarikciMi" ON "Cari" ("TedarikciMi");

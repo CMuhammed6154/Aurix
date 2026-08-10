@@ -2,6 +2,7 @@ export const SayfaKodlari = {
   DASHBOARD: 'DASHBOARD',
   CARI: 'CARI',
   URUN: 'URUN',
+  TAMIR: 'TAMIR',
   STOK: 'STOK',
   ALIS: 'ALIS',
   SATIS: 'SATIS',
@@ -47,7 +48,19 @@ export function yetkiEsdegerleri(kod: string): string[] {
     if (aksiyon.toLowerCase() === 'goruntule') {
       sonuc.add(`${sayfa}_GORUNTULE`)
     } else if (
-      ['Ekle', 'Guncelle', 'Sil', 'Hareket', 'Olustur'].includes(aksiyon)
+      [
+        'Ekle',
+        'Guncelle',
+        'Sil',
+        'Hareket',
+        'Olustur',
+        'PasifYap',
+        'HareketGoruntule',
+        'HareketEkle',
+        'HareketDuzenle',
+        'DurumGuncelle',
+        'TeslimEt',
+      ].includes(aksiyon)
     ) {
       sonuc.add(`${sayfa}_DUZENLE`)
       sonuc.add(`${modul}.Ekle`)
@@ -55,6 +68,23 @@ export function yetkiEsdegerleri(kod: string): string[] {
       sonuc.add(`${modul}.Sil`)
       if (modul === 'Stok') {
         sonuc.add('Stok.Hareket')
+      }
+      if (modul === 'Cari') {
+        sonuc.add('Cari.PasifYap')
+        sonuc.add('Cari.HareketGoruntule')
+        sonuc.add('Cari.HareketEkle')
+        sonuc.add('Cari.HareketDuzenle')
+        if (aksiyon === 'HareketGoruntule') {
+          sonuc.add('Cari.Goruntule')
+          sonuc.add(`${sayfa}_GORUNTULE`)
+        }
+      }
+      if (modul === 'Urun') {
+        sonuc.add('Urun.PasifYap')
+      }
+      if (modul === 'Tamir') {
+        sonuc.add('Tamir.DurumGuncelle')
+        sonuc.add('Tamir.TeslimEt')
       }
       if (modul === 'Satis' || modul === 'Alis') {
         sonuc.add(`${modul}.Olustur`)
@@ -71,6 +101,16 @@ export function yetkiEsdegerleri(kod: string): string[] {
     sonuc.add(`${modul}.Sil`)
     if (sayfa === 'STOK') {
       sonuc.add('Stok.Hareket')
+    }
+    if (sayfa === 'CARI') {
+      sonuc.add('Cari.PasifYap')
+    }
+    if (sayfa === 'URUN') {
+      sonuc.add('Urun.PasifYap')
+    }
+    if (sayfa === 'TAMIR') {
+      sonuc.add('Tamir.DurumGuncelle')
+      sonuc.add('Tamir.TeslimEt')
     }
     if (sayfa === 'SATIS' || sayfa === 'ALIS') {
       sonuc.add(`${modul}.Olustur`)
@@ -118,6 +158,7 @@ function sayfaModulAdi(sayfaKodu: string): string {
     CARI: 'Cari',
     STOK: 'Stok',
     URUN: 'Urun',
+    TAMIR: 'Tamir',
     SATIS: 'Satis',
     ALIS: 'Alis',
     KASA: 'Kasa',
@@ -139,6 +180,21 @@ export const YetkiKodlari = {
     Ekle: 'Cari.Ekle',
     Guncelle: 'Cari.Guncelle',
     Sil: 'Cari.Sil',
+  },
+  Urun: {
+    Goruntule: 'Urun.Goruntule',
+    Ekle: 'Urun.Ekle',
+    Guncelle: 'Urun.Guncelle',
+    Sil: 'Urun.Sil',
+    PasifYap: 'Urun.PasifYap',
+  },
+  Tamir: {
+    Goruntule: 'Tamir.Goruntule',
+    Ekle: 'Tamir.Ekle',
+    Guncelle: 'Tamir.Guncelle',
+    Sil: 'Tamir.Sil',
+    DurumGuncelle: 'Tamir.DurumGuncelle',
+    TeslimEt: 'Tamir.TeslimEt',
   },
   Stok: {
     Goruntule: 'Stok.Goruntule',
@@ -175,6 +231,8 @@ export const YetkiKodlari = {
   CARI_DUZENLE: 'CARI_DUZENLE',
   URUN_GORUNTULE: 'URUN_GORUNTULE',
   URUN_DUZENLE: 'URUN_DUZENLE',
+  TAMIR_GORUNTULE: 'TAMIR_GORUNTULE',
+  TAMIR_DUZENLE: 'TAMIR_DUZENLE',
   STOK_GORUNTULE: 'STOK_GORUNTULE',
   STOK_DUZENLE: 'STOK_DUZENLE',
   SATIS_GORUNTULE: 'SATIS_GORUNTULE',

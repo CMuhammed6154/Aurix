@@ -16,6 +16,8 @@ public interface ICariRepository : IFirmaDbRepository<Cari>
         string? arama = null,
         string? cariTipi = null,
         bool? aktifMi = true,
+        bool? musteriMi = null,
+        bool? tedarikciMi = null,
         int limit = 50,
         int offset = 0,
         CancellationToken iptalToken = default);

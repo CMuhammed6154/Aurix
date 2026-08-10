@@ -10,7 +10,7 @@ function CariForm() {
   )
 
   return (
-    <div className="ax-page">
+    <div className="ax-page ax-cari-sayfa">
       <div className="ax-page__header">
         <div>
           <h1>{f.duzenlemeMi ? 'Cari Düzenle' : 'Yeni Cari'}</h1>

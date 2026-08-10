@@ -31,11 +31,14 @@ public sealed class CariController : ControllerBase
         [FromQuery] string? arama = null,
         [FromQuery] string? cariTipi = null,
         [FromQuery] bool? aktifMi = true,
+        [FromQuery] bool? musteriMi = null,
+        [FromQuery] bool? tedarikciMi = null,
         [FromQuery] int sayfa = 1,
         [FromQuery] int sayfaBoyutu = 20,
         CancellationToken iptalToken = default)
     {
-        var veri = await _servis.ListeleAsync(arama, cariTipi, aktifMi, sayfa, sayfaBoyutu, iptalToken);
+        var veri = await _servis.ListeleAsync(
+            arama, cariTipi, aktifMi, musteriMi, tedarikciMi, sayfa, sayfaBoyutu, iptalToken);
         return Ok(veri);
     }
 
@@ -79,12 +82,26 @@ public sealed class CariController : ControllerBase
 
     /// <summary>Cariyi pasife alır (fiziksel silme yok).</summary>
     [HttpPatch("{id:int}/pasif")]
-    [FirmaYetkiGerekli(YetkiKodlari.Cari.Guncelle, YetkiKodlari.Cari.Sil)]
+    [FirmaYetkiGerekli(YetkiKodlari.Cari.PasifYap, YetkiKodlari.Cari.Guncelle, YetkiKodlari.Cari.Sil)]
     [ProducesResponseType(typeof(CariDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CariDto>> PasifYap(int id, CancellationToken iptalToken = default)
     {
         var kayit = await _servis.PasifYapAsync(id, iptalToken);
+        return Ok(kayit);
+    }
+
+    /// <summary>Cari aktif/pasif durumunu ayarlar.</summary>
+    [HttpPatch("{id:int}/aktif-pasif")]
+    [FirmaYetkiGerekli(YetkiKodlari.Cari.PasifYap, YetkiKodlari.Cari.Guncelle, YetkiKodlari.Cari.Sil)]
+    [ProducesResponseType(typeof(CariDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CariDto>> AktifPasif(
+        int id,
+        [FromBody] CariAktifPasifDto dto,
+        CancellationToken iptalToken = default)
+    {
+        var kayit = await _servis.AktifPasifAyarlaAsync(id, dto.AktifMi, iptalToken);
         return Ok(kayit);
     }
 
@@ -209,7 +226,7 @@ public sealed class CariController : ControllerBase
     /// Tarih aralığı ve hareket tipi ile filtrelenebilir.
     /// </summary>
     [HttpGet("{id:int}/hareketler")]
-    [FirmaYetkiGerekli(YetkiKodlari.Cari.Goruntule)]
+    [FirmaYetkiGerekli(YetkiKodlari.Cari.HareketGoruntule, YetkiKodlari.Cari.Goruntule)]
     [ProducesResponseType(typeof(CariHareketSayfaDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<CariHareketSayfaDto>> HareketListele(
         int id,
@@ -237,7 +254,7 @@ public sealed class CariController : ControllerBase
     /// Satış/Alış/Kasa modülleri devreye girene kadar bakiye girişi için kullanılır.
     /// </summary>
     [HttpPost("{id:int}/hareketler")]
-    [FirmaYetkiGerekli(YetkiKodlari.Cari.Guncelle)]
+    [FirmaYetkiGerekli(YetkiKodlari.Cari.HareketEkle, YetkiKodlari.Cari.Guncelle)]
     [ProducesResponseType(typeof(CariHareketDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]

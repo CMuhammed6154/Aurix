@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using Aurix.Application.Authorization;
@@ -257,7 +257,13 @@ builder.Services.AddScoped<IFirmaOturumBaglantiServisi, FirmaOturumBaglantiServi
 builder.Services.AddScoped<IFirmaKullaniciRepository, FirmaKullaniciRepository>();
 builder.Services.AddScoped<IFirmaRolRepository, FirmaRolRepository>();
 builder.Services.AddScoped<ICariRepository, CariRepository>();
+builder.Services.AddScoped<IUrunRepository, UrunRepository>();
+builder.Services.AddScoped<ITamirRepository, TamirRepository>();
+builder.Services.AddScoped<IStokRepository, StokRepository>();
 builder.Services.AddScoped<ICariYonetimServisi, CariYonetimServisi>();
+builder.Services.AddScoped<IUrunYonetimServisi, UrunYonetimServisi>();
+builder.Services.AddScoped<ITamirYonetimServisi, TamirYonetimServisi>();
+builder.Services.AddScoped<IStokYonetimServisi, StokYonetimServisi>();
 builder.Services.AddScoped<IFirmaKullaniciYonetimServisi, FirmaKullaniciYonetimServisi>();
 builder.Services.AddScoped<IFirmaRolYonetimServisi, FirmaRolYonetimServisi>();
 builder.Services.AddScoped<IFirmaYetkiYonetimServisi, FirmaYetkiYonetimServisi>();

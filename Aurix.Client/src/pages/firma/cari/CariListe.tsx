@@ -8,15 +8,17 @@ function CariListe() {
   const c = useCariler()
 
   return (
-    <div className="ax-page">
+    <div className="ax-page ax-cari-sayfa">
       <div className="ax-page__header">
         <div>
           <h1>Cari</h1>
           <p>Müşteri ve tedarikçi kartlarını yönetin.</p>
         </div>
-        <Button variant="primary" onClick={() => navigate('/firma/cari/yeni')}>
-          Yeni Cari
-        </Button>
+        <div className="ax-cari-sayfa__aksiyonlar">
+          <Button variant="primary" onClick={() => navigate('/firma/cari/yeni')}>
+            Yeni Cari
+          </Button>
+        </div>
       </div>
 
       {c.hata && <div className="hata">{c.hata}</div>}

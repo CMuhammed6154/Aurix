@@ -16,8 +16,12 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
     public int FirmaId { get; set; }
     /// <summary>Sistem üretimi — örn. CR000001. Kullanıcı değiştirmez.</summary>
     public string CariNo { get; set; } = string.Empty;
-    /// <summary>DB VARCHAR — <see cref="CariTipleri"/> (Kisi | Firma).</summary>
+    /// <summary>DB VARCHAR — <see cref="CariTipleri"/> (Kisi | Firma). Kimlik tipi.</summary>
     public string CariTipi { get; set; } = CariTipleri.Kisi;
+    /// <summary>Ticari rol: müşteri. Tedarikçi ile birlikte seçilebilir; ikisi de false = Diğer.</summary>
+    public bool MusteriMi { get; set; } = true;
+    /// <summary>Ticari rol: tedarikçi.</summary>
+    public bool TedarikciMi { get; set; }
     public string AdSoyad { get; set; } = string.Empty;
     public string FirmaAdi { get; set; } = string.Empty;
     public string Unvan { get; set; } = string.Empty;
@@ -51,6 +55,30 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
     public DateTime? GuncellemeTarihi { get; set; }
 
     public CariTipi Tip => ValueObjects.CariTipi.Olustur(CariTipi);
+
+    /// <summary>Müşteri / Tedarikçi / Müşteri+Tedarikçi / Diğer.</summary>
+    public string TicariRolEtiket
+    {
+        get
+        {
+            if (MusteriMi && TedarikciMi)
+            {
+                return "Müşteri / Tedarikçi";
+            }
+
+            if (MusteriMi)
+            {
+                return "Müşteri";
+            }
+
+            if (TedarikciMi)
+            {
+                return "Tedarikçi";
+            }
+
+            return "Diğer";
+        }
+    }
 
     /// <summary>
     /// Listelerde gösterilecek ad.
@@ -109,7 +137,9 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         string? ozelKod2 = null,
         decimal? riskLimiti = null,
         int? vadeGun = null,
-        string? aciklama = null)
+        string? aciklama = null,
+        bool musteriMi = true,
+        bool tedarikciMi = false)
     {
         if (firmaId <= 0)
         {
@@ -132,6 +162,8 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
             FirmaId = firmaId,
             CariNo = cariNo.Trim(),
             CariTipi = tip.Deger,
+            MusteriMi = musteriMi,
+            TedarikciMi = tedarikciMi,
             AdSoyad = tip.KisiMi ? (adSoyad ?? string.Empty).Trim() : string.Empty,
             FirmaAdi = tip.FirmaMi ? (firmaAdi ?? string.Empty).Trim() : string.Empty,
             Unvan = tip.FirmaMi ? (unvan ?? string.Empty).Trim() : string.Empty,
@@ -181,7 +213,9 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         string? ozelKod2 = null,
         decimal? riskLimiti = null,
         int? vadeGun = null,
-        string? aciklama = null)
+        string? aciklama = null,
+        bool musteriMi = true,
+        bool tedarikciMi = false)
     {
         CariKurallari.IslemIcinAktifOlmali(this);
         if (guncelleyenKullaniciId <= 0)
@@ -195,6 +229,8 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         CariKurallari.TicariAlanlariDogrula(riskLimiti, vadeGun);
 
         CariTipi = tip.Deger;
+        MusteriMi = musteriMi;
+        TedarikciMi = tedarikciMi;
         AdSoyad = tip.KisiMi ? (adSoyad ?? string.Empty).Trim() : string.Empty;
         FirmaAdi = tip.FirmaMi ? (firmaAdi ?? string.Empty).Trim() : string.Empty;
         Unvan = tip.FirmaMi ? (unvan ?? string.Empty).Trim() : string.Empty;

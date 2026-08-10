@@ -11,6 +11,7 @@ public class FirmaSemaOlusturucu
         ("DASHBOARD", "Dashboard", 10),
         ("CARI", "Cari", 20),
         ("URUN", "Ürünler", 30),
+        ("TAMIR", "Tamir / Servis", 35),
         ("STOK", "Stok", 40),
         ("ALIS", "Alış", 45),
         ("SATIS", "Satış", 50),
@@ -414,16 +415,16 @@ public class FirmaSemaOlusturucu
 
     private static async Task SatisPersoneliYetkileriniAtaAsync(NpgsqlConnection baglanti)
     {
-        // Dashboard, Cari (görüntüle), Satış (tam), Kasa (tam), Rapor (görüntüle)
+        // Dashboard, Cari (görüntüle), Satış (tam), Kasa (tam), Tamir (tam), Rapor (görüntüle)
         await using var komut = new NpgsqlCommand(
             """
             INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
             SELECT r."Id", s."Id", TRUE,
-                   CASE WHEN s."SayfaKodu" IN ('SATIS', 'KASA') THEN TRUE ELSE FALSE END
+                   CASE WHEN s."SayfaKodu" IN ('SATIS', 'KASA', 'TAMIR') THEN TRUE ELSE FALSE END
             FROM "Rol" r
             CROSS JOIN "Sayfa" s
             WHERE r."RolAdi" = @rolAdi
-              AND s."SayfaKodu" IN ('DASHBOARD', 'CARI', 'SATIS', 'KASA', 'RAPOR')
+              AND s."SayfaKodu" IN ('DASHBOARD', 'CARI', 'SATIS', 'KASA', 'RAPOR', 'TAMIR')
             """, baglanti);
         komut.Parameters.AddWithValue("rolAdi", ErpVarsayilanRoller.SatisPersoneli);
         await komut.ExecuteNonQueryAsync();
@@ -447,7 +448,7 @@ public class FirmaSemaOlusturucu
 
     private static async Task MuhasebeYetkileriniAtaAsync(NpgsqlConnection baglanti)
     {
-        // Cari/Kasa/Rapor tam; Alış/Satış görüntüle
+        // Cari/Kasa/Rapor tam; Alış/Satış/Tamir görüntüle
         await using var komut = new NpgsqlCommand(
             """
             INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
@@ -456,7 +457,7 @@ public class FirmaSemaOlusturucu
             FROM "Rol" r
             CROSS JOIN "Sayfa" s
             WHERE r."RolAdi" = @rolAdi
-              AND s."SayfaKodu" IN ('DASHBOARD', 'CARI', 'KASA', 'RAPOR', 'ALIS', 'SATIS')
+              AND s."SayfaKodu" IN ('DASHBOARD', 'CARI', 'KASA', 'RAPOR', 'ALIS', 'SATIS', 'TAMIR')
             """, baglanti);
         komut.Parameters.AddWithValue("rolAdi", ErpVarsayilanRoller.Muhasebe);
         await komut.ExecuteNonQueryAsync();

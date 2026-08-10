@@ -22,7 +22,14 @@ const menuOgeleri: MenuOgesi[] = [
       { yol: '/firma/cari/yeni', etiket: 'Yeni Cari' },
     ],
   },
-  { yol: '/firma/urunler', etiket: 'Ürünler', sayfaKodu: SayfaKodlari.URUN },
+  { yol: '/firma/urunler', etiket: 'Ürünler', sayfaKodu: SayfaKodlari.URUN, altMenuler: [
+      { yol: '/firma/urunler', etiket: 'Ürün Listesi', tamEslesme: true },
+      { yol: '/firma/urunler/yeni', etiket: 'Yeni Ürün' },
+    ] },
+  { yol: '/firma/tamir', etiket: 'Tamir / Servis', sayfaKodu: SayfaKodlari.TAMIR, altMenuler: [
+      { yol: '/firma/tamir', etiket: 'Tamir Listesi', tamEslesme: true },
+      { yol: '/firma/tamir/yeni', etiket: 'Yeni Tamir' },
+    ] },
   { yol: '/firma/stok', etiket: 'Stok', sayfaKodu: SayfaKodlari.STOK },
   { yol: '/firma/alis', etiket: 'Alış', sayfaKodu: SayfaKodlari.ALIS },
   { yol: '/firma/satis', etiket: 'Satış', sayfaKodu: SayfaKodlari.SATIS },

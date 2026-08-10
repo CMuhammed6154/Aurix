@@ -1,0 +1,521 @@
+using Aurix.Application.Interfaces;
+using Aurix.Domain.Entities;
+using Aurix.Domain.ValueObjects;
+using Aurix.Infrastructure.FirmaDatabase.Transaction;
+
+namespace Aurix.Infrastructure.Data;
+
+/// <summary>Firma DB şube bazlı stok bakiyesi ve stok hareketleri (Dapper).</summary>
+public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
+{
+    private const string IslemStokOlustur = "StokOlustur";
+    private const string IslemStokGuncelle = "StokGuncelle";
+    private const string IslemStokHareketUygula = "StokHareketUygula";
+
+    public StokRepository(
+        IFirmaDbBaglantiFabrikasi baglantiFabrikasi,
+        IFirmaDbTransactionServisi transactionServisi)
+        : base(baglantiFabrikasi, transactionServisi)
+    {
+    }
+
+    public async Task<(IReadOnlyList<StokListeSatir> Liste, int Toplam)> ListeleAsync(
+        int firmaId,
+        IReadOnlyList<int> yetkiliSubeIdleri,
+        string? arama = null,
+        int? subeId = null,
+        int? urunId = null,
+        int limit = 50,
+        int offset = 0,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (yetkiliSubeIdleri is null || yetkiliSubeIdleri.Count == 0)
+        {
+            return (Array.Empty<StokListeSatir>(), 0);
+        }
+
+        var yetkili = yetkiliSubeIdleri.Where(id => id > 0).Distinct().ToArray();
+        if (yetkili.Length == 0)
+        {
+            return (Array.Empty<StokListeSatir>(), 0);
+        }
+
+        var (lim, off) = LimitOffsetNormalize(limit, offset);
+        var aramaMetin = NormalizeArama(arama);
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+
+        const string where =
+            """
+            WHERE s."FirmaId" = @firmaId
+              AND s."SubeId" = ANY(@yetkili)
+              AND (@subeId IS NULL OR s."SubeId" = @subeId)
+              AND (@urunId IS NULL OR s."UrunId" = @urunId)
+              AND (
+                    @arama IS NULL
+                    OR u."UrunNo" ILIKE @arama
+                    OR u."UrunAdi" ILIKE @arama
+                    OR sub."SubeAdi" ILIKE @arama
+                  )
+            """;
+
+        var parametre = new
+        {
+            firmaId,
+            yetkili,
+            subeId,
+            urunId,
+            arama = aramaMetin,
+            limit = lim,
+            offset = off
+        };
+
+        var toplam = await oturum.SkalerAsync<int>(
+            $"""
+            SELECT COUNT(*)::int
+            FROM "Stok" s
+            INNER JOIN "Urun" u ON u."Id" = s."UrunId" AND u."FirmaId" = s."FirmaId"
+            LEFT JOIN "Subeler" sub ON sub."Id" = s."SubeId"
+            {where}
+            """,
+            parametre,
+            iptalToken);
+
+        var liste = await oturum.SorgulaAsync<StokListeSatir>(
+            $"""
+            SELECT s."Id", s."UrunId", u."UrunNo", u."UrunAdi",
+                   s."SubeId", sub."SubeAdi",
+                   s."Miktar", s."Gram", s."HasGram"
+            FROM "Stok" s
+            INNER JOIN "Urun" u ON u."Id" = s."UrunId" AND u."FirmaId" = s."FirmaId"
+            LEFT JOIN "Subeler" sub ON sub."Id" = s."SubeId"
+            {where}
+            ORDER BY u."UrunNo", s."SubeId", s."Id"
+            LIMIT @limit OFFSET @offset
+            """,
+            parametre,
+            iptalToken);
+
+        return (liste, toplam);
+    }
+
+    public async Task<StokDetaySatir?> GetirAsync(
+        int firmaId,
+        int id,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (id <= 0)
+        {
+            return null;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.TekVeyaVarsayilanAsync<StokDetaySatir>(
+            """
+            SELECT s."Id", s."FirmaId", s."SubeId", sub."SubeAdi",
+                   s."UrunId", u."UrunNo", u."UrunAdi", u."AktifMi" AS "UrunAktifMi",
+                   s."Miktar", s."Gram", s."HasGram", s."AktifMi",
+                   s."OlusturmaTarihi", s."GuncellemeTarihi"
+            FROM "Stok" s
+            INNER JOIN "Urun" u ON u."Id" = s."UrunId" AND u."FirmaId" = s."FirmaId"
+            LEFT JOIN "Subeler" sub ON sub."Id" = s."SubeId"
+            WHERE s."Id" = @id AND s."FirmaId" = @firmaId
+            """,
+            new { id, firmaId },
+            iptalToken);
+    }
+
+    public async Task<Stok?> GetirEntityAsync(
+        int firmaId,
+        int id,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (id <= 0)
+        {
+            return null;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.TekVeyaVarsayilanAsync<Stok>(
+            """
+            SELECT "Id", "FirmaId", "SubeId", "UrunId",
+                   "Miktar", "Gram", "HasGram", "AktifMi",
+                   "OlusturanKullaniciId", "OlusturmaTarihi",
+                   "GuncelleyenKullaniciId", "GuncellemeTarihi"
+            FROM "Stok"
+            WHERE "Id" = @id AND "FirmaId" = @firmaId
+            """,
+            new { id, firmaId },
+            iptalToken);
+    }
+
+    public async Task<Stok?> GetirSubeUrunAsync(
+        int firmaId,
+        int subeId,
+        int urunId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (subeId <= 0 || urunId <= 0)
+        {
+            return null;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.TekVeyaVarsayilanAsync<Stok>(
+            """
+            SELECT "Id", "FirmaId", "SubeId", "UrunId",
+                   "Miktar", "Gram", "HasGram", "AktifMi",
+                   "OlusturanKullaniciId", "OlusturmaTarihi",
+                   "GuncelleyenKullaniciId", "GuncellemeTarihi"
+            FROM "Stok"
+            WHERE "FirmaId" = @firmaId AND "SubeId" = @subeId AND "UrunId" = @urunId
+            """,
+            new { firmaId, subeId, urunId },
+            iptalToken);
+    }
+
+    public Task<int> OlusturAsync(Stok stok, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(stok);
+        FirmaIdDogrula(stok.FirmaId);
+        if (stok.OlusturanKullaniciId is null or <= 0)
+        {
+            throw new ArgumentException("OlusturanKullaniciId geçersiz.", nameof(stok));
+        }
+
+        return CalistirIslemAsync(
+            IslemStokOlustur,
+            async (kapsam, ct) =>
+            {
+                var id = await kapsam.SkalerAsync<int>(
+                    """
+                    INSERT INTO "Stok"
+                    (
+                        "FirmaId", "SubeId", "UrunId",
+                        "Miktar", "Gram", "HasGram",
+                        "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi"
+                    )
+                    VALUES
+                    (
+                        @FirmaId, @SubeId, @UrunId,
+                        @Miktar, @Gram, @HasGram,
+                        @AktifMi, @OlusturanKullaniciId, @OlusturmaTarihi
+                    )
+                    RETURNING "Id"
+                    """,
+                    stok,
+                    ct);
+                stok.Id = id;
+                return id;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> GuncelleAsync(Stok stok, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(stok);
+        FirmaIdDogrula(stok.FirmaId);
+        if (stok.Id <= 0)
+        {
+            throw new ArgumentException("Id geçersiz.", nameof(stok));
+        }
+
+        return CalistirIslemAsync(
+            IslemStokGuncelle,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    UPDATE "Stok" SET
+                        "Miktar" = @Miktar,
+                        "Gram" = @Gram,
+                        "HasGram" = @HasGram,
+                        "AktifMi" = @AktifMi,
+                        "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
+                        "GuncellemeTarihi" = @GuncellemeTarihi
+                    WHERE "Id" = @Id AND "FirmaId" = @FirmaId
+                    """,
+                    stok,
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public async Task<bool> SubeVarMiAsync(int subeId, CancellationToken iptalToken = default)
+    {
+        if (subeId <= 0)
+        {
+            return false;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        var adet = await oturum.SkalerAsync<int>(
+            """SELECT COUNT(*)::int FROM "Subeler" WHERE "Id" = @subeId AND "AktifMi" = TRUE""",
+            new { subeId },
+            iptalToken);
+        return adet > 0;
+    }
+
+    public async Task<(IReadOnlyList<StokHareketListeSatir> Liste, int Toplam)> HareketleriListeleAsync(
+        int firmaId,
+        IReadOnlyList<int> yetkiliSubeIdleri,
+        int? urunId = null,
+        int? subeId = null,
+        string? hareketTipi = null,
+        string? kaynakTipi = null,
+        DateTime? baslangicTarihi = null,
+        DateTime? bitisTarihi = null,
+        int limit = 50,
+        int offset = 0,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (yetkiliSubeIdleri is null || yetkiliSubeIdleri.Count == 0)
+        {
+            return (Array.Empty<StokHareketListeSatir>(), 0);
+        }
+
+        var yetkili = yetkiliSubeIdleri.Where(id => id > 0).Distinct().ToArray();
+        if (yetkili.Length == 0)
+        {
+            return (Array.Empty<StokHareketListeSatir>(), 0);
+        }
+
+        var (lim, off) = LimitOffsetNormalize(limit, offset);
+        var tip = string.IsNullOrWhiteSpace(hareketTipi) ? null : hareketTipi.Trim();
+        var kaynak = string.IsNullOrWhiteSpace(kaynakTipi) ? null : kaynakTipi.Trim();
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+
+        const string where =
+            """
+            WHERE h."FirmaId" = @firmaId
+              AND h."SubeId" = ANY(@yetkili)
+              AND (@subeId IS NULL OR h."SubeId" = @subeId)
+              AND (@urunId IS NULL OR h."UrunId" = @urunId)
+              AND (@hareketTipi IS NULL OR h."HareketTipi" = @hareketTipi)
+              AND (@kaynakTipi IS NULL OR h."KaynakTipi" = @kaynakTipi)
+              AND (@baslangicTarihi::timestamp IS NULL OR h."HareketTarihi" >= @baslangicTarihi::timestamp)
+              AND (@bitisTarihi::timestamp IS NULL OR h."HareketTarihi" < @bitisTarihi::timestamp)
+            """;
+
+        var parametre = new
+        {
+            firmaId,
+            yetkili,
+            subeId,
+            urunId,
+            hareketTipi = tip,
+            kaynakTipi = kaynak,
+            baslangicTarihi,
+            bitisTarihi,
+            limit = lim,
+            offset = off
+        };
+
+        var toplam = await oturum.SkalerAsync<int>(
+            $"""SELECT COUNT(*)::int FROM "StokHareket" h {where}""",
+            parametre,
+            iptalToken);
+
+        var liste = await oturum.SorgulaAsync<StokHareketListeSatir>(
+            $"""
+            SELECT h."Id", h."UrunId", u."UrunNo", u."UrunAdi",
+                   h."SubeId", sub."SubeAdi",
+                   h."HareketTipi", h."Miktar", h."Gram", h."HasGram",
+                   h."HareketTarihi", h."KaynakTipi", h."KaynakId", h."Aciklama"
+            FROM "StokHareket" h
+            INNER JOIN "Urun" u ON u."Id" = h."UrunId" AND u."FirmaId" = h."FirmaId"
+            LEFT JOIN "Subeler" sub ON sub."Id" = h."SubeId"
+            {where}
+            ORDER BY h."HareketTarihi" DESC, h."Id" DESC
+            LIMIT @limit OFFSET @offset
+            """,
+            parametre,
+            iptalToken);
+
+        return (liste, toplam);
+    }
+
+    public async Task<StokHareketDetaySatir?> HareketGetirAsync(
+        int firmaId,
+        int hareketId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (hareketId <= 0)
+        {
+            return null;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.TekVeyaVarsayilanAsync<StokHareketDetaySatir>(
+            """
+            SELECT h."Id", h."FirmaId", h."SubeId", sub."SubeAdi",
+                   h."UrunId", u."UrunNo", u."UrunAdi",
+                   h."HareketTipi", h."Miktar", h."Gram", h."HasGram",
+                   h."HareketTarihi", h."Aciklama", h."KaynakTipi", h."KaynakId",
+                   h."OlusturanKullaniciId", h."OlusturmaTarihi"
+            FROM "StokHareket" h
+            INNER JOIN "Urun" u ON u."Id" = h."UrunId" AND u."FirmaId" = h."FirmaId"
+            LEFT JOIN "Subeler" sub ON sub."Id" = h."SubeId"
+            WHERE h."Id" = @hareketId AND h."FirmaId" = @firmaId
+            """,
+            new { hareketId, firmaId },
+            iptalToken);
+    }
+
+    public Task<int> HareketUygulaAsync(StokHareket hareket, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(hareket);
+        FirmaIdDogrula(hareket.FirmaId);
+
+        return CalistirIslemAsync(
+            IslemStokHareketUygula,
+            async (kapsam, ct) =>
+            {
+                var stok = await kapsam.TekVeyaVarsayilanAsync<Stok>(
+                    """
+                    SELECT "Id", "FirmaId", "SubeId", "UrunId",
+                           "Miktar", "Gram", "HasGram", "AktifMi",
+                           "OlusturanKullaniciId", "OlusturmaTarihi",
+                           "GuncelleyenKullaniciId", "GuncellemeTarihi"
+                    FROM "Stok"
+                    WHERE "FirmaId" = @firmaId AND "SubeId" = @subeId AND "UrunId" = @urunId
+                    FOR UPDATE
+                    """,
+                    new
+                    {
+                        firmaId = hareket.FirmaId,
+                        subeId = hareket.SubeId,
+                        urunId = hareket.UrunId
+                    },
+                    ct);
+
+                if (stok is null)
+                {
+                    if (StokHareketTipleri.BakiyeAzaltirMi(hareket.HareketTipi))
+                    {
+                        throw new InvalidOperationException(
+                            "Şubede stok kaydı yok; çıkış yapılamaz.");
+                    }
+
+                    stok = Stok.Olustur(
+                        hareket.FirmaId,
+                        hareket.SubeId,
+                        hareket.UrunId,
+                        hareket.OlusturanKullaniciId,
+                        miktar: 0,
+                        gram: null,
+                        hasGram: null,
+                        urunAktifMi: true);
+
+                    stok.HareketUygula(
+                        hareket.HareketTipi,
+                        hareket.Miktar,
+                        hareket.Gram,
+                        hareket.HasGram,
+                        hareket.OlusturanKullaniciId);
+
+                    var yeniId = await kapsam.SkalerAsync<int>(
+                        """
+                        INSERT INTO "Stok"
+                        (
+                            "FirmaId", "SubeId", "UrunId",
+                            "Miktar", "Gram", "HasGram",
+                            "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi",
+                            "GuncelleyenKullaniciId", "GuncellemeTarihi"
+                        )
+                        VALUES
+                        (
+                            @FirmaId, @SubeId, @UrunId,
+                            @Miktar, @Gram, @HasGram,
+                            @AktifMi, @OlusturanKullaniciId, @OlusturmaTarihi,
+                            @GuncelleyenKullaniciId, @GuncellemeTarihi
+                        )
+                        RETURNING "Id"
+                        """,
+                        stok,
+                        ct);
+                    stok.Id = yeniId;
+                }
+                else
+                {
+                    stok.HareketUygula(
+                        hareket.HareketTipi,
+                        hareket.Miktar,
+                        hareket.Gram,
+                        hareket.HasGram,
+                        hareket.OlusturanKullaniciId);
+
+                    await kapsam.YurutAsync(
+                        """
+                        UPDATE "Stok" SET
+                            "Miktar" = @Miktar,
+                            "Gram" = @Gram,
+                            "HasGram" = @HasGram,
+                            "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
+                            "GuncellemeTarihi" = @GuncellemeTarihi
+                        WHERE "Id" = @Id AND "FirmaId" = @FirmaId
+                        """,
+                        stok,
+                        ct);
+                }
+
+                var hareketId = await kapsam.SkalerAsync<int>(
+                    """
+                    INSERT INTO "StokHareket"
+                    (
+                        "FirmaId", "SubeId", "UrunId", "HareketTipi",
+                        "Miktar", "Gram", "HasGram", "HareketTarihi",
+                        "Aciklama", "KaynakTipi", "KaynakId",
+                        "OlusturanKullaniciId", "OlusturmaTarihi"
+                    )
+                    VALUES
+                    (
+                        @FirmaId, @SubeId, @UrunId, @HareketTipi,
+                        @Miktar, @Gram, @HasGram, @HareketTarihi,
+                        @Aciklama, @KaynakTipi, @KaynakId,
+                        @OlusturanKullaniciId, @OlusturmaTarihi
+                    )
+                    RETURNING "Id"
+                    """,
+                    hareket,
+                    ct);
+
+                hareket.Id = hareketId;
+                return hareketId;
+            },
+            iptalToken: iptalToken);
+    }
+
+    private static void FirmaIdDogrula(int firmaId)
+    {
+        if (firmaId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(firmaId));
+        }
+    }
+
+    private static (int Limit, int Offset) LimitOffsetNormalize(int limit, int offset)
+    {
+        var lim = limit <= 0 ? 50 : Math.Min(limit, 200);
+        var off = offset < 0 ? 0 : offset;
+        return (lim, off);
+    }
+
+    private static string? NormalizeArama(string? arama)
+    {
+        if (string.IsNullOrWhiteSpace(arama))
+        {
+            return null;
+        }
+
+        return $"%{arama.Trim()}%";
+    }
+}

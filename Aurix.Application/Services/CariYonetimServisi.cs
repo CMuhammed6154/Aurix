@@ -29,6 +29,8 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         string? arama = null,
         string? cariTipi = null,
         bool? aktifMi = true,
+        bool? musteriMi = null,
+        bool? tedarikciMi = null,
         int sayfa = 1,
         int sayfaBoyutu = 20,
         CancellationToken iptalToken = default)
@@ -40,6 +42,8 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
             arama,
             cariTipi,
             aktifMi,
+            musteriMi,
+            tedarikciMi,
             b,
             (s - 1) * b,
             iptalToken);
@@ -116,7 +120,9 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
                 dto.OzelKod2,
                 dto.RiskLimiti,
                 dto.VadeGun,
-                dto.Aciklama);
+                dto.Aciklama,
+                dto.MusteriMi,
+                dto.TedarikciMi);
 
             await _cariRepository.EkleAsync(cari, iptalToken);
             var kayit = await _cariRepository.GetirAsync(ctx.FirmaId, cari.Id, iptalToken)
@@ -164,7 +170,9 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
                 dto.OzelKod2,
                 dto.RiskLimiti,
                 dto.VadeGun,
-                dto.Aciklama);
+                dto.Aciklama,
+                dto.MusteriMi,
+                dto.TedarikciMi);
 
             var ok = await _cariRepository.GuncelleAsync(cari, iptalToken);
             if (!ok)
@@ -184,16 +192,32 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
 
     public async Task<CariDto> PasifYapAsync(int id, CancellationToken iptalToken = default)
     {
+        return await AktifPasifAyarlaAsync(id, aktifMi: false, iptalToken);
+    }
+
+    public async Task<CariDto> AktifPasifAyarlaAsync(
+        int id,
+        bool aktifMi,
+        CancellationToken iptalToken = default)
+    {
         var ctx = BaglamAl();
         var cari = await CariGetirVeyaHataAsync(ctx.FirmaId, id, iptalToken);
 
         try
         {
-            cari.PasifeAl(ctx.KullaniciId);
+            if (aktifMi)
+            {
+                cari.AktifeAl(ctx.KullaniciId);
+            }
+            else
+            {
+                cari.PasifeAl(ctx.KullaniciId);
+            }
+
             var ok = await _cariRepository.GuncelleAsync(cari, iptalToken);
             if (!ok)
             {
-                throw new AurixNotFoundException("Cari pasife alınamadı.");
+                throw new AurixNotFoundException("Cari durum güncellenemedi.");
             }
 
             var kayit = await _cariRepository.GetirAsync(ctx.FirmaId, id, iptalToken)
@@ -555,12 +579,16 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         Id = c.Id,
         CariNo = c.CariNo,
         CariTipi = c.CariTipi,
+        MusteriMi = c.MusteriMi,
+        TedarikciMi = c.TedarikciMi,
+        TicariRolEtiket = c.TicariRolEtiket,
         GorunenAd = c.GorunenAd,
         AdSoyad = c.AdSoyad,
         FirmaAdi = c.FirmaAdi,
         Unvan = c.Unvan,
         KisaAdi = c.KisaAdi,
         Telefon = c.Telefon,
+        Email = c.Email,
         VergiNumarasi = c.VergiNumarasi,
         CariGrubu = c.CariGrubu,
         EntegrasyonDurumu = c.EntegrasyonDurumu,
@@ -573,6 +601,9 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         FirmaId = c.FirmaId,
         CariNo = c.CariNo,
         CariTipi = c.CariTipi,
+        MusteriMi = c.MusteriMi,
+        TedarikciMi = c.TedarikciMi,
+        TicariRolEtiket = c.TicariRolEtiket,
         AdSoyad = c.AdSoyad,
         FirmaAdi = c.FirmaAdi,
         Unvan = c.Unvan,

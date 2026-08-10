@@ -9,6 +9,8 @@ public interface ICariYonetimServisi
         string? arama = null,
         string? cariTipi = null,
         bool? aktifMi = true,
+        bool? musteriMi = null,
+        bool? tedarikciMi = null,
         int sayfa = 1,
         int sayfaBoyutu = 20,
         CancellationToken iptalToken = default);
@@ -21,6 +23,9 @@ public interface ICariYonetimServisi
 
     /// <summary>Fiziksel silme yok; AktifMi = false.</summary>
     Task<CariDto> PasifYapAsync(int id, CancellationToken iptalToken = default);
+
+    /// <summary>Aktif/pasif durumunu günceller.</summary>
+    Task<CariDto> AktifPasifAyarlaAsync(int id, bool aktifMi, CancellationToken iptalToken = default);
 
     /// <summary>
     /// Cariyi siler. Hareketi varsa engellenir (adres/yetkili CASCADE silinir).
