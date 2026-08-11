@@ -76,6 +76,52 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
         return DetayDtoMap(satir);
     }
 
+    public async Task<StokDto?> BakiyeGetirAsync(
+        int subeId,
+        int urunId,
+        CancellationToken iptalToken = default)
+    {
+        var ctx = BaglamAl();
+        SubeYetkisiniDogrula(subeId);
+
+        if (urunId <= 0)
+        {
+            throw new AurixValidationException("Ürün zorunludur.");
+        }
+
+        var urun = await _urunRepository.GetirAsync(ctx.FirmaId, urunId, iptalToken);
+        if (urun is null)
+        {
+            return null;
+        }
+
+        var mevcut = await _stokRepository.GetirSubeUrunAsync(ctx.FirmaId, subeId, urunId, iptalToken);
+        if (mevcut is not null)
+        {
+            var detay = await _stokRepository.GetirAsync(ctx.FirmaId, mevcut.Id, iptalToken);
+            if (detay is not null)
+            {
+                return DetayDtoMap(detay);
+            }
+        }
+
+        return new StokDto
+        {
+            Id = 0,
+            FirmaId = ctx.FirmaId,
+            SubeId = subeId,
+            UrunId = urun.Id,
+            UrunNo = urun.UrunNo,
+            UrunAdi = urun.UrunAdi,
+            UrunAktifMi = urun.AktifMi,
+            Miktar = 0,
+            Gram = null,
+            HasGram = null,
+            AktifMi = true,
+            OlusturmaTarihi = DateTime.UtcNow
+        };
+    }
+
     public async Task<SayfalamaYanit<StokHareketListeDto>> HareketListeleAsync(
         StokHareketFiltreDto? filtre = null,
         CancellationToken iptalToken = default)

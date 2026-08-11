@@ -31,6 +31,8 @@ public class YetkiKodlariTests
         var kodlar = YetkiKodlari.SayfadanUret("STOK", gorebilirMi: true, degistirebilirMi: true).ToList();
         Assert.Contains(YetkiKodlari.Stok.Goruntule, kodlar);
         Assert.Contains(YetkiKodlari.Stok.Hareket, kodlar);
+        Assert.Contains(YetkiKodlari.Stok.Giris, kodlar);
+        Assert.Contains(YetkiKodlari.Stok.Cikis, kodlar);
         Assert.Contains("STOK_DUZENLE", kodlar);
     }
 

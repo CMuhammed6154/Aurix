@@ -11,6 +11,12 @@ public interface IStokYonetimServisi
 
     Task<StokDto?> GetirAsync(int id, CancellationToken iptalToken = default);
 
+    /// <summary>Şube + ürün bakiyesi (yoksa miktar 0; şube yetkisi zorunlu).</summary>
+    Task<StokDto?> BakiyeGetirAsync(
+        int subeId,
+        int urunId,
+        CancellationToken iptalToken = default);
+
     Task<SayfalamaYanit<StokHareketListeDto>> HareketListeleAsync(
         StokHareketFiltreDto? filtre = null,
         CancellationToken iptalToken = default);

@@ -44,6 +44,20 @@ public sealed class StokController : ControllerBase
         return Ok(await _servis.ListeleAsync(filtre, iptalToken));
     }
 
+    /// <summary>Şube + ürün stok bakiyesi (kayıt yoksa miktar 0).</summary>
+    [HttpGet("bakiye")]
+    [FirmaYetkiGerekli(YetkiKodlari.Stok.Goruntule, YetkiKodlari.Stok.Giris, YetkiKodlari.Stok.Cikis, YetkiKodlari.Stok.Hareket)]
+    [ProducesResponseType(typeof(StokDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<StokDto>> BakiyeGetir(
+        [FromQuery] int subeId,
+        [FromQuery] int urunId,
+        CancellationToken iptalToken = default)
+    {
+        var kayit = await _servis.BakiyeGetirAsync(subeId, urunId, iptalToken);
+        return kayit is null ? NotFound() : Ok(kayit);
+    }
+
     /// <summary>Stok bakiye detayı (şube yetkisi zorunlu).</summary>
     [HttpGet("{id:int}")]
     [FirmaYetkiGerekli(YetkiKodlari.Stok.Goruntule)]
@@ -57,7 +71,7 @@ public sealed class StokController : ControllerBase
 
     /// <summary>Yetkili şubelerdeki stok hareketleri.</summary>
     [HttpGet("hareketler")]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Goruntule, YetkiKodlari.Stok.Hareket)]
+    [FirmaYetkiGerekli(YetkiKodlari.Stok.Goruntule, YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Giris, YetkiKodlari.Stok.Cikis)]
     [ProducesResponseType(typeof(SayfalamaYanit<StokHareketListeDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<SayfalamaYanit<StokHareketListeDto>>> HareketListele(
         [FromQuery] int? urunId = null,
@@ -86,7 +100,7 @@ public sealed class StokController : ControllerBase
 
     /// <summary>Stok hareket detayı.</summary>
     [HttpGet("hareketler/{hareketId:int}")]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Goruntule, YetkiKodlari.Stok.Hareket)]
+    [FirmaYetkiGerekli(YetkiKodlari.Stok.Goruntule, YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Giris, YetkiKodlari.Stok.Cikis)]
     [ProducesResponseType(typeof(StokHareketDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<StokHareketDto>> HareketGetir(
@@ -98,26 +112,52 @@ public sealed class StokController : ControllerBase
     }
 
     /// <summary>Manuel stok girişi (KaynakTipi = Manuel).</summary>
-    [HttpPost("hareketler/giris")]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Ekle)]
+    [HttpPost("giris")]
+    [FirmaYetkiGerekli(YetkiKodlari.Stok.Giris, YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Ekle)]
     [ProducesResponseType(typeof(StokHareketDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<ActionResult<StokHareketDto>> ManuelGiris(
+    public Task<ActionResult<StokHareketDto>> ManuelGiris(
         [FromBody] StokHareketManuelDto dto,
-        CancellationToken iptalToken = default)
-    {
-        return Ok(await _servis.ManuelGirisAsync(dto, iptalToken));
-    }
+        CancellationToken iptalToken = default) =>
+        ManuelGirisIc(dto, iptalToken);
+
+    /// <summary>Manuel stok girişi (alternatif route).</summary>
+    [HttpPost("hareketler/giris")]
+    [FirmaYetkiGerekli(YetkiKodlari.Stok.Giris, YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Ekle)]
+    [ProducesResponseType(typeof(StokHareketDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public Task<ActionResult<StokHareketDto>> ManuelGirisHareket(
+        [FromBody] StokHareketManuelDto dto,
+        CancellationToken iptalToken = default) =>
+        ManuelGirisIc(dto, iptalToken);
 
     /// <summary>Manuel stok çıkışı (KaynakTipi = Manuel).</summary>
-    [HttpPost("hareketler/cikis")]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Ekle)]
+    [HttpPost("cikis")]
+    [FirmaYetkiGerekli(YetkiKodlari.Stok.Cikis, YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Ekle)]
     [ProducesResponseType(typeof(StokHareketDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<ActionResult<StokHareketDto>> ManuelCikis(
+    public Task<ActionResult<StokHareketDto>> ManuelCikis(
         [FromBody] StokHareketManuelDto dto,
-        CancellationToken iptalToken = default)
-    {
-        return Ok(await _servis.ManuelCikisAsync(dto, iptalToken));
-    }
+        CancellationToken iptalToken = default) =>
+        ManuelCikisIc(dto, iptalToken);
+
+    /// <summary>Manuel stok çıkışı (alternatif route).</summary>
+    [HttpPost("hareketler/cikis")]
+    [FirmaYetkiGerekli(YetkiKodlari.Stok.Cikis, YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Ekle)]
+    [ProducesResponseType(typeof(StokHareketDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public Task<ActionResult<StokHareketDto>> ManuelCikisHareket(
+        [FromBody] StokHareketManuelDto dto,
+        CancellationToken iptalToken = default) =>
+        ManuelCikisIc(dto, iptalToken);
+
+    private async Task<ActionResult<StokHareketDto>> ManuelGirisIc(
+        StokHareketManuelDto dto,
+        CancellationToken iptalToken) =>
+        Ok(await _servis.ManuelGirisAsync(dto, iptalToken));
+
+    private async Task<ActionResult<StokHareketDto>> ManuelCikisIc(
+        StokHareketManuelDto dto,
+        CancellationToken iptalToken) =>
+        Ok(await _servis.ManuelCikisAsync(dto, iptalToken));
 }

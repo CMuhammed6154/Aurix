@@ -2767,3 +2767,62 @@
   }
 }
 
+/* ── Stok ─────────────────────────────────────────────── */
+
+.ax-stok-filtre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ax-space-2);
+  align-items: center;
+  width: 100%;
+}
+
+.ax-stok-filtre__sekmeler {
+  display: inline-flex;
+  gap: var(--ax-space-2);
+}
+
+.ax-stok-filtre__arama {
+  flex: 1 1 200px;
+  min-width: 160px;
+  max-width: 320px;
+}
+
+.ax-stok-satir-aksiyon {
+  display: inline-flex;
+  gap: var(--ax-space-2);
+  flex-wrap: wrap;
+}
+
+.ax-stok-hareket-form {
+  display: grid;
+  gap: var(--ax-space-4);
+}
+
+.ax-stok-mevcut {
+  padding: var(--ax-space-3) var(--ax-space-4);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-md);
+  background: var(--ax-surface-muted, var(--ax-navy-50));
+}
+
+.ax-stok-mevcut__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ax-space-4);
+  margin-top: var(--ax-space-2);
+}
+
+.ax-stok-mevcut__not {
+  margin-top: var(--ax-space-2);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 900px) {
+  .ax-stok-filtre__arama {
+    width: 100%;
+    max-width: none;
+    flex: 1 1 100%;
+  }
+}
+

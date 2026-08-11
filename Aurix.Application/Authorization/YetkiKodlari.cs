@@ -27,6 +27,10 @@ public static class YetkiKodlari
         public const string Sil = "Stok.Sil";
         /// <summary>Stok giriş/çıkış hareketi (Degistir ile birlikte JWT'ye yazılır).</summary>
         public const string Hareket = "Stok.Hareket";
+        /// <summary>Manuel stok girişi; <see cref="Hareket"/> / STOK_DUZENLE ile eşdeğer.</summary>
+        public const string Giris = "Stok.Giris";
+        /// <summary>Manuel stok çıkışı; <see cref="Hareket"/> / STOK_DUZENLE ile eşdeğer.</summary>
+        public const string Cikis = "Stok.Cikis";
     }
 
     public static class Urun
@@ -105,7 +109,7 @@ public static class YetkiKodlari
     [
         Cari.Goruntule, Cari.Ekle, Cari.Guncelle, Cari.Sil,
         Cari.PasifYap, Cari.HareketGoruntule, Cari.HareketEkle, Cari.HareketDuzenle,
-        Stok.Goruntule, Stok.Ekle, Stok.Guncelle, Stok.Sil, Stok.Hareket,
+        Stok.Goruntule, Stok.Ekle, Stok.Guncelle, Stok.Sil, Stok.Hareket, Stok.Giris, Stok.Cikis,
         Urun.Goruntule, Urun.Ekle, Urun.Guncelle, Urun.Sil, Urun.PasifYap,
         Tamir.Goruntule, Tamir.Ekle, Tamir.Guncelle, Tamir.Sil, Tamir.DurumGuncelle, Tamir.TeslimEt,
         Alis.Goruntule, Alis.Ekle, Alis.Guncelle, Alis.Sil, Alis.Olustur,
@@ -140,6 +144,8 @@ public static class YetkiKodlari
             if (sayfa == "STOK")
             {
                 yield return Stok.Hareket;
+                yield return Stok.Giris;
+                yield return Stok.Cikis;
             }
 
             if (sayfa == "CARI")
@@ -189,7 +195,7 @@ public static class YetkiKodlari
             {
                 yield return $"{sayfa}_GORUNTULE";
             }
-            else if (aksiyon is "Ekle" or "Guncelle" or "Sil" or "Hareket" or "Olustur"
+            else if (aksiyon is "Ekle" or "Guncelle" or "Sil" or "Hareket" or "Giris" or "Cikis" or "Olustur"
                      or "PasifYap" or "HareketGoruntule" or "HareketEkle" or "HareketDuzenle"
                      or "DurumGuncelle" or "TeslimEt")
             {
@@ -200,6 +206,8 @@ public static class YetkiKodlari
                 if (modul.Equals("Stok", StringComparison.OrdinalIgnoreCase))
                 {
                     yield return Stok.Hareket;
+                    yield return Stok.Giris;
+                    yield return Stok.Cikis;
                 }
 
                 if (modul.Equals("Cari", StringComparison.OrdinalIgnoreCase))

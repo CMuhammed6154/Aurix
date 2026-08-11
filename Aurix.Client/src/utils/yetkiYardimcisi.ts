@@ -53,6 +53,8 @@ export function yetkiEsdegerleri(kod: string): string[] {
         'Guncelle',
         'Sil',
         'Hareket',
+        'Giris',
+        'Cikis',
         'Olustur',
         'PasifYap',
         'HareketGoruntule',
@@ -68,6 +70,8 @@ export function yetkiEsdegerleri(kod: string): string[] {
       sonuc.add(`${modul}.Sil`)
       if (modul === 'Stok') {
         sonuc.add('Stok.Hareket')
+        sonuc.add('Stok.Giris')
+        sonuc.add('Stok.Cikis')
       }
       if (modul === 'Cari') {
         sonuc.add('Cari.PasifYap')
@@ -101,6 +105,8 @@ export function yetkiEsdegerleri(kod: string): string[] {
     sonuc.add(`${modul}.Sil`)
     if (sayfa === 'STOK') {
       sonuc.add('Stok.Hareket')
+      sonuc.add('Stok.Giris')
+      sonuc.add('Stok.Cikis')
     }
     if (sayfa === 'CARI') {
       sonuc.add('Cari.PasifYap')
@@ -202,6 +208,8 @@ export const YetkiKodlari = {
     Guncelle: 'Stok.Guncelle',
     Sil: 'Stok.Sil',
     Hareket: 'Stok.Hareket',
+    Giris: 'Stok.Giris',
+    Cikis: 'Stok.Cikis',
   },
   Alis: {
     Goruntule: 'Alis.Goruntule',

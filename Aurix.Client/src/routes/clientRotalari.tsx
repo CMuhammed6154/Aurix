@@ -6,6 +6,7 @@ import FirmaLayout from '../layouts/FirmaLayout'
 import Dashboard from '../pages/firma/Dashboard'
 import Duyurular from '../pages/firma/Duyurular'
 import PlaceholderSayfa from '../pages/firma/PlaceholderSayfa'
+import StokSayfa from '../pages/firma/stok/StokSayfa'
 import CariDetay from '../pages/firma/cari/CariDetay'
 import CariForm from '../pages/firma/cari/CariForm'
 import CariListe from '../pages/firma/cari/CariListe'
@@ -54,7 +55,7 @@ export function ClientRotalari() {
             <Route path="tamir/:id/duzenle" element={<TamirFormSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.STOK} />}>
-            <Route path="stok" element={<PlaceholderSayfa baslik="Stok" />} />
+            <Route path="stok" element={<StokSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.ALIS} />}>
             <Route path="alis" element={<PlaceholderSayfa baslik="Alış" />} />
