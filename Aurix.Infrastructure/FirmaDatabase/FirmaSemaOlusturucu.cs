@@ -16,6 +16,7 @@ public class FirmaSemaOlusturucu
         ("ALIS", "Alış", 45),
         ("SATIS", "Satış", 50),
         ("KASA", "Kasa", 55),
+        ("KUR", "Altın / Döviz Kurları", 58),
         ("RAPOR", "Raporlar", 60),
         ("AYARLAR", "Ayarlar", 70)
     ];
@@ -424,7 +425,7 @@ public class FirmaSemaOlusturucu
             FROM "Rol" r
             CROSS JOIN "Sayfa" s
             WHERE r."RolAdi" = @rolAdi
-              AND s."SayfaKodu" IN ('DASHBOARD', 'CARI', 'SATIS', 'KASA', 'RAPOR', 'TAMIR')
+              AND s."SayfaKodu" IN ('DASHBOARD', 'CARI', 'SATIS', 'KASA', 'RAPOR', 'TAMIR', 'KUR')
             """, baglanti);
         komut.Parameters.AddWithValue("rolAdi", ErpVarsayilanRoller.SatisPersoneli);
         await komut.ExecuteNonQueryAsync();
@@ -453,11 +454,11 @@ public class FirmaSemaOlusturucu
             """
             INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
             SELECT r."Id", s."Id", TRUE,
-                   CASE WHEN s."SayfaKodu" IN ('CARI', 'KASA', 'RAPOR') THEN TRUE ELSE FALSE END
+                   CASE WHEN s."SayfaKodu" IN ('CARI', 'KASA', 'RAPOR', 'KUR') THEN TRUE ELSE FALSE END
             FROM "Rol" r
             CROSS JOIN "Sayfa" s
             WHERE r."RolAdi" = @rolAdi
-              AND s."SayfaKodu" IN ('DASHBOARD', 'CARI', 'KASA', 'RAPOR', 'ALIS', 'SATIS', 'TAMIR')
+              AND s."SayfaKodu" IN ('DASHBOARD', 'CARI', 'KASA', 'RAPOR', 'ALIS', 'SATIS', 'TAMIR', 'KUR')
             """, baglanti);
         komut.Parameters.AddWithValue("rolAdi", ErpVarsayilanRoller.Muhasebe);
         await komut.ExecuteNonQueryAsync();

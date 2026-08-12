@@ -19,7 +19,10 @@ export function useStoklar() {
   const [arama, setArama] = useState('')
   const [aramaUygulanan, setAramaUygulanan] = useState('')
   const [subeFiltresi, setSubeFiltresi] = useState<number | ''>('')
+  const [urunFiltresi, setUrunFiltresi] = useState<number | ''>('')
   const [hareketTipiFiltresi, setHareketTipiFiltresi] = useState('')
+  const [baslangicTarihi, setBaslangicTarihi] = useState('')
+  const [bitisTarihi, setBitisTarihi] = useState('')
 
   const yukle = useCallback(async () => {
     setYukleniyor(true)
@@ -29,6 +32,7 @@ export function useStoklar() {
         const sonuc = await stoklariGetir({
           arama: aramaUygulanan || undefined,
           subeId: subeFiltresi === '' ? null : subeFiltresi,
+          urunId: urunFiltresi === '' ? null : urunFiltresi,
           sayfa,
           sayfaBoyutu,
         })
@@ -39,7 +43,10 @@ export function useStoklar() {
       } else {
         const sonuc = await stokHareketleriGetir({
           subeId: subeFiltresi === '' ? null : subeFiltresi,
+          urunId: urunFiltresi === '' ? null : urunFiltresi,
           hareketTipi: hareketTipiFiltresi || undefined,
+          baslangicTarihi: baslangicTarihi || undefined,
+          bitisTarihi: bitisTarihi || undefined,
           sayfa,
           sayfaBoyutu,
         })
@@ -59,7 +66,18 @@ export function useStoklar() {
     } finally {
       setYukleniyor(false)
     }
-  }, [sekme, aramaUygulanan, subeFiltresi, hareketTipiFiltresi, sayfa, sayfaBoyutu, toast])
+  }, [
+    sekme,
+    aramaUygulanan,
+    subeFiltresi,
+    urunFiltresi,
+    hareketTipiFiltresi,
+    baslangicTarihi,
+    bitisTarihi,
+    sayfa,
+    sayfaBoyutu,
+    toast,
+  ])
 
   useEffect(() => {
     void yukle()
@@ -73,24 +91,17 @@ export function useStoklar() {
     return () => window.clearTimeout(t)
   }, [arama])
 
-  const setSube = (v: number | '') => {
-    setSubeFiltresi(v)
-    setSayfa(1)
-  }
-
-  const setHareketTipi = (v: string) => {
-    setHareketTipiFiltresi(v)
-    setSayfa(1)
-  }
-
-  const setSekmeVeSayfa = (v: StokSekme) => {
-    setSekme(v)
+  const resetSayfa = <T,>(setter: (v: T) => void) => (v: T) => {
+    setter(v)
     setSayfa(1)
   }
 
   return {
     sekme,
-    setSekme: setSekmeVeSayfa,
+    setSekme: (v: StokSekme) => {
+      setSekme(v)
+      setSayfa(1)
+    },
     liste,
     hareketler,
     toplamKayit,
@@ -102,9 +113,15 @@ export function useStoklar() {
     arama,
     setArama,
     subeFiltresi,
-    setSubeFiltresi: setSube,
+    setSubeFiltresi: resetSayfa(setSubeFiltresi),
+    urunFiltresi,
+    setUrunFiltresi: resetSayfa(setUrunFiltresi),
     hareketTipiFiltresi,
-    setHareketTipiFiltresi: setHareketTipi,
+    setHareketTipiFiltresi: resetSayfa(setHareketTipiFiltresi),
+    baslangicTarihi,
+    setBaslangicTarihi: resetSayfa(setBaslangicTarihi),
+    bitisTarihi,
+    setBitisTarihi: resetSayfa(setBitisTarihi),
     yenile: yukle,
   }
 }

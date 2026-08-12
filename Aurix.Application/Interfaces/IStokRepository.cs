@@ -3,8 +3,7 @@ using Aurix.Domain.Entities;
 namespace Aurix.Application.Interfaces;
 
 /// <summary>
-/// Firma DB şube bazlı stok bakiyesi.
-/// Liste yetkili şube kümesiyle sınırlanır. Hareket işlemleri sonraki maddelerde.
+/// Firma DB şube bazlı stok bakiyesi ve stok hareketleri.
 /// </summary>
 public interface IStokRepository : IFirmaDbRepository<Stok>
 {
@@ -40,8 +39,6 @@ public interface IStokRepository : IFirmaDbRepository<Stok>
 
     Task<bool> SubeVarMiAsync(int subeId, CancellationToken iptalToken = default);
 
-    // —— Stok hareket ——
-
     Task<(IReadOnlyList<StokHareketListeSatir> Liste, int Toplam)> HareketleriListeleAsync(
         int firmaId,
         IReadOnlyList<int> yetkiliSubeIdleri,
@@ -62,9 +59,31 @@ public interface IStokRepository : IFirmaDbRepository<Stok>
 
     /// <summary>
     /// Hareket insert + stok bakiyesi güncelleme (yoksa oluştur) aynı transaction'da.
+    /// OncekiStok / SonrakiStok hareket üzerine yazılır.
     /// </summary>
     Task<int> HareketUygulaAsync(
         StokHareket hareket,
+        CancellationToken iptalToken = default);
+
+    /// <summary>
+    /// Şube transferi: çıkış + giriş tek transaction; kilit sırası SubeId artan.
+    /// </summary>
+    Task<(int CikisHareketId, int GirisHareketId)> TransferUygulaAsync(
+        StokHareket cikisHareket,
+        StokHareket girisHareket,
+        CancellationToken iptalToken = default);
+
+    Task<bool> KaynakHareketVarMiAsync(
+        int firmaId,
+        string kaynakTipi,
+        int kaynakId,
+        string hareketTipi,
+        CancellationToken iptalToken = default);
+
+    Task<IReadOnlyList<StokListeSatir>> UrunSubeBakiyeleriAsync(
+        int firmaId,
+        IReadOnlyList<int> yetkiliSubeIdleri,
+        int urunId,
         CancellationToken iptalToken = default);
 }
 
@@ -111,10 +130,16 @@ public sealed class StokHareketListeSatir
     public decimal Miktar { get; set; }
     public decimal? Gram { get; set; }
     public decimal? HasGram { get; set; }
+    public int? AyarId { get; set; }
+    public string? AyarAdi { get; set; }
+    public decimal? OncekiStok { get; set; }
+    public decimal? SonrakiStok { get; set; }
+    public int? IlgiliHareketId { get; set; }
     public DateTime HareketTarihi { get; set; }
     public string KaynakTipi { get; set; } = string.Empty;
     public int? KaynakId { get; set; }
     public string Aciklama { get; set; } = string.Empty;
+    public int OlusturanKullaniciId { get; set; }
 }
 
 public sealed class StokHareketDetaySatir
@@ -130,6 +155,11 @@ public sealed class StokHareketDetaySatir
     public decimal Miktar { get; set; }
     public decimal? Gram { get; set; }
     public decimal? HasGram { get; set; }
+    public int? AyarId { get; set; }
+    public string? AyarAdi { get; set; }
+    public decimal? OncekiStok { get; set; }
+    public decimal? SonrakiStok { get; set; }
+    public int? IlgiliHareketId { get; set; }
     public DateTime HareketTarihi { get; set; }
     public string Aciklama { get; set; } = string.Empty;
     public string KaynakTipi { get; set; } = string.Empty;

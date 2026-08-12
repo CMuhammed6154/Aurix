@@ -31,7 +31,16 @@ const sayfaBasliklari: Record<string, string> = {
   '/firma/alis': 'Alış',
   '/firma/satis': 'Satış',
   '/firma/kasa': 'Kasa',
-  '/firma/raporlar': 'Raporlar',
+  '/firma/kur': 'Kurlar',
+  '/firma/raporlar': 'Raporlar — Genel Bakış',
+  '/firma/raporlar/genel': 'Raporlar — Genel Bakış',
+  '/firma/raporlar/satis': 'Satış Raporu',
+  '/firma/raporlar/alis': 'Alış Raporu',
+  '/firma/raporlar/kasa': 'Kasa Raporu',
+  '/firma/raporlar/stok': 'Stok Raporu',
+  '/firma/raporlar/cari': 'Cari Raporu',
+  '/firma/raporlar/urun': 'Ürün Raporu',
+  '/firma/raporlar/tamir': 'Tamir Raporu',
 }
 
 function baslikAl(pathname: string): string {
@@ -88,7 +97,7 @@ function FirmaLayout() {
       { yol: '/firma/alis', etiket: 'Alış', kod: SayfaKodlari.ALIS },
       { yol: '/firma/satis', etiket: 'Satış', kod: SayfaKodlari.SATIS },
       { yol: '/firma/kasa', etiket: 'Kasa', kod: SayfaKodlari.KASA },
-      { yol: '/firma/raporlar', etiket: 'Raporlar', kod: SayfaKodlari.RAPOR },
+      { yol: '/firma/kur', etiket: 'Kurlar', kod: SayfaKodlari.KUR },
     ]
 
     const ogeler: SidebarMenuOgesi[] = [
@@ -143,6 +152,24 @@ function FirmaLayout() {
       if (yoneticiMi || sayfaGorebilirMi(yetkiler, s.kod)) {
         ogeler.push({ yol: s.yol, etiket: s.etiket })
       }
+    }
+
+    if (yoneticiMi || sayfaGorebilirMi(yetkiler, SayfaKodlari.RAPOR)) {
+      ogeler.push({
+        yol: '/firma/raporlar',
+        etiket: 'Raporlar',
+        aktifOnEk: '/firma/raporlar',
+        altMenuler: [
+          { yol: '/firma/raporlar', etiket: 'Genel Bakış', tamEslesme: true },
+          { yol: '/firma/raporlar/satis', etiket: 'Satış Raporu' },
+          { yol: '/firma/raporlar/alis', etiket: 'Alış Raporu' },
+          { yol: '/firma/raporlar/kasa', etiket: 'Kasa Raporu' },
+          { yol: '/firma/raporlar/stok', etiket: 'Stok Raporu' },
+          { yol: '/firma/raporlar/cari', etiket: 'Cari Raporu' },
+          { yol: '/firma/raporlar/urun', etiket: 'Ürün Raporu' },
+          { yol: '/firma/raporlar/tamir', etiket: 'Tamir Raporu' },
+        ],
+      })
     }
 
     if (ayarlarGorebilir) {

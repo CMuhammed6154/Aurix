@@ -11,11 +11,12 @@ public interface IStokYonetimServisi
 
     Task<StokDto?> GetirAsync(int id, CancellationToken iptalToken = default);
 
-    /// <summary>Şube + ürün bakiyesi (yoksa miktar 0; şube yetkisi zorunlu).</summary>
     Task<StokDto?> BakiyeGetirAsync(
         int subeId,
         int urunId,
         CancellationToken iptalToken = default);
+
+    Task<StokUrunOzetDto?> UrunOzetGetirAsync(int urunId, CancellationToken iptalToken = default);
 
     Task<SayfalamaYanit<StokHareketListeDto>> HareketListeleAsync(
         StokHareketFiltreDto? filtre = null,
@@ -29,5 +30,29 @@ public interface IStokYonetimServisi
 
     Task<StokHareketDto> ManuelCikisAsync(
         StokHareketManuelDto dto,
+        CancellationToken iptalToken = default);
+
+    Task<StokTransferSonucDto> TransferAsync(
+        StokTransferDto dto,
+        CancellationToken iptalToken = default);
+
+    /// <summary>Modül entegrasyonu (Tamir/Alış/Satış) — kaynaklı hareket.</summary>
+    Task<StokHareketDto> KaynakliHareketUygulaAsync(
+        int subeId,
+        int urunId,
+        string hareketTipi,
+        string kaynakTipi,
+        int kaynakId,
+        decimal miktar,
+        DateTime hareketTarihi,
+        decimal? gram = null,
+        decimal? hasGram = null,
+        string? aciklama = null,
+        CancellationToken iptalToken = default);
+
+    Task<bool> KaynakHareketVarMiAsync(
+        string kaynakTipi,
+        int kaynakId,
+        string hareketTipi,
         CancellationToken iptalToken = default);
 }

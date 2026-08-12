@@ -75,6 +75,7 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 });
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddMemoryCache();
 builder.Services.Configure<GirisGuvenlikAyarlari>(
     builder.Configuration.GetSection(GirisGuvenlikAyarlari.BolumAdi));
 builder.Services.Configure<RateLimitingAyarlari>(
@@ -260,10 +261,20 @@ builder.Services.AddScoped<ICariRepository, CariRepository>();
 builder.Services.AddScoped<IUrunRepository, UrunRepository>();
 builder.Services.AddScoped<ITamirRepository, TamirRepository>();
 builder.Services.AddScoped<IStokRepository, StokRepository>();
+builder.Services.AddScoped<IKasaRepository, KasaRepository>();
+builder.Services.AddScoped<ISatisRepository, SatisRepository>();
+builder.Services.AddScoped<IAlisRepository, AlisRepository>();
+builder.Services.AddScoped<IKurRepository, KurRepository>();
+builder.Services.AddScoped<IRaporRepository, RaporRepository>();
 builder.Services.AddScoped<ICariYonetimServisi, CariYonetimServisi>();
 builder.Services.AddScoped<IUrunYonetimServisi, UrunYonetimServisi>();
 builder.Services.AddScoped<ITamirYonetimServisi, TamirYonetimServisi>();
 builder.Services.AddScoped<IStokYonetimServisi, StokYonetimServisi>();
+builder.Services.AddScoped<IKasaYonetimServisi, KasaYonetimServisi>();
+builder.Services.AddScoped<ISatisYonetimServisi, SatisYonetimServisi>();
+builder.Services.AddScoped<IAlisYonetimServisi, AlisYonetimServisi>();
+builder.Services.AddScoped<IKurYonetimServisi, KurYonetimServisi>();
+builder.Services.AddScoped<IRaporYonetimServisi, RaporYonetimServisi>();
 builder.Services.AddScoped<IFirmaKullaniciYonetimServisi, FirmaKullaniciYonetimServisi>();
 builder.Services.AddScoped<IFirmaRolYonetimServisi, FirmaRolYonetimServisi>();
 builder.Services.AddScoped<IFirmaYetkiYonetimServisi, FirmaYetkiYonetimServisi>();

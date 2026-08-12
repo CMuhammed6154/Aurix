@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useToast } from '../components/ui'
-import type { StokHareketManuel, StokHareketModu } from '../models/Stok'
-import { stokBakiyeGetir, stokCikisYap, stokGirisYap } from '../services/StokService'
+import type { StokHareketManuel, StokHareketModu, StokTransfer } from '../models/Stok'
+import { stokBakiyeGetir, stokCikisYap, stokGirisYap, stokTransferYap } from '../services/StokService'
 
 export type StokHareketFormState = {
   SubeId: number | ''
+  HedefSubeId: number | ''
   UrunId: number | ''
   Miktar: string
   Gram: string
@@ -20,6 +21,7 @@ function bugun(): string {
 export function bosStokHareketForm(varsayilanSubeId?: number | null): StokHareketFormState {
   return {
     SubeId: varsayilanSubeId && varsayilanSubeId > 0 ? varsayilanSubeId : '',
+    HedefSubeId: '',
     UrunId: '',
     Miktar: '',
     Gram: '',
@@ -73,7 +75,7 @@ export function useStokHareketForm(
   }, [modu, acilisAnahtari, sifirla, onYukleme])
 
   useEffect(() => {
-    if (!modu || modu !== 'cikis') {
+    if (!modu || (modu !== 'cikis' && modu !== 'transfer')) {
       setMevcutMiktar(null)
       setMevcutGram(null)
       setMevcutHasGram(null)
@@ -120,9 +122,13 @@ export function useStokHareketForm(
     })
   }
 
-  const dogrula = (): StokHareketManuel | null => {
+  const ortakDogrula = () => {
     const hatalar: Record<string, string> = {}
-    if (form.SubeId === '') hatalar.SubeId = 'Şube seçiniz.'
+    if (form.SubeId === '') hatalar.SubeId = modu === 'transfer' ? 'Kaynak şube seçiniz.' : 'Şube seçiniz.'
+    if (modu === 'transfer') {
+      if (form.HedefSubeId === '') hatalar.HedefSubeId = 'Hedef şube seçiniz.'
+      else if (form.HedefSubeId === form.SubeId) hatalar.HedefSubeId = 'Kaynak ve hedef şube aynı olamaz.'
+    }
     if (form.UrunId === '') hatalar.UrunId = 'Ürün seçiniz.'
 
     const miktar = sayiOku(form.Miktar)
@@ -155,35 +161,53 @@ export function useStokHareketForm(
     }
 
     setAlanHatalari(hatalar)
-    if (Object.keys(hatalar).length > 0) {
-      return null
-    }
+    if (Object.keys(hatalar).length > 0) return null
 
     return {
-      SubeId: form.SubeId as number,
-      UrunId: form.UrunId as number,
-      Miktar: miktar as number,
-      Gram: form.Gram.trim() ? (gram as number) : null,
-      HasGram: form.HasGram.trim() ? (hasGram as number) : null,
-      HareketTarihi: form.HareketTarihi,
-      Aciklama: form.Aciklama,
+      miktar: miktar as number,
+      gram: form.Gram.trim() ? (gram as number) : null,
+      hasGram: form.HasGram.trim() ? (hasGram as number) : null,
     }
   }
 
   const kaydet = async (): Promise<boolean> => {
     if (!modu) return false
-    const dto = dogrula()
-    if (!dto) return false
+    const ortak = ortakDogrula()
+    if (!ortak) return false
 
     setKaydediliyor(true)
     setHata('')
     try {
-      if (modu === 'giris') {
-        await stokGirisYap(dto)
-        toast.success('Stok girişi kaydedildi.')
+      if (modu === 'transfer') {
+        const dto: StokTransfer = {
+          KaynakSubeId: form.SubeId as number,
+          HedefSubeId: form.HedefSubeId as number,
+          UrunId: form.UrunId as number,
+          Miktar: ortak.miktar,
+          Gram: ortak.gram,
+          HasGram: ortak.hasGram,
+          HareketTarihi: form.HareketTarihi,
+          Aciklama: form.Aciklama,
+        }
+        await stokTransferYap(dto)
+        toast.success('Şube transferi kaydedildi.')
       } else {
-        await stokCikisYap(dto)
-        toast.success('Stok çıkışı kaydedildi.')
+        const dto: StokHareketManuel = {
+          SubeId: form.SubeId as number,
+          UrunId: form.UrunId as number,
+          Miktar: ortak.miktar,
+          Gram: ortak.gram,
+          HasGram: ortak.hasGram,
+          HareketTarihi: form.HareketTarihi,
+          Aciklama: form.Aciklama,
+        }
+        if (modu === 'giris') {
+          await stokGirisYap(dto)
+          toast.success('Stok girişi kaydedildi.')
+        } else {
+          await stokCikisYap(dto)
+          toast.success('Stok çıkışı kaydedildi.')
+        }
       }
       return true
     } catch (e) {

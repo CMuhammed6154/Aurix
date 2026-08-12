@@ -20,6 +20,14 @@ public class StokHareket : ISubeBaglamli
     public decimal Miktar { get; set; }
     public decimal? Gram { get; set; }
     public decimal? HasGram { get; set; }
+    /// <summary>Hareket anındaki ürün ayarı (Urun.AyarId kopyası).</summary>
+    public int? AyarId { get; set; }
+    /// <summary>Hareket öncesi şube bakiyesi (miktar).</summary>
+    public decimal? OncekiStok { get; set; }
+    /// <summary>Hareket sonrası şube bakiyesi (miktar).</summary>
+    public decimal? SonrakiStok { get; set; }
+    /// <summary>Transfer vb. eş hareket bağlantısı.</summary>
+    public int? IlgiliHareketId { get; set; }
     public DateTime HareketTarihi { get; set; }
     public string Aciklama { get; set; } = string.Empty;
     /// <summary>DB VARCHAR — <see cref="StokHareketKaynakTipleri"/>.</summary>
@@ -41,7 +49,9 @@ public class StokHareket : ISubeBaglamli
         string? aciklama = null,
         string? kaynakTipi = null,
         int? kaynakId = null,
-        bool urunAktifMi = true)
+        bool urunAktifMi = true,
+        int? ayarId = null,
+        int? ilgiliHareketId = null)
     {
         StokHareketKurallari.BaglamDogrula(firmaId, subeId, urunId, olusturanKullaniciId);
         StokHareketKurallari.YeniHareketIcinUrunAktifOlmali(urunAktifMi);
@@ -52,6 +62,16 @@ public class StokHareket : ISubeBaglamli
         if (hareketTarihi == default)
         {
             throw new DomainDogrulamaException("Hareket tarihi zorunludur.");
+        }
+
+        if (ayarId is <= 0)
+        {
+            ayarId = null;
+        }
+
+        if (ilgiliHareketId is <= 0)
+        {
+            ilgiliHareketId = null;
         }
 
         var kaynak = string.IsNullOrWhiteSpace(kaynakTipi)
@@ -67,6 +87,8 @@ public class StokHareket : ISubeBaglamli
             Miktar = miktar,
             Gram = gram,
             HasGram = hasGram,
+            AyarId = ayarId,
+            IlgiliHareketId = ilgiliHareketId,
             HareketTarihi = hareketTarihi,
             Aciklama = (aciklama ?? string.Empty).Trim(),
             KaynakTipi = kaynak,
@@ -74,6 +96,22 @@ public class StokHareket : ISubeBaglamli
             OlusturanKullaniciId = olusturanKullaniciId,
             OlusturmaTarihi = DateTime.UtcNow
         };
+    }
+
+    public void BakiyeAnliklariniAta(decimal oncekiStok, decimal sonrakiStok)
+    {
+        OncekiStok = oncekiStok;
+        SonrakiStok = sonrakiStok;
+    }
+
+    public void IlgiliHareketBagla(int ilgiliHareketId)
+    {
+        if (ilgiliHareketId <= 0)
+        {
+            throw new DomainDogrulamaException("İlgili hareket kimliği geçersiz.");
+        }
+
+        IlgiliHareketId = ilgiliHareketId;
     }
 
     public void CalismaBaglamiUyumuDogrula(int calismaFirmaId, int calismaSubeId) =>

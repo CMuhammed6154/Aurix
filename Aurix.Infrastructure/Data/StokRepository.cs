@@ -11,6 +11,7 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
     private const string IslemStokOlustur = "StokOlustur";
     private const string IslemStokGuncelle = "StokGuncelle";
     private const string IslemStokHareketUygula = "StokHareketUygula";
+    private const string IslemStokTransfer = "StokTransfer";
 
     public StokRepository(
         IFirmaDbBaglantiFabrikasi baglantiFabrikasi,
@@ -328,10 +329,14 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
             SELECT h."Id", h."UrunId", u."UrunNo", u."UrunAdi",
                    h."SubeId", sub."SubeAdi",
                    h."HareketTipi", h."Miktar", h."Gram", h."HasGram",
-                   h."HareketTarihi", h."KaynakTipi", h."KaynakId", h."Aciklama"
+                   h."AyarId", ay."Ad" AS "AyarAdi",
+                   h."OncekiStok", h."SonrakiStok", h."IlgiliHareketId",
+                   h."HareketTarihi", h."KaynakTipi", h."KaynakId", h."Aciklama",
+                   h."OlusturanKullaniciId"
             FROM "StokHareket" h
             INNER JOIN "Urun" u ON u."Id" = h."UrunId" AND u."FirmaId" = h."FirmaId"
             LEFT JOIN "Subeler" sub ON sub."Id" = h."SubeId"
+            LEFT JOIN "Ayar" ay ON ay."Id" = h."AyarId"
             {where}
             ORDER BY h."HareketTarihi" DESC, h."Id" DESC
             LIMIT @limit OFFSET @offset
@@ -359,11 +364,14 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
             SELECT h."Id", h."FirmaId", h."SubeId", sub."SubeAdi",
                    h."UrunId", u."UrunNo", u."UrunAdi",
                    h."HareketTipi", h."Miktar", h."Gram", h."HasGram",
+                   h."AyarId", ay."Ad" AS "AyarAdi",
+                   h."OncekiStok", h."SonrakiStok", h."IlgiliHareketId",
                    h."HareketTarihi", h."Aciklama", h."KaynakTipi", h."KaynakId",
                    h."OlusturanKullaniciId", h."OlusturmaTarihi"
             FROM "StokHareket" h
             INNER JOIN "Urun" u ON u."Id" = h."UrunId" AND u."FirmaId" = h."FirmaId"
             LEFT JOIN "Subeler" sub ON sub."Id" = h."SubeId"
+            LEFT JOIN "Ayar" ay ON ay."Id" = h."AyarId"
             WHERE h."Id" = @hareketId AND h."FirmaId" = @firmaId
             """,
             new { hareketId, firmaId },
@@ -377,121 +385,263 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
 
         return CalistirIslemAsync(
             IslemStokHareketUygula,
+            async (kapsam, ct) => await HareketUygulaKapsamAsync(kapsam, hareket, ct),
+            iptalToken: iptalToken);
+    }
+
+    public Task<(int CikisHareketId, int GirisHareketId)> TransferUygulaAsync(
+        StokHareket cikisHareket,
+        StokHareket girisHareket,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(cikisHareket);
+        ArgumentNullException.ThrowIfNull(girisHareket);
+        FirmaIdDogrula(cikisHareket.FirmaId);
+
+        return CalistirIslemAsync(
+            IslemStokTransfer,
             async (kapsam, ct) =>
             {
-                var stok = await kapsam.TekVeyaVarsayilanAsync<Stok>(
-                    """
-                    SELECT "Id", "FirmaId", "SubeId", "UrunId",
-                           "Miktar", "Gram", "HasGram", "AktifMi",
-                           "OlusturanKullaniciId", "OlusturmaTarihi",
-                           "GuncelleyenKullaniciId", "GuncellemeTarihi"
-                    FROM "Stok"
-                    WHERE "FirmaId" = @firmaId AND "SubeId" = @subeId AND "UrunId" = @urunId
-                    FOR UPDATE
-                    """,
-                    new
-                    {
-                        firmaId = hareket.FirmaId,
-                        subeId = hareket.SubeId,
-                        urunId = hareket.UrunId
-                    },
-                    ct);
+                // Deadlock önleme: her iki şube satırını SubeId artan sırada kilitle
+                var ilkSube = Math.Min(cikisHareket.SubeId, girisHareket.SubeId);
+                var ikinciSube = Math.Max(cikisHareket.SubeId, girisHareket.SubeId);
+                await StokKilitleAsync(kapsam, cikisHareket.FirmaId, ilkSube, cikisHareket.UrunId, ct);
+                await StokKilitleAsync(kapsam, cikisHareket.FirmaId, ikinciSube, girisHareket.UrunId, ct);
 
-                if (stok is null)
-                {
-                    if (StokHareketTipleri.BakiyeAzaltirMi(hareket.HareketTipi))
-                    {
-                        throw new InvalidOperationException(
-                            "Şubede stok kaydı yok; çıkış yapılamaz.");
-                    }
-
-                    stok = Stok.Olustur(
-                        hareket.FirmaId,
-                        hareket.SubeId,
-                        hareket.UrunId,
-                        hareket.OlusturanKullaniciId,
-                        miktar: 0,
-                        gram: null,
-                        hasGram: null,
-                        urunAktifMi: true);
-
-                    stok.HareketUygula(
-                        hareket.HareketTipi,
-                        hareket.Miktar,
-                        hareket.Gram,
-                        hareket.HasGram,
-                        hareket.OlusturanKullaniciId);
-
-                    var yeniId = await kapsam.SkalerAsync<int>(
-                        """
-                        INSERT INTO "Stok"
-                        (
-                            "FirmaId", "SubeId", "UrunId",
-                            "Miktar", "Gram", "HasGram",
-                            "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi",
-                            "GuncelleyenKullaniciId", "GuncellemeTarihi"
-                        )
-                        VALUES
-                        (
-                            @FirmaId, @SubeId, @UrunId,
-                            @Miktar, @Gram, @HasGram,
-                            @AktifMi, @OlusturanKullaniciId, @OlusturmaTarihi,
-                            @GuncelleyenKullaniciId, @GuncellemeTarihi
-                        )
-                        RETURNING "Id"
-                        """,
-                        stok,
-                        ct);
-                    stok.Id = yeniId;
-                }
-                else
-                {
-                    stok.HareketUygula(
-                        hareket.HareketTipi,
-                        hareket.Miktar,
-                        hareket.Gram,
-                        hareket.HasGram,
-                        hareket.OlusturanKullaniciId);
-
-                    await kapsam.YurutAsync(
-                        """
-                        UPDATE "Stok" SET
-                            "Miktar" = @Miktar,
-                            "Gram" = @Gram,
-                            "HasGram" = @HasGram,
-                            "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
-                            "GuncellemeTarihi" = @GuncellemeTarihi
-                        WHERE "Id" = @Id AND "FirmaId" = @FirmaId
-                        """,
-                        stok,
-                        ct);
-                }
-
-                var hareketId = await kapsam.SkalerAsync<int>(
-                    """
-                    INSERT INTO "StokHareket"
-                    (
-                        "FirmaId", "SubeId", "UrunId", "HareketTipi",
-                        "Miktar", "Gram", "HasGram", "HareketTarihi",
-                        "Aciklama", "KaynakTipi", "KaynakId",
-                        "OlusturanKullaniciId", "OlusturmaTarihi"
-                    )
-                    VALUES
-                    (
-                        @FirmaId, @SubeId, @UrunId, @HareketTipi,
-                        @Miktar, @Gram, @HasGram, @HareketTarihi,
-                        @Aciklama, @KaynakTipi, @KaynakId,
-                        @OlusturanKullaniciId, @OlusturmaTarihi
-                    )
-                    RETURNING "Id"
-                    """,
-                    hareket,
-                    ct);
-
-                hareket.Id = hareketId;
-                return hareketId;
+                var cikisId = await HareketUygulaKapsamAsync(kapsam, cikisHareket, ct);
+                var girisId = await HareketUygulaKapsamAsync(kapsam, girisHareket, ct);
+                await IlgiliHareketBaglaAsync(kapsam, cikisId, girisId, cikisHareket.FirmaId, ct);
+                await IlgiliHareketBaglaAsync(kapsam, girisId, cikisId, girisHareket.FirmaId, ct);
+                return (cikisId, girisId);
             },
             iptalToken: iptalToken);
+    }
+
+    private static async Task StokKilitleAsync(
+        IFirmaDbIslemKapsami kapsam,
+        int firmaId,
+        int subeId,
+        int urunId,
+        CancellationToken ct)
+    {
+        await kapsam.TekVeyaVarsayilanAsync<Stok>(
+            """
+            SELECT "Id", "FirmaId", "SubeId", "UrunId",
+                   "Miktar", "Gram", "HasGram", "AktifMi",
+                   "OlusturanKullaniciId", "OlusturmaTarihi",
+                   "GuncelleyenKullaniciId", "GuncellemeTarihi"
+            FROM "Stok"
+            WHERE "FirmaId" = @firmaId AND "SubeId" = @subeId AND "UrunId" = @urunId
+            FOR UPDATE
+            """,
+            new { firmaId, subeId, urunId },
+            ct);
+    }
+
+    public async Task<bool> KaynakHareketVarMiAsync(
+        int firmaId,
+        string kaynakTipi,
+        int kaynakId,
+        string hareketTipi,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (kaynakId <= 0 || string.IsNullOrWhiteSpace(kaynakTipi) || string.IsNullOrWhiteSpace(hareketTipi))
+        {
+            return false;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        var adet = await oturum.SkalerAsync<int>(
+            """
+            SELECT COUNT(*)::int FROM "StokHareket"
+            WHERE "FirmaId" = @firmaId
+              AND "KaynakTipi" = @kaynakTipi
+              AND "KaynakId" = @kaynakId
+              AND "HareketTipi" = @hareketTipi
+            """,
+            new { firmaId, kaynakTipi, kaynakId, hareketTipi },
+            iptalToken);
+        return adet > 0;
+    }
+
+    public async Task<IReadOnlyList<StokListeSatir>> UrunSubeBakiyeleriAsync(
+        int firmaId,
+        IReadOnlyList<int> yetkiliSubeIdleri,
+        int urunId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (urunId <= 0 || yetkiliSubeIdleri is null || yetkiliSubeIdleri.Count == 0)
+        {
+            return Array.Empty<StokListeSatir>();
+        }
+
+        var yetkili = yetkiliSubeIdleri.Where(id => id > 0).Distinct().ToArray();
+        if (yetkili.Length == 0)
+        {
+            return Array.Empty<StokListeSatir>();
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        var liste = await oturum.SorgulaAsync<StokListeSatir>(
+            """
+            SELECT s."Id", s."UrunId", u."UrunNo", u."UrunAdi",
+                   s."SubeId", sub."SubeAdi",
+                   s."Miktar", s."Gram", s."HasGram"
+            FROM "Stok" s
+            INNER JOIN "Urun" u ON u."Id" = s."UrunId" AND u."FirmaId" = s."FirmaId"
+            LEFT JOIN "Subeler" sub ON sub."Id" = s."SubeId"
+            WHERE s."FirmaId" = @firmaId
+              AND s."UrunId" = @urunId
+              AND s."SubeId" = ANY(@yetkili)
+            ORDER BY sub."SubeAdi", s."Id"
+            """,
+            new { firmaId, urunId, yetkili },
+            iptalToken);
+        return liste.ToList();
+    }
+
+    private static async Task IlgiliHareketBaglaAsync(
+        IFirmaDbIslemKapsami kapsam,
+        int hareketId,
+        int ilgiliHareketId,
+        int firmaId,
+        CancellationToken ct)
+    {
+        await kapsam.YurutAsync(
+            """
+            UPDATE "StokHareket"
+            SET "IlgiliHareketId" = @ilgiliHareketId
+            WHERE "Id" = @hareketId AND "FirmaId" = @firmaId
+            """,
+            new { hareketId, ilgiliHareketId, firmaId },
+            ct);
+    }
+
+    private static async Task<int> HareketUygulaKapsamAsync(
+        IFirmaDbIslemKapsami kapsam,
+        StokHareket hareket,
+        CancellationToken ct)
+    {
+        var stok = await kapsam.TekVeyaVarsayilanAsync<Stok>(
+            """
+            SELECT "Id", "FirmaId", "SubeId", "UrunId",
+                   "Miktar", "Gram", "HasGram", "AktifMi",
+                   "OlusturanKullaniciId", "OlusturmaTarihi",
+                   "GuncelleyenKullaniciId", "GuncellemeTarihi"
+            FROM "Stok"
+            WHERE "FirmaId" = @firmaId AND "SubeId" = @subeId AND "UrunId" = @urunId
+            FOR UPDATE
+            """,
+            new
+            {
+                firmaId = hareket.FirmaId,
+                subeId = hareket.SubeId,
+                urunId = hareket.UrunId
+            },
+            ct);
+
+        decimal onceki;
+        if (stok is null)
+        {
+            if (StokHareketTipleri.BakiyeAzaltirMi(hareket.HareketTipi))
+            {
+                throw new InvalidOperationException(
+                    "Şubede stok kaydı yok; çıkış yapılamaz.");
+            }
+
+            onceki = 0;
+            stok = Stok.Olustur(
+                hareket.FirmaId,
+                hareket.SubeId,
+                hareket.UrunId,
+                hareket.OlusturanKullaniciId,
+                miktar: 0,
+                gram: null,
+                hasGram: null,
+                urunAktifMi: true);
+
+            stok.HareketUygula(
+                hareket.HareketTipi,
+                hareket.Miktar,
+                hareket.Gram,
+                hareket.HasGram,
+                hareket.OlusturanKullaniciId);
+
+            var yeniId = await kapsam.SkalerAsync<int>(
+                """
+                INSERT INTO "Stok"
+                (
+                    "FirmaId", "SubeId", "UrunId",
+                    "Miktar", "Gram", "HasGram",
+                    "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi",
+                    "GuncelleyenKullaniciId", "GuncellemeTarihi"
+                )
+                VALUES
+                (
+                    @FirmaId, @SubeId, @UrunId,
+                    @Miktar, @Gram, @HasGram,
+                    @AktifMi, @OlusturanKullaniciId, @OlusturmaTarihi,
+                    @GuncelleyenKullaniciId, @GuncellemeTarihi
+                )
+                RETURNING "Id"
+                """,
+                stok,
+                ct);
+            stok.Id = yeniId;
+        }
+        else
+        {
+            onceki = stok.Miktar;
+            stok.HareketUygula(
+                hareket.HareketTipi,
+                hareket.Miktar,
+                hareket.Gram,
+                hareket.HasGram,
+                hareket.OlusturanKullaniciId);
+
+            await kapsam.YurutAsync(
+                """
+                UPDATE "Stok" SET
+                    "Miktar" = @Miktar,
+                    "Gram" = @Gram,
+                    "HasGram" = @HasGram,
+                    "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
+                    "GuncellemeTarihi" = @GuncellemeTarihi
+                WHERE "Id" = @Id AND "FirmaId" = @FirmaId
+                """,
+                stok,
+                ct);
+        }
+
+        hareket.BakiyeAnliklariniAta(onceki, stok.Miktar);
+
+        var hareketId = await kapsam.SkalerAsync<int>(
+            """
+            INSERT INTO "StokHareket"
+            (
+                "FirmaId", "SubeId", "UrunId", "HareketTipi",
+                "Miktar", "Gram", "HasGram", "AyarId",
+                "OncekiStok", "SonrakiStok", "IlgiliHareketId",
+                "HareketTarihi", "Aciklama", "KaynakTipi", "KaynakId",
+                "OlusturanKullaniciId", "OlusturmaTarihi"
+            )
+            VALUES
+            (
+                @FirmaId, @SubeId, @UrunId, @HareketTipi,
+                @Miktar, @Gram, @HasGram, @AyarId,
+                @OncekiStok, @SonrakiStok, @IlgiliHareketId,
+                @HareketTarihi, @Aciklama, @KaynakTipi, @KaynakId,
+                @OlusturanKullaniciId, @OlusturmaTarihi
+            )
+            RETURNING "Id"
+            """,
+            hareket,
+            ct);
+
+        hareket.Id = hareketId;
+        return hareketId;
     }
 
     private static void FirmaIdDogrula(int firmaId)

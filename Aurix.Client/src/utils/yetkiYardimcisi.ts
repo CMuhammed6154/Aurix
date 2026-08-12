@@ -7,6 +7,7 @@ export const SayfaKodlari = {
   ALIS: 'ALIS',
   SATIS: 'SATIS',
   KASA: 'KASA',
+  KUR: 'KUR',
   RAPOR: 'RAPOR',
   AYARLAR: 'AYARLAR',
 } as const
@@ -47,6 +48,21 @@ export function yetkiEsdegerleri(kod: string): string[] {
 
     if (aksiyon.toLowerCase() === 'goruntule') {
       sonuc.add(`${sayfa}_GORUNTULE`)
+      if (modul === 'Rapor') {
+        sonuc.add('Rapor.Satis')
+        sonuc.add('Rapor.Alis')
+        sonuc.add('Rapor.Kasa')
+        sonuc.add('Rapor.Stok')
+        sonuc.add('Rapor.Cari')
+        sonuc.add('Rapor.Urun')
+        sonuc.add('Rapor.Tamir')
+      }
+    } else if (
+      modul === 'Rapor' &&
+      ['Satis', 'Alis', 'Kasa', 'Stok', 'Cari', 'Urun', 'Tamir'].includes(aksiyon)
+    ) {
+      sonuc.add('Rapor.Goruntule')
+      sonuc.add('RAPOR_GORUNTULE')
     } else if (
       [
         'Ekle',
@@ -55,13 +71,16 @@ export function yetkiEsdegerleri(kod: string): string[] {
         'Hareket',
         'Giris',
         'Cikis',
+        'Transfer',
         'Olustur',
+        'Iptal',
         'PasifYap',
         'HareketGoruntule',
         'HareketEkle',
         'HareketDuzenle',
         'DurumGuncelle',
         'TeslimEt',
+        'GecmisGoruntule',
       ].includes(aksiyon)
     ) {
       sonuc.add(`${sayfa}_DUZENLE`)
@@ -72,6 +91,23 @@ export function yetkiEsdegerleri(kod: string): string[] {
         sonuc.add('Stok.Hareket')
         sonuc.add('Stok.Giris')
         sonuc.add('Stok.Cikis')
+        sonuc.add('Stok.Transfer')
+      }
+      if (modul === 'Kasa') {
+        sonuc.add('Kasa.Hareket')
+        sonuc.add('Kasa.Transfer')
+        sonuc.add('Kasa.HareketGoruntule')
+        if (aksiyon === 'HareketGoruntule') {
+          sonuc.add('Kasa.Goruntule')
+          sonuc.add(`${sayfa}_GORUNTULE`)
+        }
+      }
+      if (modul === 'Kur') {
+        sonuc.add('Kur.GecmisGoruntule')
+        if (aksiyon === 'GecmisGoruntule') {
+          sonuc.add('Kur.Goruntule')
+          sonuc.add(`${sayfa}_GORUNTULE`)
+        }
       }
       if (modul === 'Cari') {
         sonuc.add('Cari.PasifYap')
@@ -92,11 +128,29 @@ export function yetkiEsdegerleri(kod: string): string[] {
       }
       if (modul === 'Satis' || modul === 'Alis') {
         sonuc.add(`${modul}.Olustur`)
+        if (modul === 'Satis') {
+          sonuc.add('Satis.Iptal')
+        }
+        if (modul === 'Alis') {
+          sonuc.add('Alis.Iptal')
+        }
       }
     }
   } else if (temiz.endsWith('_GORUNTULE')) {
     const sayfa = temiz.slice(0, -'_GORUNTULE'.length)
     sonuc.add(`${sayfaModulAdi(sayfa)}.Goruntule`)
+    if (sayfa === 'KUR') {
+      sonuc.add('Kur.GecmisGoruntule')
+    }
+    if (sayfa === 'RAPOR') {
+      sonuc.add('Rapor.Satis')
+      sonuc.add('Rapor.Alis')
+      sonuc.add('Rapor.Kasa')
+      sonuc.add('Rapor.Stok')
+      sonuc.add('Rapor.Cari')
+      sonuc.add('Rapor.Urun')
+      sonuc.add('Rapor.Tamir')
+    }
   } else if (temiz.endsWith('_DUZENLE')) {
     const sayfa = temiz.slice(0, -'_DUZENLE'.length)
     const modul = sayfaModulAdi(sayfa)
@@ -107,6 +161,15 @@ export function yetkiEsdegerleri(kod: string): string[] {
       sonuc.add('Stok.Hareket')
       sonuc.add('Stok.Giris')
       sonuc.add('Stok.Cikis')
+      sonuc.add('Stok.Transfer')
+    }
+    if (sayfa === 'KASA') {
+      sonuc.add('Kasa.Hareket')
+      sonuc.add('Kasa.Transfer')
+      sonuc.add('Kasa.HareketGoruntule')
+    }
+    if (sayfa === 'KUR') {
+      sonuc.add('Kur.GecmisGoruntule')
     }
     if (sayfa === 'CARI') {
       sonuc.add('Cari.PasifYap')
@@ -120,6 +183,12 @@ export function yetkiEsdegerleri(kod: string): string[] {
     }
     if (sayfa === 'SATIS' || sayfa === 'ALIS') {
       sonuc.add(`${modul}.Olustur`)
+      if (sayfa === 'SATIS') {
+        sonuc.add('Satis.Iptal')
+      }
+      if (sayfa === 'ALIS') {
+        sonuc.add('Alis.Iptal')
+      }
     }
   }
 
@@ -168,6 +237,7 @@ function sayfaModulAdi(sayfaKodu: string): string {
     SATIS: 'Satis',
     ALIS: 'Alis',
     KASA: 'Kasa',
+    KUR: 'Kur',
     RAPOR: 'Rapor',
     DASHBOARD: 'Dashboard',
     AYARLAR: 'Ayarlar',
@@ -210,6 +280,7 @@ export const YetkiKodlari = {
     Hareket: 'Stok.Hareket',
     Giris: 'Stok.Giris',
     Cikis: 'Stok.Cikis',
+    Transfer: 'Stok.Transfer',
   },
   Alis: {
     Goruntule: 'Alis.Goruntule',
@@ -217,6 +288,7 @@ export const YetkiKodlari = {
     Guncelle: 'Alis.Guncelle',
     Sil: 'Alis.Sil',
     Olustur: 'Alis.Olustur',
+    Iptal: 'Alis.Iptal',
   },
   Satis: {
     Goruntule: 'Satis.Goruntule',
@@ -224,15 +296,33 @@ export const YetkiKodlari = {
     Guncelle: 'Satis.Guncelle',
     Sil: 'Satis.Sil',
     Olustur: 'Satis.Olustur',
+    Iptal: 'Satis.Iptal',
   },
   Kasa: {
     Goruntule: 'Kasa.Goruntule',
     Ekle: 'Kasa.Ekle',
     Guncelle: 'Kasa.Guncelle',
     Sil: 'Kasa.Sil',
+    HareketGoruntule: 'Kasa.HareketGoruntule',
+    Hareket: 'Kasa.Hareket',
+    Transfer: 'Kasa.Transfer',
+  },
+  Kur: {
+    Goruntule: 'Kur.Goruntule',
+    Ekle: 'Kur.Ekle',
+    Guncelle: 'Kur.Guncelle',
+    Sil: 'Kur.Sil',
+    GecmisGoruntule: 'Kur.GecmisGoruntule',
   },
   Rapor: {
     Goruntule: 'Rapor.Goruntule',
+    Satis: 'Rapor.Satis',
+    Alis: 'Rapor.Alis',
+    Kasa: 'Rapor.Kasa',
+    Stok: 'Rapor.Stok',
+    Cari: 'Rapor.Cari',
+    Urun: 'Rapor.Urun',
+    Tamir: 'Rapor.Tamir',
   },
   // Legacy (geriye uyumluluk)
   CARI_GORUNTULE: 'CARI_GORUNTULE',

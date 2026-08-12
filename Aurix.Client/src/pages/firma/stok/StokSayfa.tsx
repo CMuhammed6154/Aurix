@@ -25,6 +25,11 @@ function StokSayfa() {
     yetkiKontrol(YetkiKodlari.Stok.Cikis) ||
     yetkiKontrol(YetkiKodlari.Stok.Hareket) ||
     yetkiKontrol(YetkiKodlari.Stok.Ekle)
+  const transferGoster =
+    yoneticiMi ||
+    yetkiKontrol(YetkiKodlari.Stok.Transfer) ||
+    yetkiKontrol(YetkiKodlari.Stok.Hareket) ||
+    yetkiKontrol(YetkiKodlari.Stok.Ekle)
 
   const [modu, setModu] = useState<StokHareketModu | null>(null)
   const [onYukleme, setOnYukleme] = useState<{ subeId?: number; urunId?: number } | undefined>()
@@ -33,7 +38,6 @@ function StokSayfa() {
   const form = useStokHareketForm(modu, oturum?.AktifSubeId, onYukleme, acilisAnahtari)
 
   useEffect(() => {
-    if (!modu) return
     void (async () => {
       try {
         const sonuc = await urunleriGetir({ aktifMi: true, sayfa: 1, sayfaBoyutu: 200 })
@@ -42,7 +46,7 @@ function StokSayfa() {
         setUrunler([])
       }
     })()
-  }, [modu])
+  }, [])
 
   const ac = (yeni: StokHareketModu, satir?: StokListe) => {
     setOnYukleme(satir ? { subeId: satir.SubeId, urunId: satir.UrunId } : undefined)
@@ -68,7 +72,7 @@ function StokSayfa() {
       <div className="ax-page__header">
         <div>
           <h1>Stok</h1>
-          <p>Şube bazlı stok bakiyelerini görüntüleyin; manuel giriş ve çıkış yapın.</p>
+          <p>Şube bakiyeleri, hareket geçmişi, manuel işlem ve şube transferi.</p>
         </div>
         <div className="ax-urun-sayfa__aksiyonlar">
           {girisGoster ? (
@@ -79,6 +83,11 @@ function StokSayfa() {
           {cikisGoster ? (
             <Button variant="secondary" onClick={() => ac('cikis')}>
               Stok Çıkışı
+            </Button>
+          ) : null}
+          {transferGoster ? (
+            <Button variant="secondary" onClick={() => ac('transfer')}>
+              Şube Transferi
             </Button>
           ) : null}
         </div>
@@ -96,17 +105,26 @@ function StokSayfa() {
         sayfaBoyutu={20}
         arama={s.arama}
         subeFiltresi={s.subeFiltresi}
+        urunFiltresi={s.urunFiltresi}
         hareketTipiFiltresi={s.hareketTipiFiltresi}
+        baslangicTarihi={s.baslangicTarihi}
+        bitisTarihi={s.bitisTarihi}
         subeler={oturum?.Subeler ?? []}
+        urunler={urunler}
         girisGoster={girisGoster}
         cikisGoster={cikisGoster}
+        transferGoster={transferGoster}
         onArama={s.setArama}
         onSube={s.setSubeFiltresi}
+        onUrun={s.setUrunFiltresi}
         onHareketTipi={s.setHareketTipiFiltresi}
+        onBaslangic={s.setBaslangicTarihi}
+        onBitis={s.setBitisTarihi}
         onSekme={s.setSekme}
         onSayfa={s.setSayfa}
         onGiris={(satir) => ac('giris', satir)}
         onCikis={(satir) => ac('cikis', satir)}
+        onTransfer={(satir) => ac('transfer', satir)}
       />
 
       {modu ? (

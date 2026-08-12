@@ -31,6 +31,8 @@ public static class YetkiKodlari
         public const string Giris = "Stok.Giris";
         /// <summary>Manuel stok çıkışı; <see cref="Hareket"/> / STOK_DUZENLE ile eşdeğer.</summary>
         public const string Cikis = "Stok.Cikis";
+        /// <summary>Şubeler arası transfer.</summary>
+        public const string Transfer = "Stok.Transfer";
     }
 
     public static class Urun
@@ -61,6 +63,8 @@ public static class YetkiKodlari
         public const string Sil = "Satis.Sil";
         /// <summary>Satış belgesi oluşturma (Ekle ile eşdeğer; API'de tercih edilen kod).</summary>
         public const string Olustur = "Satis.Olustur";
+        /// <summary>Tamamlanmış satışı iptal (stok/kasa ters hareket).</summary>
+        public const string Iptal = "Satis.Iptal";
     }
 
     public static class Alis
@@ -70,6 +74,8 @@ public static class YetkiKodlari
         public const string Guncelle = "Alis.Guncelle";
         public const string Sil = "Alis.Sil";
         public const string Olustur = "Alis.Olustur";
+        /// <summary>Tamamlanmış alışı iptal (stok/kasa ters hareket).</summary>
+        public const string Iptal = "Alis.Iptal";
     }
 
     public static class Kasa
@@ -78,11 +84,34 @@ public static class YetkiKodlari
         public const string Ekle = "Kasa.Ekle";
         public const string Guncelle = "Kasa.Guncelle";
         public const string Sil = "Kasa.Sil";
+        /// <summary>Kasa hareket geçmişi görüntüleme.</summary>
+        public const string HareketGoruntule = "Kasa.HareketGoruntule";
+        /// <summary>Kasa giriş/çıkış/tahsilat/ödeme hareketi.</summary>
+        public const string Hareket = "Kasa.Hareket";
+        /// <summary>Kasalar arası transfer.</summary>
+        public const string Transfer = "Kasa.Transfer";
+    }
+
+    public static class Kur
+    {
+        public const string Goruntule = "Kur.Goruntule";
+        public const string Ekle = "Kur.Ekle";
+        public const string Guncelle = "Kur.Guncelle";
+        public const string Sil = "Kur.Sil";
+        /// <summary>Kur geçmişi listesi.</summary>
+        public const string GecmisGoruntule = "Kur.GecmisGoruntule";
     }
 
     public static class Rapor
     {
         public const string Goruntule = "Rapor.Goruntule";
+        public const string Satis = "Rapor.Satis";
+        public const string Alis = "Rapor.Alis";
+        public const string Kasa = "Rapor.Kasa";
+        public const string Stok = "Rapor.Stok";
+        public const string Cari = "Rapor.Cari";
+        public const string Urun = "Rapor.Urun";
+        public const string Tamir = "Rapor.Tamir";
     }
 
     public static class Dashboard
@@ -101,7 +130,7 @@ public static class YetkiKodlari
     /// <summary>V1 ERP modül adları (Yetki + Lisans eşlemesi).</summary>
     public static readonly string[] ErpModuller =
     [
-        "Cari", "Stok", "Alis", "Satis", "Kasa", "Rapor", "Urun", "Tamir", "Dashboard", "Ayarlar"
+        "Cari", "Stok", "Alis", "Satis", "Kasa", "Kur", "Rapor", "Urun", "Tamir", "Dashboard", "Ayarlar"
     ];
 
     /// <summary>Temel ERP yetki kataloğu (dokümantasyon / test / seed doğrulama).</summary>
@@ -109,13 +138,15 @@ public static class YetkiKodlari
     [
         Cari.Goruntule, Cari.Ekle, Cari.Guncelle, Cari.Sil,
         Cari.PasifYap, Cari.HareketGoruntule, Cari.HareketEkle, Cari.HareketDuzenle,
-        Stok.Goruntule, Stok.Ekle, Stok.Guncelle, Stok.Sil, Stok.Hareket, Stok.Giris, Stok.Cikis,
+        Stok.Goruntule, Stok.Ekle, Stok.Guncelle, Stok.Sil, Stok.Hareket, Stok.Giris, Stok.Cikis, Stok.Transfer,
         Urun.Goruntule, Urun.Ekle, Urun.Guncelle, Urun.Sil, Urun.PasifYap,
         Tamir.Goruntule, Tamir.Ekle, Tamir.Guncelle, Tamir.Sil, Tamir.DurumGuncelle, Tamir.TeslimEt,
-        Alis.Goruntule, Alis.Ekle, Alis.Guncelle, Alis.Sil, Alis.Olustur,
-        Satis.Goruntule, Satis.Ekle, Satis.Guncelle, Satis.Sil, Satis.Olustur,
+        Alis.Goruntule, Alis.Ekle, Alis.Guncelle, Alis.Sil, Alis.Olustur, Alis.Iptal,
+        Satis.Goruntule, Satis.Ekle, Satis.Guncelle, Satis.Sil, Satis.Olustur, Satis.Iptal,
         Kasa.Goruntule, Kasa.Ekle, Kasa.Guncelle, Kasa.Sil,
-        Rapor.Goruntule
+        Kasa.HareketGoruntule, Kasa.Hareket, Kasa.Transfer,
+        Kur.Goruntule, Kur.Ekle, Kur.Guncelle, Kur.Sil, Kur.GecmisGoruntule,
+        Rapor.Goruntule, Rapor.Satis, Rapor.Alis, Rapor.Kasa, Rapor.Stok, Rapor.Cari, Rapor.Urun, Rapor.Tamir
     ];
 
     /// <summary>Sayfa (RolSayfaYetki) → JWT claim listesi (V1 + legacy).</summary>
@@ -132,6 +163,27 @@ public static class YetkiKodlari
             {
                 yield return Cari.HareketGoruntule;
             }
+
+            if (sayfa == "KASA")
+            {
+                yield return Kasa.HareketGoruntule;
+            }
+
+            if (sayfa == "KUR")
+            {
+                yield return Kur.GecmisGoruntule;
+            }
+
+            if (sayfa == "RAPOR")
+            {
+                yield return Rapor.Satis;
+                yield return Rapor.Alis;
+                yield return Rapor.Kasa;
+                yield return Rapor.Stok;
+                yield return Rapor.Cari;
+                yield return Rapor.Urun;
+                yield return Rapor.Tamir;
+            }
         }
 
         if (degistirebilirMi)
@@ -146,6 +198,13 @@ public static class YetkiKodlari
                 yield return Stok.Hareket;
                 yield return Stok.Giris;
                 yield return Stok.Cikis;
+                yield return Stok.Transfer;
+            }
+
+            if (sayfa == "KASA")
+            {
+                yield return Kasa.Hareket;
+                yield return Kasa.Transfer;
             }
 
             if (sayfa == "CARI")
@@ -169,6 +228,16 @@ public static class YetkiKodlari
             if (sayfa is "SATIS" or "ALIS")
             {
                 yield return $"{modul}.Olustur";
+            }
+
+            if (sayfa == "SATIS")
+            {
+                yield return Satis.Iptal;
+            }
+
+            if (sayfa == "ALIS")
+            {
+                yield return Alis.Iptal;
             }
         }
     }
@@ -194,10 +263,26 @@ public static class YetkiKodlari
             if (aksiyon.Equals("Goruntule", StringComparison.OrdinalIgnoreCase))
             {
                 yield return $"{sayfa}_GORUNTULE";
+                if (modul.Equals("Rapor", StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return Rapor.Satis;
+                    yield return Rapor.Alis;
+                    yield return Rapor.Kasa;
+                    yield return Rapor.Stok;
+                    yield return Rapor.Cari;
+                    yield return Rapor.Urun;
+                    yield return Rapor.Tamir;
+                }
             }
-            else if (aksiyon is "Ekle" or "Guncelle" or "Sil" or "Hareket" or "Giris" or "Cikis" or "Olustur"
+            else if (modul.Equals("Rapor", StringComparison.OrdinalIgnoreCase) &&
+                     aksiyon is "Satis" or "Alis" or "Kasa" or "Stok" or "Cari" or "Urun" or "Tamir")
+            {
+                yield return Rapor.Goruntule;
+                yield return "RAPOR_GORUNTULE";
+            }
+            else if (aksiyon is "Ekle" or "Guncelle" or "Sil" or "Hareket" or "Giris" or "Cikis" or "Transfer" or "Olustur"
                      or "PasifYap" or "HareketGoruntule" or "HareketEkle" or "HareketDuzenle"
-                     or "DurumGuncelle" or "TeslimEt")
+                     or "DurumGuncelle" or "TeslimEt" or "Iptal" or "GecmisGoruntule")
             {
                 yield return $"{sayfa}_DUZENLE";
                 yield return $"{modul}.Ekle";
@@ -208,6 +293,29 @@ public static class YetkiKodlari
                     yield return Stok.Hareket;
                     yield return Stok.Giris;
                     yield return Stok.Cikis;
+                    yield return Stok.Transfer;
+                }
+
+                if (modul.Equals("Kasa", StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return Kasa.Hareket;
+                    yield return Kasa.Transfer;
+                    yield return Kasa.HareketGoruntule;
+                    if (aksiyon.Equals("HareketGoruntule", StringComparison.OrdinalIgnoreCase))
+                    {
+                        yield return Kasa.Goruntule;
+                        yield return $"{sayfa}_GORUNTULE";
+                    }
+                }
+
+                if (modul.Equals("Kur", StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return Kur.GecmisGoruntule;
+                    if (aksiyon.Equals("GecmisGoruntule", StringComparison.OrdinalIgnoreCase))
+                    {
+                        yield return Kur.Goruntule;
+                        yield return $"{sayfa}_GORUNTULE";
+                    }
                 }
 
                 if (modul.Equals("Cari", StringComparison.OrdinalIgnoreCase))
@@ -239,6 +347,16 @@ public static class YetkiKodlari
                 {
                     yield return $"{modul}.Olustur";
                 }
+
+                if (modul.Equals("Satis", StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return Satis.Iptal;
+                }
+
+                if (modul.Equals("Alis", StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return Alis.Iptal;
+                }
             }
 
             yield break;
@@ -248,6 +366,21 @@ public static class YetkiKodlari
         {
             var sayfa = kod[..^"_GORUNTULE".Length];
             yield return $"{SayfaModulAdi(sayfa)}.Goruntule";
+            if (sayfa.Equals("KUR", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return Kur.GecmisGoruntule;
+            }
+
+            if (sayfa.Equals("RAPOR", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return Rapor.Satis;
+                yield return Rapor.Alis;
+                yield return Rapor.Kasa;
+                yield return Rapor.Stok;
+                yield return Rapor.Cari;
+                yield return Rapor.Urun;
+                yield return Rapor.Tamir;
+            }
         }
         else if (kod.EndsWith("_DUZENLE", StringComparison.OrdinalIgnoreCase))
         {
@@ -261,9 +394,31 @@ public static class YetkiKodlari
                 yield return Stok.Hareket;
             }
 
+            if (sayfa.Equals("KASA", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return Kasa.Hareket;
+                yield return Kasa.Transfer;
+                yield return Kasa.HareketGoruntule;
+            }
+
+            if (sayfa.Equals("KUR", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return Kur.GecmisGoruntule;
+            }
+
             if (sayfa is "SATIS" or "ALIS")
             {
                 yield return $"{modul}.Olustur";
+            }
+
+            if (sayfa.Equals("SATIS", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return Satis.Iptal;
+            }
+
+            if (sayfa.Equals("ALIS", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return Alis.Iptal;
             }
         }
     }
@@ -313,6 +468,7 @@ public static class YetkiKodlari
             "SATIS" => "Satis",
             "ALIS" => "Alis",
             "KASA" => "Kasa",
+            "KUR" => "Kur",
             "RAPOR" => "Rapor",
             "DASHBOARD" => "Dashboard",
             "AYARLAR" => "Ayarlar",
@@ -331,6 +487,7 @@ public static class YetkiKodlari
             "SATIS" => "SATIS",
             "ALIS" => "ALIS",
             "KASA" => "KASA",
+            "KUR" => "KUR",
             "RAPOR" => "RAPOR",
             "DASHBOARD" => "DASHBOARD",
             "AYARLAR" => "AYARLAR",

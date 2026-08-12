@@ -20,8 +20,13 @@ public class YetkiKodlariTests
         Assert.Contains(YetkiKodlari.Cari.Goruntule, YetkiKodlari.ErpYetkiKatalogu);
         Assert.Contains(YetkiKodlari.Stok.Hareket, YetkiKodlari.ErpYetkiKatalogu);
         Assert.Contains(YetkiKodlari.Alis.Olustur, YetkiKodlari.ErpYetkiKatalogu);
+        Assert.Contains(YetkiKodlari.Alis.Iptal, YetkiKodlari.ErpYetkiKatalogu);
         Assert.Contains(YetkiKodlari.Satis.Olustur, YetkiKodlari.ErpYetkiKatalogu);
+        Assert.Contains(YetkiKodlari.Kur.Goruntule, YetkiKodlari.ErpYetkiKatalogu);
+        Assert.Contains(YetkiKodlari.Kur.GecmisGoruntule, YetkiKodlari.ErpYetkiKatalogu);
         Assert.Contains(YetkiKodlari.Kasa.Goruntule, YetkiKodlari.ErpYetkiKatalogu);
+        Assert.Contains(YetkiKodlari.Kasa.Hareket, YetkiKodlari.ErpYetkiKatalogu);
+        Assert.Contains(YetkiKodlari.Kasa.Transfer, YetkiKodlari.ErpYetkiKatalogu);
         Assert.Contains(YetkiKodlari.Rapor.Goruntule, YetkiKodlari.ErpYetkiKatalogu);
     }
 
@@ -41,6 +46,23 @@ public class YetkiKodlariTests
     {
         var kodlar = YetkiKodlari.SayfadanUret("SATIS", true, true).ToList();
         Assert.Contains(YetkiKodlari.Satis.Olustur, kodlar);
+    }
+
+    [Fact]
+    public void SayfadanUret_alis_olustur_ve_iptal_ekler()
+    {
+        var kodlar = YetkiKodlari.SayfadanUret("ALIS", true, true).ToList();
+        Assert.Contains(YetkiKodlari.Alis.Olustur, kodlar);
+        Assert.Contains(YetkiKodlari.Alis.Iptal, kodlar);
+    }
+
+    [Fact]
+    public void SayfadanUret_kur_gecmis_ekler()
+    {
+        var kodlar = YetkiKodlari.SayfadanUret("KUR", true, true).ToList();
+        Assert.Contains(YetkiKodlari.Kur.Goruntule, kodlar);
+        Assert.Contains(YetkiKodlari.Kur.GecmisGoruntule, kodlar);
+        Assert.Contains(YetkiKodlari.Kur.Ekle, kodlar);
     }
 
     [Fact]

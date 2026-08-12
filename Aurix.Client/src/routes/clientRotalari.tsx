@@ -5,8 +5,8 @@ import YetkiKorumaliRoute from '../components/YetkiKorumaliRoute'
 import FirmaLayout from '../layouts/FirmaLayout'
 import Dashboard from '../pages/firma/Dashboard'
 import Duyurular from '../pages/firma/Duyurular'
-import PlaceholderSayfa from '../pages/firma/PlaceholderSayfa'
 import StokSayfa from '../pages/firma/stok/StokSayfa'
+import KasaSayfa from '../pages/firma/kasa/KasaSayfa'
 import CariDetay from '../pages/firma/cari/CariDetay'
 import CariForm from '../pages/firma/cari/CariForm'
 import CariListe from '../pages/firma/cari/CariListe'
@@ -16,6 +16,21 @@ import UrunListe from '../pages/firma/urunler/UrunListe'
 import TamirDetaySayfa from '../pages/firma/tamir/TamirDetaySayfa'
 import TamirFormSayfa from '../pages/firma/tamir/TamirFormSayfa'
 import Tamirler from '../pages/firma/tamir/Tamirler'
+import AlisDetaySayfa from '../pages/firma/alis/AlisDetaySayfa'
+import AlisFormSayfa from '../pages/firma/alis/AlisFormSayfa'
+import AlisListe from '../pages/firma/alis/AlisListe'
+import SatisDetaySayfa from '../pages/firma/satis/SatisDetaySayfa'
+import SatisFormSayfa from '../pages/firma/satis/SatisFormSayfa'
+import SatisListe from '../pages/firma/satis/SatisListe'
+import KurSayfa from '../pages/firma/kur/KurSayfa'
+import RaporAlisSayfa from '../pages/firma/raporlar/RaporAlisSayfa'
+import RaporCariSayfa from '../pages/firma/raporlar/RaporCariSayfa'
+import RaporGenelSayfa from '../pages/firma/raporlar/RaporGenelSayfa'
+import RaporKasaSayfa from '../pages/firma/raporlar/RaporKasaSayfa'
+import RaporSatisSayfa from '../pages/firma/raporlar/RaporSatisSayfa'
+import RaporStokSayfa from '../pages/firma/raporlar/RaporStokSayfa'
+import RaporTamirSayfa from '../pages/firma/raporlar/RaporTamirSayfa'
+import RaporUrunSayfa from '../pages/firma/raporlar/RaporUrunSayfa'
 import FirmaAyarlari from '../pages/firma/ayarlar/FirmaAyarlari'
 import Kullanicilar from '../pages/firma/ayarlar/Kullanicilar'
 import Roller from '../pages/firma/ayarlar/Roller'
@@ -58,16 +73,33 @@ export function ClientRotalari() {
             <Route path="stok" element={<StokSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.ALIS} />}>
-            <Route path="alis" element={<PlaceholderSayfa baslik="Alış" />} />
+            <Route path="alis" element={<AlisListe />} />
+            <Route path="alis/yeni" element={<AlisFormSayfa />} />
+            <Route path="alis/:id" element={<AlisDetaySayfa />} />
+            <Route path="alis/:id/duzenle" element={<AlisFormSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.SATIS} />}>
-            <Route path="satis" element={<PlaceholderSayfa baslik="Satış" />} />
+            <Route path="satis" element={<SatisListe />} />
+            <Route path="satis/yeni" element={<SatisFormSayfa />} />
+            <Route path="satis/:id" element={<SatisDetaySayfa />} />
+            <Route path="satis/:id/duzenle" element={<SatisFormSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KASA} />}>
-            <Route path="kasa" element={<PlaceholderSayfa baslik="Kasa" />} />
+            <Route path="kasa" element={<KasaSayfa />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KUR} />}>
+            <Route path="kur" element={<KurSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.RAPOR} />}>
-            <Route path="raporlar" element={<PlaceholderSayfa baslik="Raporlar" />} />
+            <Route path="raporlar" element={<RaporGenelSayfa />} />
+            <Route path="raporlar/genel" element={<RaporGenelSayfa />} />
+            <Route path="raporlar/satis" element={<RaporSatisSayfa />} />
+            <Route path="raporlar/alis" element={<RaporAlisSayfa />} />
+            <Route path="raporlar/kasa" element={<RaporKasaSayfa />} />
+            <Route path="raporlar/stok" element={<RaporStokSayfa />} />
+            <Route path="raporlar/cari" element={<RaporCariSayfa />} />
+            <Route path="raporlar/urun" element={<RaporUrunSayfa />} />
+            <Route path="raporlar/tamir" element={<RaporTamirSayfa />} />
           </Route>
 
           <Route

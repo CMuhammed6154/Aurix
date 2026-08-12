@@ -1,0 +1,380 @@
+using System.Security.Claims;
+using Aurix.Application.CalismaContext;
+using Aurix.Application.DTOs;
+using Aurix.Application.Exceptions;
+using Aurix.Application.Helpers;
+using Aurix.Application.Interfaces;
+using Aurix.Domain.Entities;
+using Aurix.Domain.Exceptions;
+using Aurix.Domain.Rules;
+using Aurix.Domain.ValueObjects;
+using Microsoft.AspNetCore.Http;
+
+namespace Aurix.Application.Services;
+
+public interface ISatisYonetimServisi
+{
+    Task<SayfalamaYanit<SatisListeDto>> ListeleAsync(
+        SatisFiltreDto? filtre = null,
+        CancellationToken iptalToken = default);
+
+    Task<SatisDto?> GetirAsync(int id, CancellationToken iptalToken = default);
+
+    Task<SatisDto> OlusturAsync(SatisOlusturDto dto, CancellationToken iptalToken = default);
+
+    Task<SatisDto> GuncelleAsync(int id, SatisGuncelleDto dto, CancellationToken iptalToken = default);
+
+    Task<SatisDto> TamamlaAsync(int id, CancellationToken iptalToken = default);
+
+    Task<SatisDto> IptalEtAsync(int id, CancellationToken iptalToken = default);
+}
+
+public sealed class SatisYonetimServisi : ISatisYonetimServisi
+{
+    private readonly ISatisRepository _satisRepository;
+    private readonly ICariRepository _cariRepository;
+    private readonly IUrunRepository _urunRepository;
+    private readonly IKasaRepository _kasaRepository;
+    private readonly IFirmaCalismaContextAccessor _calismaContext;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    public SatisYonetimServisi(
+        ISatisRepository satisRepository,
+        ICariRepository cariRepository,
+        IUrunRepository urunRepository,
+        IKasaRepository kasaRepository,
+        IFirmaCalismaContextAccessor calismaContext,
+        IHttpContextAccessor httpContextAccessor)
+    {
+        _satisRepository = satisRepository;
+        _cariRepository = cariRepository;
+        _urunRepository = urunRepository;
+        _kasaRepository = kasaRepository;
+        _calismaContext = calismaContext;
+        _httpContextAccessor = httpContextAccessor;
+    }
+
+    public async Task<SayfalamaYanit<SatisListeDto>> ListeleAsync(
+        SatisFiltreDto? filtre = null,
+        CancellationToken iptalToken = default)
+    {
+        var ctx = BaglamAl();
+        var yetkili = YetkiliSubeleriAl();
+        filtre ??= new SatisFiltreDto();
+        var (s, b) = SayfalamaYardimcisi.NormalizeEt(filtre.Sayfa, filtre.SayfaBoyutu);
+        if (yetkili.Count == 0)
+        {
+            return SayfalamaYardimcisi.Olustur(Array.Empty<SatisListeDto>(), 0, s, b);
+        }
+
+        var subeId = SubeFiltresiCoz(yetkili, filtre.SubeId);
+        var bitis = filtre.BitisTarihi?.Date.AddDays(1);
+        var (liste, toplam) = await _satisRepository.ListeleAsync(
+            ctx.FirmaId, yetkili, filtre.Arama, filtre.SatisNo, filtre.CariId, subeId,
+            filtre.Durum, filtre.BaslangicTarihi, bitis, b, (s - 1) * b, iptalToken);
+        return SayfalamaYardimcisi.Olustur(liste.Select(ListeMap).ToList(), toplam, s, b);
+    }
+
+    public async Task<SatisDto?> GetirAsync(int id, CancellationToken iptalToken = default)
+    {
+        var ctx = BaglamAl();
+        var satir = await _satisRepository.GetirAsync(ctx.FirmaId, id, iptalToken);
+        if (satir is null) return null;
+        SubeYetkisiniDogrula(satir.SubeId);
+        return await DetayMapAsync(ctx.FirmaId, satir, iptalToken);
+    }
+
+    public async Task<SatisDto> OlusturAsync(SatisOlusturDto dto, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var ctx = BaglamAl();
+        SubeYetkisiniDogrula(dto.SubeId);
+
+        try
+        {
+            if (!await _satisRepository.SubeVarMiAsync(dto.SubeId, iptalToken))
+            {
+                throw new AurixValidationException("Şube bulunamadı.");
+            }
+
+            await CariDogrulaAsync(ctx.FirmaId, dto.CariId, iptalToken);
+            var kalemler = await KalemleriOlusturAsync(ctx.FirmaId, dto.Kalemler, iptalToken);
+            var odemeler = await OdemeleriOlusturAsync(
+                ctx.FirmaId, dto.SubeId, dto.ParaBirimi, dto.Odemeler, dto.Tamamla, iptalToken);
+
+            var satis = Satis.Olustur(
+                ctx.FirmaId, dto.SubeId, dto.SatisTarihi, dto.ParaBirimi, ctx.KullaniciId,
+                dto.CariId, dto.IndirimTutari, dto.Aciklama);
+
+            var id = await _satisRepository.OlusturAsync(satis, kalemler, odemeler, dto.Tamamla, iptalToken);
+            return await GetirAsync(id, iptalToken)
+                ?? throw new AurixBusinessException("Satış oluşturuldu ancak okunamadı.");
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new AurixBusinessException(ex.Message);
+        }
+    }
+
+    public async Task<SatisDto> GuncelleAsync(int id, SatisGuncelleDto dto, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var ctx = BaglamAl();
+        var mevcut = await _satisRepository.GetirAsync(ctx.FirmaId, id, iptalToken)
+            ?? throw new AurixNotFoundException("Satış bulunamadı.");
+        SubeYetkisiniDogrula(mevcut.SubeId);
+
+        try
+        {
+            await CariDogrulaAsync(ctx.FirmaId, dto.CariId, iptalToken);
+            var kalemler = await KalemleriOlusturAsync(ctx.FirmaId, dto.Kalemler, iptalToken);
+            var odemeler = await OdemeleriOlusturAsync(
+                ctx.FirmaId, mevcut.SubeId, mevcut.ParaBirimi, dto.Odemeler, tamamlaIcin: false, iptalToken);
+
+            var entity = Satis.Olustur(
+                mevcut.FirmaId, mevcut.SubeId, dto.SatisTarihi, mevcut.ParaBirimi, ctx.KullaniciId,
+                dto.CariId, dto.IndirimTutari, dto.Aciklama);
+            entity.Id = id;
+            entity.SatisNoAta(mevcut.SatisNo);
+            entity.Durum = mevcut.Durum;
+            entity.BilgileriGuncelle(dto.SatisTarihi, dto.CariId, dto.IndirimTutari, dto.Aciklama, ctx.KullaniciId);
+
+            await _satisRepository.GuncelleAsync(entity, kalemler, odemeler, iptalToken);
+            return await GetirAsync(id, iptalToken)
+                ?? throw new AurixBusinessException("Satış güncellendi ancak okunamadı.");
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new AurixBusinessException(ex.Message);
+        }
+    }
+
+    public async Task<SatisDto> TamamlaAsync(int id, CancellationToken iptalToken = default)
+    {
+        var ctx = BaglamAl();
+        var mevcut = await _satisRepository.GetirAsync(ctx.FirmaId, id, iptalToken)
+            ?? throw new AurixNotFoundException("Satış bulunamadı.");
+        SubeYetkisiniDogrula(mevcut.SubeId);
+
+        try
+        {
+            await _satisRepository.TamamlaAsync(ctx.FirmaId, id, ctx.KullaniciId, iptalToken);
+            return await GetirAsync(id, iptalToken)
+                ?? throw new AurixBusinessException("Satış tamamlandı ancak okunamadı.");
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new AurixBusinessException(ex.Message);
+        }
+    }
+
+    public async Task<SatisDto> IptalEtAsync(int id, CancellationToken iptalToken = default)
+    {
+        var ctx = BaglamAl();
+        var mevcut = await _satisRepository.GetirAsync(ctx.FirmaId, id, iptalToken)
+            ?? throw new AurixNotFoundException("Satış bulunamadı.");
+        SubeYetkisiniDogrula(mevcut.SubeId);
+
+        try
+        {
+            await _satisRepository.IptalEtAsync(ctx.FirmaId, id, ctx.KullaniciId, iptalToken);
+            return await GetirAsync(id, iptalToken)
+                ?? throw new AurixBusinessException("Satış iptal edildi ancak okunamadı.");
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new AurixBusinessException(ex.Message);
+        }
+    }
+
+    private async Task CariDogrulaAsync(int firmaId, int? cariId, CancellationToken ct)
+    {
+        if (cariId is null or <= 0) return;
+        var cari = await _cariRepository.GetirAsync(firmaId, cariId.Value, ct);
+        if (cari is null)
+        {
+            throw new AurixValidationException("Cari bulunamadı.");
+        }
+    }
+
+    private async Task<List<SatisKalem>> KalemleriOlusturAsync(
+        int firmaId, List<SatisKalemOlusturDto> kalemDto, CancellationToken ct)
+    {
+        if (kalemDto is null || kalemDto.Count == 0)
+        {
+            throw new AurixValidationException("Satışta en az bir kalem olmalıdır.");
+        }
+
+        var liste = new List<SatisKalem>();
+        var sira = 1;
+        foreach (var k in kalemDto)
+        {
+            var urun = await _urunRepository.GetirAsync(firmaId, k.UrunId, ct)
+                ?? throw new AurixValidationException($"Ürün bulunamadı (Id={k.UrunId}).");
+            if (!urun.AktifMi)
+            {
+                throw new AurixValidationException($"Pasif ürün satılamaz: {urun.UrunNo}");
+            }
+
+            liste.Add(SatisKalem.Olustur(
+                k.UrunId, k.Miktar, k.BirimFiyat, sira++,
+                k.IndirimTutari, k.Gram, k.HasGram, k.KdvOrani));
+        }
+
+        return liste;
+    }
+
+    private async Task<List<SatisOdeme>> OdemeleriOlusturAsync(
+        int firmaId,
+        int subeId,
+        string paraBirimi,
+        List<SatisOdemeOlusturDto> odemeDto,
+        bool tamamlaIcin,
+        CancellationToken ct)
+    {
+        odemeDto ??= [];
+        if (tamamlaIcin && odemeDto.Count == 0)
+        {
+            throw new AurixValidationException("Tamamlanan satışta en az bir ödeme olmalıdır.");
+        }
+
+        var liste = new List<SatisOdeme>();
+        foreach (var o in odemeDto)
+        {
+            var kasa = await _kasaRepository.GetirEntityAsync(firmaId, o.KasaId, ct)
+                ?? throw new AurixValidationException($"Kasa bulunamadı (Id={o.KasaId}).");
+            if (kasa.SubeId != subeId)
+            {
+                throw new AurixValidationException("Kasa, satış şubesine ait olmalıdır.");
+            }
+
+            SubeYetkisiniDogrula(kasa.SubeId);
+            if (!string.Equals(kasa.ParaBirimi, paraBirimi, StringComparison.Ordinal))
+            {
+                throw new AurixValidationException("Kasa para birimi satış para birimi ile aynı olmalıdır.");
+            }
+
+            liste.Add(SatisOdeme.Olustur(o.KasaId, o.Tutar, paraBirimi, o.OdemeTipi, o.Aciklama));
+        }
+
+        return liste;
+    }
+
+    private async Task<SatisDto> DetayMapAsync(int firmaId, SatisDetaySatir s, CancellationToken ct)
+    {
+        var kalemler = await _satisRepository.KalemleriGetirAsync(firmaId, s.Id, ct);
+        var odemeler = await _satisRepository.OdemeleriGetirAsync(firmaId, s.Id, ct);
+        return new SatisDto
+        {
+            Id = s.Id,
+            FirmaId = s.FirmaId,
+            SubeId = s.SubeId,
+            SubeAdi = s.SubeAdi,
+            SatisNo = s.SatisNo,
+            CariId = s.CariId,
+            CariAdi = s.CariAdi,
+            SatisTarihi = s.SatisTarihi,
+            AraToplam = s.AraToplam,
+            IndirimTutari = s.IndirimTutari,
+            GenelToplam = s.GenelToplam,
+            ParaBirimi = s.ParaBirimi,
+            Aciklama = s.Aciklama,
+            Durum = s.Durum,
+            OlusturanKullaniciId = s.OlusturanKullaniciId,
+            OlusturmaTarihi = s.OlusturmaTarihi,
+            GuncellemeTarihi = s.GuncellemeTarihi,
+            Kalemler = kalemler.Select(k => new SatisKalemDto
+            {
+                Id = k.Id,
+                UrunId = k.UrunId,
+                UrunNo = k.UrunNo,
+                UrunAdi = k.UrunAdi,
+                Miktar = k.Miktar,
+                Gram = k.Gram,
+                HasGram = k.HasGram,
+                BirimFiyat = k.BirimFiyat,
+                IndirimTutari = k.IndirimTutari,
+                KdvOrani = k.KdvOrani,
+                SatirToplami = k.SatirToplami,
+                SiraNo = k.SiraNo
+            }).ToList(),
+            Odemeler = odemeler.Select(o => new SatisOdemeDto
+            {
+                Id = o.Id,
+                OdemeTipi = o.OdemeTipi,
+                KasaId = o.KasaId,
+                KasaAdi = o.KasaAdi,
+                Tutar = o.Tutar,
+                ParaBirimi = o.ParaBirimi,
+                Aciklama = o.Aciklama
+            }).ToList()
+        };
+    }
+
+    private static SatisListeDto ListeMap(SatisListeSatir s) => new()
+    {
+        Id = s.Id,
+        SatisNo = s.SatisNo,
+        SatisTarihi = s.SatisTarihi,
+        SubeId = s.SubeId,
+        SubeAdi = s.SubeAdi,
+        CariId = s.CariId,
+        CariAdi = s.CariAdi,
+        GenelToplam = s.GenelToplam,
+        ParaBirimi = s.ParaBirimi,
+        Durum = s.Durum,
+        OlusturanKullaniciId = s.OlusturanKullaniciId
+    };
+
+    private FirmaCalismaContext BaglamAl() => _calismaContext.Gerekli();
+    private ClaimsPrincipal? KullaniciAl() => _httpContextAccessor.HttpContext?.User;
+
+    private IReadOnlyList<int> YetkiliSubeleriAl()
+    {
+        var yetkili = KimlikYardimcisi.SubeIdleriAl(KullaniciAl());
+        return yetkili.Count > 0 ? yetkili : Array.Empty<int>();
+    }
+
+    private void SubeYetkisiniDogrula(int subeId)
+    {
+        if (!KimlikYardimcisi.SubeYetkisiVarMi(KullaniciAl(), subeId))
+        {
+            throw new AurixSubeException(HataKodlari.SubeYetki, "Bu şube için yetkiniz yok.", 403);
+        }
+    }
+
+    private static int? SubeFiltresiCoz(IReadOnlyList<int> yetkili, int? subeId)
+    {
+        if (subeId is null or <= 0) return null;
+        if (!yetkili.Contains(subeId.Value))
+        {
+            throw new AurixSubeException(HataKodlari.SubeYetki, "Seçilen şube için yetkiniz yok.", 403);
+        }
+
+        return subeId.Value;
+    }
+
+    private static Exception DomainHatayiCevir(DomainException ex) =>
+        ex switch
+        {
+            DomainDogrulamaException => new AurixValidationException(ex.Message),
+            DomainKuralIhlaliException => new AurixBusinessException(ex.Message, HataKodlari.Business),
+            _ => new AurixBusinessException(ex.Message)
+        };
+}

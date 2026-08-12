@@ -1,0 +1,406 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useToast } from '../components/ui'
+import { useAuth } from '../auth/AuthContext'
+import type { CariListe } from '../models/Cari'
+import type { KasaListe } from '../models/Kasa'
+import type { Alis, AlisGuncelle, AlisKalemOlustur, AlisOdemeOlustur, AlisOlustur } from '../models/Alis'
+import { alisKalemSatirToplami, alisTaslakMi } from '../models/Alis'
+import type { UrunListe } from '../models/Urun'
+import { carileriGetir } from '../services/CariService'
+import { kasalariGetir } from '../services/KasaService'
+import {
+  alisGetir,
+  alisGuncelle,
+  alisOlustur,
+  alisTamamla,
+  alisTarihGun,
+} from '../services/AlisService'
+import { urunleriGetir } from '../services/UrunService'
+
+export type AlisKalemFormSatir = {
+  UrunId: number | ''
+  Miktar: string
+  Gram: string
+  HasGram: string
+  BirimFiyat: string
+  IndirimTutari: string
+  KdvOrani: string
+}
+
+export type AlisOdemeFormSatir = {
+  KasaId: number | ''
+  Tutar: string
+  Aciklama: string
+}
+
+export type AlisFormState = {
+  CariId: number | ''
+  AlisTarihi: string
+  ParaBirimi: string
+  IndirimTutari: string
+  Aciklama: string
+  Kalemler: AlisKalemFormSatir[]
+  Odemeler: AlisOdemeFormSatir[]
+}
+
+function bugun(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function bosKalem(): AlisKalemFormSatir {
+  return {
+    UrunId: '',
+    Miktar: '1',
+    Gram: '',
+    HasGram: '',
+    BirimFiyat: '',
+    IndirimTutari: '0',
+    KdvOrani: '',
+  }
+}
+
+function bosOdeme(): AlisOdemeFormSatir {
+  return { KasaId: '', Tutar: '', Aciklama: '' }
+}
+
+function bosForm(): AlisFormState {
+  return {
+    CariId: '',
+    AlisTarihi: bugun(),
+    ParaBirimi: 'TRY',
+    IndirimTutari: '0',
+    Aciklama: '',
+    Kalemler: [bosKalem()],
+    Odemeler: [bosOdeme()],
+  }
+}
+
+function sayiOku(v: string): number | null {
+  if (!v.trim()) return null
+  const n = Number(v.replace(',', '.'))
+  return Number.isFinite(n) ? n : null
+}
+
+function sayiZorunlu(v: string, varsayilan = 0): number {
+  const n = sayiOku(v)
+  return n == null ? varsayilan : n
+}
+
+function kayittanForm(s: Alis): AlisFormState {
+  return {
+    CariId: s.CariId ?? '',
+    AlisTarihi: alisTarihGun(s.AlisTarihi) || bugun(),
+    ParaBirimi: s.ParaBirimi || 'TRY',
+    IndirimTutari: String(s.IndirimTutari ?? 0),
+    Aciklama: s.Aciklama ?? '',
+    Kalemler:
+      s.Kalemler.length > 0
+        ? s.Kalemler.map((k) => ({
+            UrunId: k.UrunId,
+            Miktar: String(k.Miktar),
+            Gram: k.Gram != null ? String(k.Gram) : '',
+            HasGram: k.HasGram != null ? String(k.HasGram) : '',
+            BirimFiyat: String(k.BirimFiyat),
+            IndirimTutari: String(k.IndirimTutari ?? 0),
+            KdvOrani: k.KdvOrani != null ? String(k.KdvOrani) : '',
+          }))
+        : [bosKalem()],
+    Odemeler:
+      s.Odemeler.length > 0
+        ? s.Odemeler.map((o) => ({
+            KasaId: o.KasaId,
+            Tutar: String(o.Tutar),
+            Aciklama: o.Aciklama ?? '',
+          }))
+        : [bosOdeme()],
+  }
+}
+
+function kalemDto(k: AlisKalemFormSatir): AlisKalemOlustur {
+  return {
+    UrunId: Number(k.UrunId),
+    Miktar: sayiZorunlu(k.Miktar, 0),
+    Gram: sayiOku(k.Gram),
+    HasGram: sayiOku(k.HasGram),
+    BirimFiyat: sayiZorunlu(k.BirimFiyat, 0),
+    IndirimTutari: sayiZorunlu(k.IndirimTutari, 0),
+    KdvOrani: sayiOku(k.KdvOrani),
+  }
+}
+
+function odemeDto(o: AlisOdemeFormSatir): AlisOdemeOlustur {
+  return {
+    OdemeTipi: 'Nakit',
+    KasaId: Number(o.KasaId),
+    Tutar: sayiZorunlu(o.Tutar, 0),
+    Aciklama: o.Aciklama || null,
+  }
+}
+
+export function useAlisForm(alisId?: number) {
+  const navigate = useNavigate()
+  const toast = useToast()
+  const { oturum } = useAuth()
+  const duzenlemeMi = alisId != null && alisId > 0
+
+  const [form, setForm] = useState<AlisFormState>(bosForm)
+  const [alisNo, setAlisNo] = useState('')
+  const [durum, setDurum] = useState('Taslak')
+  const [yukleniyor, setYukleniyor] = useState(duzenlemeMi)
+  const [kaydediliyor, setKaydediliyor] = useState(false)
+  const [hata, setHata] = useState('')
+  const [alanHatalari, setAlanHatalari] = useState<Record<string, string>>({})
+  const [cariler, setCariler] = useState<CariListe[]>([])
+  const [urunler, setUrunler] = useState<UrunListe[]>([])
+  const [kasalar, setKasalar] = useState<KasaListe[]>([])
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const [c, u, k] = await Promise.all([
+          carileriGetir({ aktifMi: true, tedarikciMi: true, sayfa: 1, sayfaBoyutu: 200 }),
+          urunleriGetir({ aktifMi: true, sayfa: 1, sayfaBoyutu: 200 }),
+          kasalariGetir({ aktifMi: true, sayfa: 1, sayfaBoyutu: 200 }),
+        ])
+        setCariler(c.veriler)
+        setUrunler(u.veriler)
+        setKasalar(k.veriler)
+      } catch {
+        /* seçim listeleri opsiyonel */
+      }
+    })()
+  }, [])
+
+  useEffect(() => {
+    if (!duzenlemeMi || !alisId) return
+    void (async () => {
+      setYukleniyor(true)
+      setHata('')
+      try {
+        const s = await alisGetir(alisId)
+        if (!alisTaslakMi(s.Durum)) {
+          navigate(`/firma/alis/${alisId}`, { replace: true })
+          return
+        }
+        setForm(kayittanForm(s))
+        setAlisNo(s.AlisNo)
+        setDurum(s.Durum)
+      } catch (e) {
+        setHata(e instanceof Error ? e.message : 'Alış yüklenemedi.')
+      } finally {
+        setYukleniyor(false)
+      }
+    })()
+  }, [duzenlemeMi, alisId, navigate])
+
+  const araToplam = useMemo(
+    () =>
+      form.Kalemler.reduce((acc, k) => {
+        const miktar = sayiZorunlu(k.Miktar, 0)
+        const birim = sayiZorunlu(k.BirimFiyat, 0)
+        const indirim = sayiZorunlu(k.IndirimTutari, 0)
+        return acc + alisKalemSatirToplami(miktar, birim, indirim)
+      }, 0),
+    [form.Kalemler],
+  )
+
+  const belgeIndirim = sayiZorunlu(form.IndirimTutari, 0)
+  const genelToplam = Math.max(0, araToplam - belgeIndirim)
+
+  const odemeToplam = useMemo(
+    () => form.Odemeler.reduce((acc, o) => acc + sayiZorunlu(o.Tutar, 0), 0),
+    [form.Odemeler],
+  )
+
+  const alanGuncelle = useCallback(<K extends keyof AlisFormState>(alan: K, deger: AlisFormState[K]) => {
+    setForm((onceki) => ({ ...onceki, [alan]: deger }))
+    setAlanHatalari((onceki) => {
+      if (!onceki[alan as string]) return onceki
+      const sonraki = { ...onceki }
+      delete sonraki[alan as string]
+      return sonraki
+    })
+  }, [])
+
+  function kalemGuncelle(index: number, alan: keyof AlisKalemFormSatir, deger: string | number) {
+    setForm((onceki) => {
+      const kalemler = onceki.Kalemler.map((k, i) =>
+        i === index ? { ...k, [alan]: deger } : k,
+      )
+      return { ...onceki, Kalemler: kalemler }
+    })
+  }
+
+  function kalemEkle() {
+    setForm((onceki) => ({ ...onceki, Kalemler: [...onceki.Kalemler, bosKalem()] }))
+  }
+
+  function kalemSil(index: number) {
+    setForm((onceki) => {
+      if (onceki.Kalemler.length <= 1) return onceki
+      return { ...onceki, Kalemler: onceki.Kalemler.filter((_, i) => i !== index) }
+    })
+  }
+
+  function odemeGuncelle(index: number, alan: keyof AlisOdemeFormSatir, deger: string | number) {
+    setForm((onceki) => {
+      const odemeler = onceki.Odemeler.map((o, i) =>
+        i === index ? { ...o, [alan]: deger } : o,
+      )
+      return { ...onceki, Odemeler: odemeler }
+    })
+  }
+
+  function odemeEkle() {
+    setForm((onceki) => ({ ...onceki, Odemeler: [...onceki.Odemeler, bosOdeme()] }))
+  }
+
+  function odemeSil(index: number) {
+    setForm((onceki) => {
+      if (onceki.Odemeler.length <= 1) return onceki
+      return { ...onceki, Odemeler: onceki.Odemeler.filter((_, i) => i !== index) }
+    })
+  }
+
+  function dogrula(tamamla: boolean): boolean {
+    const hatalar: Record<string, string> = {}
+    if (form.CariId === '' || Number(form.CariId) <= 0) {
+      hatalar.CariId = 'Tedarikçi zorunludur.'
+    }
+    if (!form.AlisTarihi) hatalar.AlisTarihi = 'Alış tarihi zorunludur.'
+    if (!duzenlemeMi && !form.ParaBirimi) hatalar.ParaBirimi = 'Para birimi zorunludur.'
+
+    const aktifKalemler = form.Kalemler.filter((k) => k.UrunId !== '')
+    if (aktifKalemler.length === 0) hatalar.Kalemler = 'En az bir kalem ekleyin.'
+
+    form.Kalemler.forEach((k, i) => {
+      if (k.UrunId === '' && !k.BirimFiyat && !k.Miktar) return
+      if (!k.UrunId) hatalar[`Kalem_${i}_UrunId`] = 'Ürün seçin.'
+      const miktar = sayiOku(k.Miktar)
+      if (miktar == null || miktar <= 0) hatalar[`Kalem_${i}_Miktar`] = 'Miktar > 0 olmalı.'
+      const birim = sayiOku(k.BirimFiyat)
+      if (birim == null || birim < 0) hatalar[`Kalem_${i}_BirimFiyat`] = 'Birim fiyat geçersiz.'
+      const indirim = sayiOku(k.IndirimTutari)
+      if (k.IndirimTutari && (indirim == null || indirim < 0)) {
+        hatalar[`Kalem_${i}_IndirimTutari`] = 'İndirim geçersiz.'
+      }
+    })
+
+    const aktifOdemeler = form.Odemeler.filter((o) => o.KasaId !== '' || o.Tutar.trim())
+    if (tamamla && aktifOdemeler.length === 0) {
+      hatalar.Odemeler = 'Tamamlama için en az bir ödeme girin.'
+    }
+
+    form.Odemeler.forEach((o, i) => {
+      if (o.KasaId === '' && !o.Tutar.trim()) return
+      if (!o.KasaId) hatalar[`Odeme_${i}_KasaId`] = 'Kasa seçin.'
+      const tutar = sayiOku(o.Tutar)
+      if (tutar == null || tutar <= 0) hatalar[`Odeme_${i}_Tutar`] = 'Tutar > 0 olmalı.'
+    })
+
+    const belgeInd = sayiOku(form.IndirimTutari)
+    if (form.IndirimTutari && (belgeInd == null || belgeInd < 0)) {
+      hatalar.IndirimTutari = 'Belge indirimi geçersiz.'
+    }
+
+    if (!duzenlemeMi) {
+      const subeId = oturum?.AktifSubeId
+      if (!subeId || subeId <= 0) hatalar.SubeId = 'Aktif şube seçili değil.'
+    }
+
+    setAlanHatalari(hatalar)
+    return Object.keys(hatalar).length === 0
+  }
+
+  function dtoKalemler(): AlisKalemOlustur[] {
+    return form.Kalemler.filter((k) => k.UrunId !== '').map(kalemDto)
+  }
+
+  function dtoOdemeler(): AlisOdemeOlustur[] {
+    return form.Odemeler.filter((o) => o.KasaId !== '' && o.Tutar.trim()).map(odemeDto)
+  }
+
+  async function kaydet(tamamla: boolean, e?: FormEvent) {
+    e?.preventDefault()
+    if (kaydediliyor || !dogrula(tamamla)) return
+    setKaydediliyor(true)
+    setHata('')
+    try {
+      if (duzenlemeMi && alisId) {
+        const dto: AlisGuncelle = {
+          CariId: form.CariId === '' ? null : Number(form.CariId),
+          AlisTarihi: form.AlisTarihi,
+          IndirimTutari: sayiZorunlu(form.IndirimTutari, 0),
+          Aciklama: form.Aciklama,
+          Kalemler: dtoKalemler(),
+          Odemeler: dtoOdemeler(),
+        }
+        const kayit = await alisGuncelle(alisId, dto)
+        if (tamamla) {
+          const tamam = await alisTamamla(kayit.Id)
+          toast.basari('Alış kaydedildi ve tamamlandı.')
+          navigate(`/firma/alis/${tamam.Id}`)
+        } else {
+          toast.basari('Alış taslak olarak kaydedildi.')
+          navigate(`/firma/alis/${kayit.Id}`)
+        }
+      } else {
+        const subeId = oturum?.AktifSubeId
+        if (!subeId || subeId <= 0) {
+          setHata('Aktif şube seçili değil.')
+          return
+        }
+        const dto: AlisOlustur = {
+          SubeId: subeId,
+          CariId: form.CariId === '' ? null : Number(form.CariId),
+          AlisTarihi: form.AlisTarihi,
+          ParaBirimi: form.ParaBirimi,
+          IndirimTutari: sayiZorunlu(form.IndirimTutari, 0),
+          Aciklama: form.Aciklama,
+          Tamamla: tamamla,
+          Kalemler: dtoKalemler(),
+          Odemeler: dtoOdemeler(),
+        }
+        const kayit = await alisOlustur(dto)
+        toast.basari(tamamla ? 'Alış oluşturuldu ve tamamlandı.' : 'Alış taslak olarak kaydedildi.')
+        navigate(`/firma/alis/${kayit.Id}`)
+      }
+    } catch (err) {
+      setHata(err instanceof Error ? err.message : 'Kayıt başarısız.')
+    } finally {
+      setKaydediliyor(false)
+    }
+  }
+
+  function iptal() {
+    if (duzenlemeMi && alisId) navigate(`/firma/alis/${alisId}`)
+    else navigate('/firma/alis')
+  }
+
+  return {
+    form,
+    alisNo,
+    durum,
+    duzenlemeMi,
+    yukleniyor,
+    kaydediliyor,
+    hata,
+    alanHatalari,
+    cariler,
+    urunler,
+    kasalar,
+    araToplam,
+    genelToplam,
+    odemeToplam,
+    alanGuncelle,
+    kalemGuncelle,
+    kalemEkle,
+    kalemSil,
+    odemeGuncelle,
+    odemeEkle,
+    odemeSil,
+    kaydet,
+    iptal,
+  }
+}

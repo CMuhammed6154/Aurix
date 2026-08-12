@@ -45,9 +45,16 @@ function StokHareketDialog({
   onKaydet,
   onKapat,
 }: Props) {
-  const baslik = modu === 'giris' ? 'Stok Girişi' : 'Stok Çıkışı'
+  const baslik =
+    modu === 'giris' ? 'Stok Girişi' : modu === 'cikis' ? 'Stok Çıkışı' : 'Şube Transferi'
+  const kaydetMetin =
+    modu === 'giris' ? 'Giriş Yap' : modu === 'cikis' ? 'Çıkış Yap' : 'Transfer Yap'
   const subeSecenekleri: SelectOption[] = [
-    { value: '', label: 'Şube seçin' },
+    { value: '', label: modu === 'transfer' ? 'Kaynak şube' : 'Şube seçin' },
+    ...subeler.map((s) => ({ value: String(s.SubeId), label: s.SubeAdi })),
+  ]
+  const hedefSecenekleri: SelectOption[] = [
+    { value: '', label: 'Hedef şube' },
     ...subeler.map((s) => ({ value: String(s.SubeId), label: s.SubeAdi })),
   ]
   const urunSecenekleri: SelectOption[] = [
@@ -65,22 +72,37 @@ function StokHareketDialog({
       baslik={baslik}
       boyut="lg"
       onKaydet={onKaydet}
-      kaydetMetin={modu === 'giris' ? 'Giriş Yap' : 'Çıkış Yap'}
+      kaydetMetin={kaydetMetin}
       kaydediliyorMu={kaydediliyor}
       kapatmaEngelliMi={kaydediliyor}
     >
       <div className="ax-stok-hareket-form">
         {hata ? <div className="hata">{hata}</div> : null}
 
-        <FormField label="Şube" htmlFor="stokSube" zorunluMu hata={alanHatalari.SubeId}>
+        <FormField
+          label={modu === 'transfer' ? 'Kaynak Şube' : 'Şube'}
+          htmlFor="stokSube"
+          zorunluMu
+          hata={alanHatalari.SubeId}
+        >
           <Select
             id="stokSube"
             options={subeSecenekleri}
             value={form.SubeId === '' ? '' : String(form.SubeId)}
             onChange={(e) => onAlan('SubeId', e.target.value ? Number(e.target.value) : '')}
-            aria-label="Şube"
           />
         </FormField>
+
+        {modu === 'transfer' ? (
+          <FormField label="Hedef Şube" htmlFor="stokHedef" zorunluMu hata={alanHatalari.HedefSubeId}>
+            <Select
+              id="stokHedef"
+              options={hedefSecenekleri}
+              value={form.HedefSubeId === '' ? '' : String(form.HedefSubeId)}
+              onChange={(e) => onAlan('HedefSubeId', e.target.value ? Number(e.target.value) : '')}
+            />
+          </FormField>
+        ) : null}
 
         <FormField label="Ürün" htmlFor="stokUrun" zorunluMu hata={alanHatalari.UrunId}>
           <Select
@@ -88,14 +110,13 @@ function StokHareketDialog({
             options={urunSecenekleri}
             value={form.UrunId === '' ? '' : String(form.UrunId)}
             onChange={(e) => onAlan('UrunId', e.target.value ? Number(e.target.value) : '')}
-            aria-label="Ürün"
           />
         </FormField>
 
-        {modu === 'cikis' ? (
+        {modu === 'cikis' || modu === 'transfer' ? (
           <div className="ax-stok-mevcut">
             <p className="ax-text-muted">
-              Mevcut stok
+              {modu === 'transfer' ? 'Kaynak şube stoku' : 'Mevcut stok'}
               {bakiyeYukleniyor ? ' yükleniyor…' : ''}
             </p>
             <div className="ax-stok-mevcut__grid">
@@ -110,7 +131,7 @@ function StokHareketDialog({
               </span>
             </div>
             <p className="ax-text-muted ax-stok-mevcut__not">
-              Gösterilen bakiye bilgilendirme amaçlıdır; kesin kontrol sunucuda yapılır.
+              Bilgilendirme amaçlıdır; kesin kontrol sunucuda yapılır.
             </p>
           </div>
         ) : null}

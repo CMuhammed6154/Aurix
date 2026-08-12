@@ -12,10 +12,16 @@ public sealed class StokHareketListeDto
     public decimal Miktar { get; set; }
     public decimal? Gram { get; set; }
     public decimal? HasGram { get; set; }
+    public int? AyarId { get; set; }
+    public string? AyarAdi { get; set; }
+    public decimal? OncekiStok { get; set; }
+    public decimal? SonrakiStok { get; set; }
+    public int? IlgiliHareketId { get; set; }
     public DateTime HareketTarihi { get; set; }
     public string KaynakTipi { get; set; } = string.Empty;
     public int? KaynakId { get; set; }
     public string Aciklama { get; set; } = string.Empty;
+    public int OlusturanKullaniciId { get; set; }
 }
 
 public sealed class StokHareketDto
@@ -31,6 +37,11 @@ public sealed class StokHareketDto
     public decimal Miktar { get; set; }
     public decimal? Gram { get; set; }
     public decimal? HasGram { get; set; }
+    public int? AyarId { get; set; }
+    public string? AyarAdi { get; set; }
+    public decimal? OncekiStok { get; set; }
+    public decimal? SonrakiStok { get; set; }
+    public int? IlgiliHareketId { get; set; }
     public DateTime HareketTarihi { get; set; }
     public string Aciklama { get; set; } = string.Empty;
     public string KaynakTipi { get; set; } = string.Empty;
@@ -60,4 +71,22 @@ public sealed class StokHareketManuelDto
     public decimal? HasGram { get; set; }
     public DateTime HareketTarihi { get; set; }
     public string? Aciklama { get; set; }
+}
+
+public sealed class StokTransferDto
+{
+    public int UrunId { get; set; }
+    public int KaynakSubeId { get; set; }
+    public int HedefSubeId { get; set; }
+    public decimal Miktar { get; set; }
+    public decimal? Gram { get; set; }
+    public decimal? HasGram { get; set; }
+    public DateTime HareketTarihi { get; set; }
+    public string? Aciklama { get; set; }
+}
+
+public sealed class StokTransferSonucDto
+{
+    public StokHareketDto CikisHareket { get; set; } = null!;
+    public StokHareketDto GirisHareket { get; set; } = null!;
 }

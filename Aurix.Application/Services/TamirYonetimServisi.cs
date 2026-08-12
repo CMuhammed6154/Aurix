@@ -19,6 +19,7 @@ public sealed class TamirYonetimServisi : ITamirYonetimServisi
     private readonly ITamirRepository _tamirRepository;
     private readonly ICariRepository _cariRepository;
     private readonly IUrunRepository _urunRepository;
+    private readonly IStokYonetimServisi _stokServisi;
     private readonly IFirmaCalismaContextAccessor _calismaContext;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
@@ -26,12 +27,14 @@ public sealed class TamirYonetimServisi : ITamirYonetimServisi
         ITamirRepository tamirRepository,
         ICariRepository cariRepository,
         IUrunRepository urunRepository,
+        IStokYonetimServisi stokServisi,
         IFirmaCalismaContextAccessor calismaContext,
         IHttpContextAccessor httpContextAccessor)
     {
         _tamirRepository = tamirRepository;
         _cariRepository = cariRepository;
         _urunRepository = urunRepository;
+        _stokServisi = stokServisi;
         _calismaContext = calismaContext;
         _httpContextAccessor = httpContextAccessor;
     }
@@ -115,6 +118,7 @@ public sealed class TamirYonetimServisi : ITamirYonetimServisi
                 dto.Aciklama);
 
             await _tamirRepository.OlusturAsync(kayit, iptalToken);
+            await TamirStokCikisDeneAsync(kayit, iptalToken);
             return await GetirZorunluAsync(kayit.Id, iptalToken);
         }
         catch (DomainException ex)
@@ -180,6 +184,13 @@ public sealed class TamirYonetimServisi : ITamirYonetimServisi
             }
 
             await _tamirRepository.GuncelleAsync(kayit, iptalToken);
+            if (string.Equals(kayit.Durum, TamirDurumlari.Iptal, StringComparison.Ordinal) ||
+                string.Equals(kayit.Durum, TamirDurumlari.Tamamlandi, StringComparison.Ordinal) ||
+                string.Equals(kayit.Durum, TamirDurumlari.TeslimeHazir, StringComparison.Ordinal))
+            {
+                await TamirStokGirisDeneAsync(kayit, iptalToken);
+            }
+
             return await GetirZorunluAsync(id, iptalToken);
         }
         catch (DomainException ex)
@@ -202,6 +213,7 @@ public sealed class TamirYonetimServisi : ITamirYonetimServisi
         {
             kayit.TeslimEt(dto.TeslimTarihi, ctx.KullaniciId, dto.TeslimAciklamasi);
             await _tamirRepository.GuncelleAsync(kayit, iptalToken);
+            await TamirStokGirisDeneAsync(kayit, iptalToken);
             return await GetirZorunluAsync(id, iptalToken);
         }
         catch (DomainException ex)
@@ -220,11 +232,95 @@ public sealed class TamirYonetimServisi : ITamirYonetimServisi
         {
             kayit.IptalEt(ctx.KullaniciId);
             await _tamirRepository.GuncelleAsync(kayit, iptalToken);
+            await TamirStokGirisDeneAsync(kayit, iptalToken);
             return await GetirZorunluAsync(id, iptalToken);
         }
         catch (DomainException ex)
         {
             throw DomainHatayiCevir(ex);
+        }
+    }
+
+    /// <summary>
+    /// Tamire kabul: mağaza stoğundan çıkış. Yetersiz stokta tamir kaydı bozulmaz (müşteri malı senaryosu).
+    /// </summary>
+    private async Task TamirStokCikisDeneAsync(Tamir kayit, CancellationToken iptalToken)
+    {
+        try
+        {
+            var urun = await _urunRepository.GetirAsync(kayit.FirmaId, kayit.UrunId, iptalToken);
+            await _stokServisi.KaynakliHareketUygulaAsync(
+                kayit.SubeId,
+                kayit.UrunId,
+                StokHareketTipleri.TamirCikisi,
+                StokHareketKaynakTipleri.Tamir,
+                kayit.Id,
+                miktar: 1,
+                hareketTarihi: kayit.KabulTarihi,
+                gram: urun?.Gram,
+                hasGram: urun?.HasGram,
+                aciklama: $"Tamir {kayit.TamirNo} kabul",
+                iptalToken);
+        }
+        catch (AurixBusinessException)
+        {
+            // Müşteri malı / yetersiz stok — tamir akışı devam eder
+        }
+        catch (AurixValidationException)
+        {
+        }
+        catch (AurixSubeException)
+        {
+        }
+    }
+
+    /// <summary>Tamir dönüşü / iptal: daha önce çıkış yapıldıysa stoka giriş.</summary>
+    private async Task TamirStokGirisDeneAsync(Tamir kayit, CancellationToken iptalToken)
+    {
+        var cikisVar = await _stokServisi.KaynakHareketVarMiAsync(
+            StokHareketKaynakTipleri.Tamir,
+            kayit.Id,
+            StokHareketTipleri.TamirCikisi,
+            iptalToken);
+        if (!cikisVar)
+        {
+            return;
+        }
+
+        var girisVar = await _stokServisi.KaynakHareketVarMiAsync(
+            StokHareketKaynakTipleri.Tamir,
+            kayit.Id,
+            StokHareketTipleri.TamirGirisi,
+            iptalToken);
+        if (girisVar)
+        {
+            return;
+        }
+
+        try
+        {
+            var urun = await _urunRepository.GetirAsync(kayit.FirmaId, kayit.UrunId, iptalToken);
+            await _stokServisi.KaynakliHareketUygulaAsync(
+                kayit.SubeId,
+                kayit.UrunId,
+                StokHareketTipleri.TamirGirisi,
+                StokHareketKaynakTipleri.Tamir,
+                kayit.Id,
+                miktar: 1,
+                hareketTarihi: DateTime.UtcNow,
+                gram: urun?.Gram,
+                hasGram: urun?.HasGram,
+                aciklama: $"Tamir {kayit.TamirNo} dönüş",
+                iptalToken);
+        }
+        catch (AurixBusinessException)
+        {
+        }
+        catch (AurixValidationException)
+        {
+        }
+        catch (AurixSubeException)
+        {
         }
     }
 

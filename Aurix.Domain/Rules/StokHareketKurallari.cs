@@ -79,6 +79,19 @@ public static class StokHareketKurallari
         }
     }
 
+    public static void TransferSubeleriDogrula(int kaynakSubeId, int hedefSubeId)
+    {
+        if (kaynakSubeId <= 0 || hedefSubeId <= 0)
+        {
+            throw new DomainDogrulamaException("Kaynak ve hedef şube zorunludur.");
+        }
+
+        if (kaynakSubeId == hedefSubeId)
+        {
+            throw new DomainKuralIhlaliException("Kaynak ve hedef şube aynı olamaz.");
+        }
+    }
+
     public static (decimal Miktar, decimal? Gram, decimal? HasGram) YeniBakiyeHesapla(
         string hareketTipi,
         decimal mevcutMiktar,

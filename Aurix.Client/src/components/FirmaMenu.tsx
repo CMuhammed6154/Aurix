@@ -34,7 +34,22 @@ const menuOgeleri: MenuOgesi[] = [
   { yol: '/firma/alis', etiket: 'Alış', sayfaKodu: SayfaKodlari.ALIS },
   { yol: '/firma/satis', etiket: 'Satış', sayfaKodu: SayfaKodlari.SATIS },
   { yol: '/firma/kasa', etiket: 'Kasa', sayfaKodu: SayfaKodlari.KASA },
-  { yol: '/firma/raporlar', etiket: 'Raporlar', sayfaKodu: SayfaKodlari.RAPOR },
+  { yol: '/firma/kur', etiket: 'Kurlar', sayfaKodu: SayfaKodlari.KUR },
+  {
+    yol: '/firma/raporlar',
+    etiket: 'Raporlar',
+    sayfaKodu: SayfaKodlari.RAPOR,
+    altMenuler: [
+      { yol: '/firma/raporlar', etiket: 'Genel Bakış', tamEslesme: true },
+      { yol: '/firma/raporlar/satis', etiket: 'Satış Raporu' },
+      { yol: '/firma/raporlar/alis', etiket: 'Alış Raporu' },
+      { yol: '/firma/raporlar/kasa', etiket: 'Kasa Raporu' },
+      { yol: '/firma/raporlar/stok', etiket: 'Stok Raporu' },
+      { yol: '/firma/raporlar/cari', etiket: 'Cari Raporu' },
+      { yol: '/firma/raporlar/urun', etiket: 'Ürün Raporu' },
+      { yol: '/firma/raporlar/tamir', etiket: 'Tamir Raporu' },
+    ],
+  },
   {
     yol: '/firma/ayarlar',
     etiket: 'Ayarlar',

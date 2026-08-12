@@ -4,6 +4,7 @@ import type {
   StokHareketListe,
   StokHareketManuel,
   StokListe,
+  StokTransfer,
 } from '../models/Stok'
 import { apiIstek } from './apiIstemci'
 import { apiGovdeOku, apiHataOku } from './apiGovde'
@@ -49,10 +50,16 @@ type HareketListeApi = {
   miktar: number
   gram?: number | null
   hasGram?: number | null
+  ayarId?: number | null
+  ayarAdi?: string | null
+  oncekiStok?: number | null
+  sonrakiStok?: number | null
+  ilgiliHareketId?: number | null
   hareketTarihi: string
   kaynakTipi: string
   kaynakId?: number | null
   aciklama: string
+  olusturanKullaniciId: number
 }
 
 type HareketApi = {
@@ -67,6 +74,11 @@ type HareketApi = {
   miktar: number
   gram?: number | null
   hasGram?: number | null
+  ayarId?: number | null
+  ayarAdi?: string | null
+  oncekiStok?: number | null
+  sonrakiStok?: number | null
+  ilgiliHareketId?: number | null
   hareketTarihi: string
   aciklama: string
   kaynakTipi: string
@@ -120,10 +132,16 @@ function hareketListeCevir(a: HareketListeApi): StokHareketListe {
     Miktar: a.miktar,
     Gram: a.gram,
     HasGram: a.hasGram,
+    AyarId: a.ayarId,
+    AyarAdi: a.ayarAdi,
+    OncekiStok: a.oncekiStok,
+    SonrakiStok: a.sonrakiStok,
+    IlgiliHareketId: a.ilgiliHareketId,
     HareketTarihi: a.hareketTarihi,
     KaynakTipi: a.kaynakTipi,
     KaynakId: a.kaynakId,
     Aciklama: a.aciklama ?? '',
+    OlusturanKullaniciId: a.olusturanKullaniciId,
   }
 }
 
@@ -140,6 +158,11 @@ function hareketCevir(a: HareketApi): StokHareket {
     Miktar: a.miktar,
     Gram: a.gram,
     HasGram: a.hasGram,
+    AyarId: a.ayarId,
+    AyarAdi: a.ayarAdi,
+    OncekiStok: a.oncekiStok,
+    SonrakiStok: a.sonrakiStok,
+    IlgiliHareketId: a.ilgiliHareketId,
     HareketTarihi: a.hareketTarihi,
     Aciklama: a.aciklama ?? '',
     KaynakTipi: a.kaynakTipi,
@@ -253,4 +276,34 @@ export async function stokCikisYap(dto: StokHareketManuel): Promise<StokHareket>
     throw new Error(await apiHataOku(yanit, 'Stok çıkışı kaydedilemedi.'))
   }
   return hareketCevir(await apiGovdeOku<HareketApi>(yanit))
+}
+
+export async function stokTransferYap(dto: StokTransfer): Promise<{
+  CikisHareket: StokHareket
+  GirisHareket: StokHareket
+}> {
+  const yanit = await apiIstek('/api/stok/transfer', {
+    method: 'POST',
+    body: JSON.stringify({
+      urunId: dto.UrunId,
+      kaynakSubeId: dto.KaynakSubeId,
+      hedefSubeId: dto.HedefSubeId,
+      miktar: dto.Miktar,
+      gram: dto.Gram ?? null,
+      hasGram: dto.HasGram ?? null,
+      hareketTarihi: dto.HareketTarihi,
+      aciklama: dto.Aciklama?.trim() || null,
+    }),
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Stok transferi kaydedilemedi.'))
+  }
+  const govde = await apiGovdeOku<{
+    cikisHareket: HareketApi
+    girisHareket: HareketApi
+  }>(yanit)
+  return {
+    CikisHareket: hareketCevir(govde.cikisHareket),
+    GirisHareket: hareketCevir(govde.girisHareket),
+  }
 }

@@ -39,3 +39,15 @@ public sealed class StokFiltreDto
     public int Sayfa { get; set; } = 1;
     public int SayfaBoyutu { get; set; } = 20;
 }
+
+/// <summary>Ürünün yetkili şubelerdeki bakiyeleri + toplam.</summary>
+public sealed class StokUrunOzetDto
+{
+    public int UrunId { get; set; }
+    public string? UrunNo { get; set; }
+    public string? UrunAdi { get; set; }
+    public decimal ToplamMiktar { get; set; }
+    public decimal? ToplamGram { get; set; }
+    public decimal? ToplamHasGram { get; set; }
+    public IReadOnlyList<StokListeDto> SubeBakiyeleri { get; set; } = Array.Empty<StokListeDto>();
+}
