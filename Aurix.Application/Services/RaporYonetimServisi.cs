@@ -189,12 +189,20 @@ public sealed class RaporYonetimServisi : IRaporYonetimServisi
         Hazirla(RaporFiltreDto filtre)
     {
         ArgumentNullException.ThrowIfNull(filtre);
-        var ctx = BaglamAl();
-        var yetkili = YetkiliSubeleriAl();
-        var (bas, bit) = RaporKurallari.DonemCoz(filtre.Donem, filtre.BaslangicTarihi, filtre.BitisTarihi);
-        var (s, b) = SayfalamaYardimcisi.NormalizeEt(filtre.Sayfa, filtre.SayfaBoyutu);
-        var subeId = SubeFiltresiCoz(yetkili, filtre.SubeId);
-        return (ctx, yetkili, bas, bit, s, b, subeId);
+        try
+        {
+            var ctx = BaglamAl();
+            var yetkili = YetkiliSubeleriAl();
+            var (bas, bit) = RaporKurallari.DonemCoz(filtre.Donem, filtre.BaslangicTarihi, filtre.BitisTarihi);
+            var (s, b) = SayfalamaYardimcisi.NormalizeEt(filtre.Sayfa, filtre.SayfaBoyutu);
+            var subeId = SubeFiltresiCoz(yetkili, filtre.SubeId);
+            return (ctx, yetkili, bas, bit, s, b, subeId);
+        }
+        catch (DomainException ex)
+        {
+            // DonemCoz doğrulaması try dışında kalırsa API katmanına DomainException sızmasın.
+            throw DomainHatayiCevir(ex);
+        }
     }
 
     private FirmaCalismaContext BaglamAl() => _calismaContext.Gerekli();

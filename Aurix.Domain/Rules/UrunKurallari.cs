@@ -12,6 +12,7 @@ public static class UrunKurallari
     public const int UrunAdiMaxUzunluk = 250;
     public const int IscilikTuruMaxUzunluk = 50;
     public const int BarkodMaxUzunluk = 100;
+    public const string BarkodTekrarMesaji = "Bu barkod başka bir üründe kullanılıyor.";
     public const int KodMaxUzunluk = 50;
     public const int TasRenkMaxUzunluk = 50;
     public const int TasBerraklikMaxUzunluk = 50;
@@ -286,13 +287,15 @@ public static class UrunKurallari
     public static void IslemIcinAktifOlmali(Urun urun) =>
         AktiflikKurallari.IslemIcinAktifOlmali(urun, "Ürün");
 
-    /// <summary>Stok/hareketi olan ürün fiziksel silinemez (ileride stok bağlanınca).</summary>
+    /// <summary>
+    /// Stok, stok hareketi veya ticari/tamir kullanımında olan ürün fiziksel silinemez.
+    /// </summary>
     public static void SilinebilirOlmali(bool stokVeyaHareketVarMi)
     {
         if (stokVeyaHareketVarMi)
         {
             throw new DomainKuralIhlaliException(
-                "Stok veya hareketi bulunan ürün silinemez. Gerekirse pasife alabilirsiniz.");
+                "Bu ürün stok veya ticari hareketlerde kullanıldığı için silinemez. Ürünü pasif hale getirebilirsiniz.");
         }
     }
 }

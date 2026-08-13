@@ -172,6 +172,10 @@ public sealed class KurYonetimServisi : IKurYonetimServisi
                 dto.Kaynak ?? KurKaynaklari.Manuel,
                 dto.AyarId);
 
+            var cakisma = await _repo.AyniBusinessKeyVarMiAsync(
+                kayit.FirmaId, kayit.KurTuru, kayit.Kod, kayit.Tarih, ct);
+            KurKurallari.AyniGunTekrarOlmali(cakisma);
+
             var id = await _repo.OlusturAsync(kayit, ct);
             OnbellegiTemizle(ctx.FirmaId);
             var detay = await _repo.GetirAsync(ctx.FirmaId, id, ct)
@@ -207,6 +211,10 @@ public sealed class KurYonetimServisi : IKurYonetimServisi
                 ctx.KullaniciId,
                 dto.Kaynak ?? KurKaynaklari.Manuel,
                 kaynak.AyarId);
+
+            var cakisma = await _repo.AyniBusinessKeyVarMiAsync(
+                kayit.FirmaId, kayit.KurTuru, kayit.Kod, kayit.Tarih, ct);
+            KurKurallari.AyniGunTekrarOlmali(cakisma);
 
             var id = await _repo.OlusturAsync(kayit, ct);
             OnbellegiTemizle(ctx.FirmaId);

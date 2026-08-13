@@ -1,4 +1,4 @@
-﻿using Aurix.Application.DTOs;
+using Aurix.Application.DTOs;
 using Aurix.Application.Helpers;
 using Aurix.Application.Interfaces;
 using Aurix.Infrastructure.FirmaDatabase;
@@ -27,10 +27,14 @@ public interface IFirmaRolYonetimServisi
 public class FirmaRolYonetimServisi : IFirmaRolYonetimServisi
 {
     private readonly IFirmaRolRepository _rolRepository;
+    private readonly IFirmaJwtGuvenlikServisi _jwtGuvenlik;
 
-    public FirmaRolYonetimServisi(IFirmaRolRepository rolRepository)
+    public FirmaRolYonetimServisi(
+        IFirmaRolRepository rolRepository,
+        IFirmaJwtGuvenlikServisi jwtGuvenlik)
     {
         _rolRepository = rolRepository;
+        _jwtGuvenlik = jwtGuvenlik;
     }
 
     public List<string> VarsayilanRolAdlariniGetir() =>
@@ -101,6 +105,7 @@ public class FirmaRolYonetimServisi : IFirmaRolYonetimServisi
             dto.Aciklama?.Trim() ?? string.Empty,
             dto.AktifMi);
 
+        await _jwtGuvenlik.YetkiSurumuArtirRolIcinAsync(id);
         return (await _rolRepository.GetirAsync(kullanici, id), null);
     }
 
@@ -151,6 +156,7 @@ public class FirmaRolYonetimServisi : IFirmaRolYonetimServisi
         }
 
         await _rolRepository.RolSayfaYetkileriniGuncelleAsync(kullanici, rolId, kalemler);
+        await _jwtGuvenlik.YetkiSurumuArtirRolIcinAsync(rolId);
         return (true, null);
     }
 }

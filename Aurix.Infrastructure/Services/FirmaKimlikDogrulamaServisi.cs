@@ -1,9 +1,10 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using Aurix.Application.Authorization;
-using Aurix.Infrastructure.Data;
 using Aurix.Application.DTOs;
 using Aurix.Application.Helpers;
+using Aurix.Application.Interfaces;
 using Aurix.Application.Options;
+using Aurix.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -23,6 +24,7 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
     private readonly IFirmaDatabaseBaglantiServisi _baglantiServisi;
     private readonly IFirmaTokenServisi _tokenServisi;
     private readonly IFirmaRefreshTokenServisi _refreshTokenServisi;
+    private readonly IFirmaJwtGuvenlikServisi _jwtGuvenlik;
     private readonly AurixMerkezDbContext _db;
     private readonly GirisGuvenlikAyarlari _guvenlik;
 
@@ -31,6 +33,7 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
         IFirmaDatabaseBaglantiServisi baglantiServisi,
         IFirmaTokenServisi tokenServisi,
         IFirmaRefreshTokenServisi refreshTokenServisi,
+        IFirmaJwtGuvenlikServisi jwtGuvenlik,
         AurixMerkezDbContext db,
         IOptions<GirisGuvenlikAyarlari> guvenlik)
     {
@@ -38,6 +41,7 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
         _baglantiServisi = baglantiServisi;
         _tokenServisi = tokenServisi;
         _refreshTokenServisi = refreshTokenServisi;
+        _jwtGuvenlik = jwtGuvenlik;
         _db = db;
         _guvenlik = guvenlik.Value;
     }
@@ -273,8 +277,40 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
         }
 
         await using var baglanti = await _baglantiServisi.AcAsync(firma.SifreliBaglantiBilgisi);
-        await _refreshTokenServisi.IptalEtAsync(baglanti, istek.RefreshToken);
+
+        // Refresh'ten kullanıcıyı çöz; access JWT'yi YetkiSurumu ile düşür (tüm cihazlar).
+        var dogrulama = await _refreshTokenServisi.DogrulaAsync(baglanti, istek.RefreshToken);
+        if (dogrulama.KullaniciId > 0)
+        {
+            await LogoutYetkiSurumuArtirAsync(baglanti, dogrulama.KullaniciId);
+            await _refreshTokenServisi.KullaniciTokenleriniIptalEtAsync(baglanti, dogrulama.KullaniciId);
+            _jwtGuvenlik.GuvenlikOnbellegiTemizle(firma.Id, dogrulama.KullaniciId);
+        }
+        else
+        {
+            await _refreshTokenServisi.IptalEtAsync(baglanti, istek.RefreshToken);
+        }
+
         return (true, null);
+    }
+
+    private static async Task LogoutYetkiSurumuArtirAsync(NpgsqlConnection baglanti, int kullaniciId)
+    {
+        try
+        {
+            await using var komut = new NpgsqlCommand(
+                """
+                UPDATE "Kullanici"
+                SET "YetkiSurumu" = COALESCE("YetkiSurumu", 1) + 1
+                WHERE "Id" = @id
+                """, baglanti);
+            komut.Parameters.AddWithValue("id", kullaniciId);
+            await komut.ExecuteNonQueryAsync();
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UndefinedColumn)
+        {
+            // Kolon yoksa yalnızca refresh iptali kalır (082 henüz uygulanmamış tenant).
+        }
     }
 
     private async Task<FirmaGirisSonucDto?> FirmaDurumKontrolEtAsync(Firma firma)
@@ -302,6 +338,7 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
         var roller = await RolleriGetirAsync(baglanti, kullaniciId);
         var yetkiler = await YetkileriGetirAsync(baglanti, kullaniciId);
         var subeler = await SubeleriGetirAsync(baglanti, firma.Id, kullaniciId);
+        var yetkiSurumu = await YetkiSurumuGetirAsync(baglanti, kullaniciId);
 
         var (accessToken, sonKullanma) = _tokenServisi.TokenUret(
             kullaniciId,
@@ -311,7 +348,8 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
             email,
             roller,
             yetkiler,
-            subeler);
+            subeler,
+            yetkiSurumu);
 
         var refreshToken = await _refreshTokenServisi.OlusturAsync(baglanti, kullaniciId);
 
@@ -515,6 +553,27 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
                 SubeAdi = s.SubeAdi
             })
             .ToListAsync();
+    }
+
+    private static async Task<int> YetkiSurumuGetirAsync(NpgsqlConnection baglanti, int kullaniciId)
+    {
+        try
+        {
+            await using var komut = new NpgsqlCommand(
+                """
+                SELECT COALESCE("YetkiSurumu", 1)
+                FROM "Kullanici"
+                WHERE "Id" = @id
+                LIMIT 1
+                """, baglanti);
+            komut.Parameters.AddWithValue("id", kullaniciId);
+            var deger = await komut.ExecuteScalarAsync();
+            return deger is int i ? Math.Max(1, i) : 1;
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UndefinedColumn)
+        {
+            return 1;
+        }
     }
 
     private static FirmaGirisSonucDto Hata(int kod, string mesaj)

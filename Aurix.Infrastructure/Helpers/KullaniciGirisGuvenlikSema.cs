@@ -1,4 +1,4 @@
-﻿using Npgsql;
+using Npgsql;
 
 namespace Aurix.Infrastructure.Helpers;
 
@@ -15,6 +15,8 @@ public static class KullaniciGirisGuvenlikSema
                 ADD COLUMN IF NOT EXISTS "SonBasarisizGirisTarihi" TIMESTAMP NULL;
             ALTER TABLE "Kullanici"
                 ADD COLUMN IF NOT EXISTS "KilitBitisTarihi" TIMESTAMP NULL;
+            ALTER TABLE "Kullanici"
+                ADD COLUMN IF NOT EXISTS "YetkiSurumu" INTEGER NOT NULL DEFAULT 1;
             """, baglanti);
         await komut.ExecuteNonQueryAsync(iptalToken);
     }

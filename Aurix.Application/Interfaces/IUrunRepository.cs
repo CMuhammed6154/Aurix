@@ -32,6 +32,15 @@ public interface IUrunRepository : IFirmaDbRepository<Urun>
         CancellationToken iptalToken = default);
 
     /// <summary>
+    /// Firma bazlı ürünleri Id listesiyle tek sorguda getirir (Satış/Alış create N+1 önleme).
+    /// Eksik Id'ler sonuçta yer almaz; çağıran doğrular.
+    /// </summary>
+    Task<IReadOnlyList<Urun>> GetirByIdsAsync(
+        int firmaId,
+        IReadOnlyList<int> ids,
+        CancellationToken iptalToken = default);
+
+    /// <summary>
     /// Firma bazlı sonraki UrunNo (UR000001…).
     /// Çağıran taraf Olustur ile aynı transaction'da kullanmalıdır.
     /// </summary>
@@ -64,8 +73,17 @@ public interface IUrunRepository : IFirmaDbRepository<Urun>
         CancellationToken iptalToken = default);
 
     /// <summary>
+    /// Ürünün herhangi bir şubede stok, stok hareketi, satış/alış kalemi veya tamir kaydı var mı?
+    /// (FirmaId ile sınırlı; barkod/taş/sertifika kart alt kayıtları sayılmaz.)
+    /// </summary>
+    Task<bool> KullanimVarMiAsync(
+        int firmaId,
+        int urunId,
+        CancellationToken iptalToken = default);
+
+    /// <summary>
     /// Ürünü siler (barkod/taş/sertifika CASCADE beklenir).
-    /// Çağıran taraf stok/hareket kontrolünü yapmalıdır.
+    /// Çağıran taraf <see cref="KullanimVarMiAsync"/> ile kullanım kontrolünü yapmalıdır.
     /// </summary>
     Task<bool> SilAsync(
         int firmaId,
@@ -194,6 +212,18 @@ public interface IUrunRepository : IFirmaDbRepository<Urun>
         bool? aktifMi = true,
         CancellationToken iptalToken = default);
 
+    Task<UrunGrubu?> UrunGrubuGetirAsync(int firmaId, int id, CancellationToken iptalToken = default);
+
+    Task<bool> UrunGrubuKodVarMiAsync(
+        int firmaId,
+        string kod,
+        int? haricId = null,
+        CancellationToken iptalToken = default);
+
+    Task<int> UrunGrubuEkleAsync(UrunGrubu kayit, CancellationToken iptalToken = default);
+
+    Task<bool> UrunGrubuGuncelleAsync(UrunGrubu kayit, CancellationToken iptalToken = default);
+
     Task<IReadOnlyList<Maden>> MadenleriGetirAsync(
         int firmaId,
         bool? aktifMi = true,
@@ -214,6 +244,18 @@ public interface IUrunRepository : IFirmaDbRepository<Urun>
         int firmaId,
         bool? aktifMi = true,
         CancellationToken iptalToken = default);
+
+    Task<Marka?> MarkaGetirAsync(int firmaId, int id, CancellationToken iptalToken = default);
+
+    Task<bool> MarkaKodVarMiAsync(
+        int firmaId,
+        string kod,
+        int? haricId = null,
+        CancellationToken iptalToken = default);
+
+    Task<int> MarkaEkleAsync(Marka kayit, CancellationToken iptalToken = default);
+
+    Task<bool> MarkaGuncelleAsync(Marka kayit, CancellationToken iptalToken = default);
 
     Task<IReadOnlyList<Tas>> TasTurleriniGetirAsync(
         int firmaId,

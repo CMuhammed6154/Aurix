@@ -15,10 +15,55 @@ namespace Aurix.Api.Controllers;
 public sealed class CariController : ControllerBase
 {
     private readonly ICariYonetimServisi _servis;
+    private readonly ICariGrubuYonetimServisi _cariGrubuServis;
 
-    public CariController(ICariYonetimServisi servis)
+    public CariController(ICariYonetimServisi servis, ICariGrubuYonetimServisi cariGrubuServis)
     {
         _servis = servis;
+        _cariGrubuServis = cariGrubuServis;
+    }
+
+    // —— Cari grubu tanımları ——
+
+    [HttpGet("tanimlar/gruplar")]
+    [FirmaYetkiGerekli(YetkiKodlari.Cari.Goruntule, YetkiKodlari.Ayarlar.Goruntule)]
+    [ProducesResponseType(typeof(IReadOnlyList<CariGrubuDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<CariGrubuDto>>> GruplariListele(
+        [FromQuery] bool? aktifMi = null,
+        CancellationToken iptalToken = default)
+    {
+        return Ok(await _cariGrubuServis.ListeleAsync(aktifMi, iptalToken));
+    }
+
+    [HttpPost("tanimlar/gruplar")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Ekle)]
+    [ProducesResponseType(typeof(CariGrubuDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<CariGrubuDto>> GrupOlustur(
+        [FromBody] CariGrubuOlusturDto dto,
+        CancellationToken iptalToken = default)
+    {
+        return Ok(await _cariGrubuServis.OlusturAsync(dto, iptalToken));
+    }
+
+    [HttpPut("tanimlar/gruplar/{id:int}")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Guncelle)]
+    [ProducesResponseType(typeof(CariGrubuDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<CariGrubuDto>> GrupGuncelle(
+        int id,
+        [FromBody] CariGrubuGuncelleDto dto,
+        CancellationToken iptalToken = default)
+    {
+        return Ok(await _cariGrubuServis.GuncelleAsync(id, dto, iptalToken));
+    }
+
+    [HttpPost("tanimlar/gruplar/{id:int}/pasif")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Guncelle, YetkiKodlari.Ayarlar.Sil)]
+    [ProducesResponseType(typeof(CariGrubuDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<CariGrubuDto>> GrupPasifeAl(
+        int id,
+        CancellationToken iptalToken = default)
+    {
+        return Ok(await _cariGrubuServis.PasifeAlAsync(id, iptalToken));
     }
 
     // —— Cari kart ——
@@ -105,7 +150,7 @@ public sealed class CariController : ControllerBase
         return Ok(kayit);
     }
 
-    /// <summary>Cariyi siler. Hareketi varsa engellenir.</summary>
+    /// <summary>Cariyi siler. Cari hareket, satış, alış, kasa veya tamir kullanımı varsa engellenir.</summary>
     [HttpDelete("{id:int}")]
     [FirmaYetkiGerekli(YetkiKodlari.Cari.Sil)]
     [ProducesResponseType(StatusCodes.Status200OK)]

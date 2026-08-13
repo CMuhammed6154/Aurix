@@ -1,5 +1,5 @@
-﻿using System.Data;
-using Npgsql;
+using System.Data;
+using System.Data.Common;
 
 namespace Aurix.Application.Interfaces;
 
@@ -15,14 +15,17 @@ public interface IFirmaDbTransactionKapsami : IAsyncDisposable
     Task RollbackAsync(CancellationToken cancellationToken = default);
 }
 
-/// <summary>Firma DB üzerinde SQL çalıştırmak için açık bağlantı + transaction.</summary>
+/// <summary>
+/// Firma DB üzerinde SQL çalıştırmak için açık bağlantı + transaction.
+/// Tipler ADO.NET (Db*) — sağlayıcı detayı Infrastructure'dadır.
+/// </summary>
 public interface IFirmaDbIslemKapsami : IFirmaDbTransactionKapsami
 {
-    NpgsqlConnection Baglanti { get; }
-    NpgsqlTransaction Transaction { get; }
+    DbConnection Baglanti { get; }
+    DbTransaction Transaction { get; }
 
     /// <summary>Bağlantı ve transaction'a bağlı komut üretir.</summary>
-    NpgsqlCommand KomutOlustur(string sql);
+    DbCommand KomutOlustur(string sql);
 }
 
 /// <summary>

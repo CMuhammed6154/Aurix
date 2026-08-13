@@ -446,6 +446,7 @@ CREATE TABLE IF NOT EXISTS "Kullanici"
     "SifreHash" TEXT NOT NULL,
     "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
     "VarsayilanSubeId" INTEGER NULL,
+    "YetkiSurumu" INTEGER NOT NULL DEFAULT 1,
     "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
     "BasarisizGirisSayisi" INTEGER NOT NULL DEFAULT 0,
     "SonBasarisizGirisTarihi" TIMESTAMP NULL,
@@ -642,6 +643,29 @@ CREATE INDEX IF NOT EXISTS "IX_SistemVersiyon_OlusturmaTarihi"
 
 
 -- ------------------------------------------------------------
+-- Cari Grubu tanımı (V1) — API: 083_CariGrubu
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS "CariGrubu"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "Kod" VARCHAR(50) NOT NULL DEFAULT '',
+    "Ad" VARCHAR(100) NOT NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS "IX_CariGrubu_FirmaId"
+    ON "CariGrubu" ("FirmaId");
+
+CREATE INDEX IF NOT EXISTS "IX_CariGrubu_FirmaId_AktifMi"
+    ON "CariGrubu" ("FirmaId", "AktifMi");
+
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_CariGrubu_FirmaId_Kod"
+    ON "CariGrubu" ("FirmaId", LOWER(TRIM("Kod")))
+    WHERE TRIM("Kod") <> '';
+
+-- ------------------------------------------------------------
 -- Cari Yönetimi (V1.1) — API: FirmaMigrasyonKayitDefteri 010_Cari
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS "Cari"
@@ -667,6 +691,7 @@ CREATE TABLE IF NOT EXISTS "Cari"
     "DisSistemId" VARCHAR(100) NOT NULL DEFAULT '',
     "EntegrasyonDurumu" VARCHAR(30) NOT NULL DEFAULT 'Eslesmedi',
     "CariGrubu" VARCHAR(100) NOT NULL DEFAULT '',
+    "CariGrubuId" INTEGER NULL,
     "OzelKod1" VARCHAR(50) NOT NULL DEFAULT '',
     "OzelKod2" VARCHAR(50) NOT NULL DEFAULT '',
     "RiskLimiti" NUMERIC(18, 2) NULL,
@@ -680,7 +705,9 @@ CREATE TABLE IF NOT EXISTS "Cari"
     CONSTRAINT "FK_Cari_OlusturanKullanici" FOREIGN KEY ("OlusturanKullaniciId")
         REFERENCES "Kullanici" ("Id"),
     CONSTRAINT "FK_Cari_GuncelleyenKullanici" FOREIGN KEY ("GuncelleyenKullaniciId")
-        REFERENCES "Kullanici" ("Id")
+        REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "FK_Cari_CariGrubu" FOREIGN KEY ("CariGrubuId")
+        REFERENCES "CariGrubu" ("Id") ON DELETE SET NULL
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_Cari_FirmaId_CariNo"
@@ -724,6 +751,9 @@ CREATE INDEX IF NOT EXISTS "IX_Cari_EntegrasyonDurumu"
 
 CREATE INDEX IF NOT EXISTS "IX_Cari_CariGrubu"
     ON "Cari" ("CariGrubu");
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_CariGrubuId"
+    ON "Cari" ("CariGrubuId");
 
 CREATE INDEX IF NOT EXISTS "IX_Cari_TcKimlikNo"
     ON "Cari" ("TcKimlikNo");
@@ -845,6 +875,9 @@ CREATE INDEX IF NOT EXISTS "IX_Marka_FirmaId"
     ON "Marka" ("FirmaId");
 CREATE INDEX IF NOT EXISTS "IX_Marka_FirmaId_AktifMi"
     ON "Marka" ("FirmaId", "AktifMi");
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_Marka_FirmaId_Kod"
+    ON "Marka" ("FirmaId", LOWER(TRIM("Kod")))
+    WHERE TRIM("Kod") <> '';
 
 CREATE TABLE IF NOT EXISTS "Maden"
 (
@@ -902,6 +935,9 @@ CREATE INDEX IF NOT EXISTS "IX_UrunGrubu_FirmaId_AktifMi"
     ON "UrunGrubu" ("FirmaId", "AktifMi");
 CREATE INDEX IF NOT EXISTS "IX_UrunGrubu_UstGrupId"
     ON "UrunGrubu" ("UstGrupId");
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_UrunGrubu_FirmaId_Kod"
+    ON "UrunGrubu" ("FirmaId", LOWER(TRIM("Kod")))
+    WHERE TRIM("Kod") <> '';
 
 CREATE TABLE IF NOT EXISTS "Tas"
 (
@@ -1516,6 +1552,8 @@ CREATE INDEX IF NOT EXISTS "IX_Kur_FirmaId_Kod"
     ON "Kur" ("FirmaId", "Kod");
 CREATE INDEX IF NOT EXISTS "IX_Kur_AyarId"
     ON "Kur" ("AyarId");
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_Kur_Firma_Tur_Kod_Tarih"
+    ON "Kur" ("FirmaId", "KurTuru", "Kod", "Tarih");
 
 
 
@@ -1917,6 +1955,8 @@ CREATE INDEX IF NOT EXISTS "IX_Kur_FirmaId_Kod"
     ON "Kur" ("FirmaId", "Kod");
 CREATE INDEX IF NOT EXISTS "IX_Kur_AyarId"
     ON "Kur" ("AyarId");
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_Kur_Firma_Tur_Kod_Tarih"
+    ON "Kur" ("FirmaId", "KurTuru", "Kod", "Tarih");
 
 INSERT INTO "Sayfa" ("SayfaKodu", "SayfaAdi", "SiraNo", "AktifMi")
 SELECT 'KUR', 'Altın / Döviz Kurları', 58, TRUE
@@ -2001,6 +2041,9 @@ ALTER TABLE "Kullanici"
 
 ALTER TABLE "Kullanici"
     ADD COLUMN IF NOT EXISTS "KilitBitisTarihi" TIMESTAMP NULL;
+
+ALTER TABLE "Kullanici"
+    ADD COLUMN IF NOT EXISTS "YetkiSurumu" INTEGER NOT NULL DEFAULT 1;
 
 
 -- ------------------------------------------------------------
@@ -2112,3 +2155,68 @@ ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "MusteriMi" BOOLEAN NOT NULL DEFAULT
 ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "TedarikciMi" BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE INDEX IF NOT EXISTS "IX_Cari_MusteriMi" ON "Cari" ("MusteriMi");
 CREATE INDEX IF NOT EXISTS "IX_Cari_TedarikciMi" ON "Cari" ("TedarikciMi");
+
+-- CariGrubu tanım + CariGrubuId (eşdeğer: 083_CariGrubu) — ayrıntılı SQL: sql/083_CariGrubu.sql
+CREATE TABLE IF NOT EXISTS "CariGrubu"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "Kod" VARCHAR(50) NOT NULL DEFAULT '',
+    "Ad" VARCHAR(100) NOT NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS "IX_CariGrubu_FirmaId" ON "CariGrubu" ("FirmaId");
+CREATE INDEX IF NOT EXISTS "IX_CariGrubu_FirmaId_AktifMi" ON "CariGrubu" ("FirmaId", "AktifMi");
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_CariGrubu_FirmaId_Kod"
+    ON "CariGrubu" ("FirmaId", LOWER(TRIM("Kod")))
+    WHERE TRIM("Kod") <> '';
+ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "CariGrubuId" INTEGER NULL;
+
+INSERT INTO "CariGrubu" ("FirmaId", "Kod", "Ad", "AktifMi", "OlusturmaTarihi")
+SELECT DISTINCT ON (c."FirmaId", TRIM(c."CariGrubu"))
+    c."FirmaId",
+    '',
+    TRIM(c."CariGrubu"),
+    TRUE,
+    NOW()
+FROM "Cari" c
+WHERE TRIM(COALESCE(c."CariGrubu", '')) <> ''
+  AND NOT EXISTS (
+        SELECT 1 FROM "CariGrubu" g
+        WHERE g."FirmaId" = c."FirmaId"
+          AND TRIM(g."Ad") = TRIM(c."CariGrubu")
+    )
+ORDER BY c."FirmaId", TRIM(c."CariGrubu");
+
+UPDATE "Cari" c
+SET "CariGrubuId" = g."Id"
+FROM "CariGrubu" g
+WHERE c."CariGrubuId" IS NULL
+  AND g."FirmaId" = c."FirmaId"
+  AND TRIM(COALESCE(c."CariGrubu", '')) <> ''
+  AND TRIM(g."Ad") = TRIM(c."CariGrubu");
+
+DO $cari_grup_fk$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'FK_Cari_CariGrubu'
+    ) THEN
+        ALTER TABLE "Cari"
+            ADD CONSTRAINT "FK_Cari_CariGrubu"
+            FOREIGN KEY ("CariGrubuId")
+            REFERENCES "CariGrubu" ("Id")
+            ON DELETE SET NULL;
+    END IF;
+END
+$cari_grup_fk$;
+
+CREATE INDEX IF NOT EXISTS "IX_Cari_CariGrubuId" ON "Cari" ("CariGrubuId");
+
+-- Marka / UrunGrubu UNIQUE (eşdeğer: 084_MarkaUrunGrubuUnique) — sql/084_MarkaUrunGrubuUnique.sql
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_Marka_FirmaId_Kod"
+    ON "Marka" ("FirmaId", LOWER(TRIM("Kod")))
+    WHERE TRIM("Kod") <> '';
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_UrunGrubu_FirmaId_Kod"
+    ON "UrunGrubu" ("FirmaId", LOWER(TRIM("Kod")))
+    WHERE TRIM("Kod") <> '';

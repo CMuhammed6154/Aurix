@@ -60,6 +60,15 @@ public class RaporKurallariTests
     }
 
     [Fact]
+    public void Ozel_ayni_gun_gecerli()
+    {
+        var gun = new DateTime(2026, 8, 12, 0, 0, 0, DateTimeKind.Utc);
+        var (bas, bit) = RaporKurallari.DonemCoz(RaporTarihDonemleri.Ozel, gun, gun, Ref);
+        Assert.Equal(gun, bas);
+        Assert.True(bit >= bas);
+    }
+
+    [Fact]
     public void Varsayilan_BuAy()
     {
         var (bas, _) = RaporKurallari.DonemCoz(null, null, null, Ref);

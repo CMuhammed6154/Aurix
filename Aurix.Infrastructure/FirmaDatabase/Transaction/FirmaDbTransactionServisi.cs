@@ -1,9 +1,9 @@
-﻿using System.Data;
+using System.Data;
+using System.Data.Common;
 using System.Security.Claims;
 using Aurix.Application.Interfaces;
 using Aurix.Infrastructure.Services;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 
 namespace Aurix.Infrastructure.FirmaDatabase.Transaction;
 
@@ -101,7 +101,7 @@ public sealed class FirmaDbTransactionServisi : IFirmaDbTransactionServisi
             cancellationToken);
 
     public Task<T> CalistirBaglantiAsync<T>(
-        NpgsqlConnection baglanti,
+        DbConnection baglanti,
         string islemAdi,
         Func<IFirmaDbIslemKapsami, CancellationToken, Task<T>> islem,
         IsolationLevel isolationLevel = IsolationLevel.ReadCommitted,

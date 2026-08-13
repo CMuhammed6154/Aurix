@@ -17,15 +17,26 @@ public class DurumController : ControllerBase
         _db = db;
     }
 
+    /// <summary>
+    /// Anonim sağlık kontrolü. Connection string / secret / config sızdırmaz.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> Get()
     {
         var baglantiVarMi = await _db.Database.CanConnectAsync();
+        if (!baglantiVarMi)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+            {
+                Uygulama = "Aurix Yönetim",
+                Durum = "Servis kullanılamıyor"
+            });
+        }
 
         return Ok(new
         {
             Uygulama = "Aurix Yönetim",
-            VeritabaniBaglantisi = baglantiVarMi ? "Basarili" : "Basarisiz"
+            Durum = "OK"
         });
     }
 }

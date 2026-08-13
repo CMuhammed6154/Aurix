@@ -17,7 +17,14 @@ public sealed class CariListeDto
     public string Telefon { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string VergiNumarasi { get; set; } = string.Empty;
-    public string CariGrubu { get; set; } = string.Empty;
+    public int? CariGrubuId { get; set; }
+    public string CariGrubuAdi { get; set; } = string.Empty;
+    /// <summary>Geriye uyum: CariGrubuAdi ile aynı.</summary>
+    public string CariGrubu
+    {
+        get => CariGrubuAdi;
+        set => CariGrubuAdi = value ?? string.Empty;
+    }
     public string EntegrasyonDurumu { get; set; } = string.Empty;
     public bool AktifMi { get; set; }
     /// <summary>Güncel net bakiye (Borç − Alacak), tüm şubeler / tüm zamanlar.</summary>
@@ -49,7 +56,14 @@ public sealed class CariDto
     public string MuhasebeKodu { get; set; } = string.Empty;
     public string DisSistemId { get; set; } = string.Empty;
     public string EntegrasyonDurumu { get; set; } = string.Empty;
-    public string CariGrubu { get; set; } = string.Empty;
+    public int? CariGrubuId { get; set; }
+    public string CariGrubuAdi { get; set; } = string.Empty;
+    /// <summary>Geriye uyum: CariGrubuAdi ile aynı.</summary>
+    public string CariGrubu
+    {
+        get => CariGrubuAdi;
+        set => CariGrubuAdi = value ?? string.Empty;
+    }
     public string OzelKod1 { get; set; } = string.Empty;
     public string OzelKod2 { get; set; } = string.Empty;
     public decimal? RiskLimiti { get; set; }
@@ -92,7 +106,7 @@ public sealed class CariOlusturDto
     public string? MuhasebeKodu { get; set; }
     public string? DisSistemId { get; set; }
     public string? EntegrasyonDurumu { get; set; }
-    public string? CariGrubu { get; set; }
+    public int? CariGrubuId { get; set; }
     public string? OzelKod1 { get; set; }
     public string? OzelKod2 { get; set; }
     public decimal? RiskLimiti { get; set; }
@@ -120,7 +134,7 @@ public sealed class CariGuncelleDto
     public string? MuhasebeKodu { get; set; }
     public string? DisSistemId { get; set; }
     public string? EntegrasyonDurumu { get; set; }
-    public string? CariGrubu { get; set; }
+    public int? CariGrubuId { get; set; }
     public string? OzelKod1 { get; set; }
     public string? OzelKod2 { get; set; }
     public decimal? RiskLimiti { get; set; }

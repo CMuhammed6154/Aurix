@@ -1,7 +1,8 @@
 import type { FormEvent } from 'react'
-import { Button, FormField, Input, Textarea, Loading } from '../ui'
+import { Button, FormField, Input, Select, Textarea, Loading } from '../ui'
+import type { SelectOption } from '../ui'
 import { sinifBirlestir } from '../../utils/sinifBirlestir'
-import type { CariFormSekme, CariOlustur } from '../../models/Cari'
+import type { CariFormSekme, CariGrubu, CariOlustur } from '../../models/Cari'
 import { CARI_FORM_SEKMELER, CARI_TIPLERI } from '../../models/Cari'
 
 type Props = {
@@ -14,6 +15,7 @@ type Props = {
   yukleniyor?: boolean
   kaydediliyor: boolean
   hata: string
+  gruplar?: CariGrubu[]
   onAlan: <K extends keyof CariOlustur>(alan: K, deger: CariOlustur[K]) => void
   onSubmit: (e: FormEvent) => void
   onIptal: () => void
@@ -29,6 +31,7 @@ function CariFormKart({
   yukleniyor,
   kaydediliyor,
   hata,
+  gruplar = [],
   onAlan,
   onSubmit,
   onIptal,
@@ -38,6 +41,12 @@ function CariFormKart({
   }
 
   const kisiMi = form.CariTipi === 'Kisi'
+  const grupSecenekleri: SelectOption[] = [
+    { value: '', label: 'Seçiniz' },
+    ...gruplar
+      .filter((g) => g.AktifMi || g.Id === form.CariGrubuId)
+      .map((g) => ({ value: String(g.Id), label: g.Ad })),
+  ]
   const firmaMi = form.CariTipi === 'Firma'
 
   return (
@@ -198,12 +207,16 @@ function CariFormKart({
             <h3 className="ax-form-section__title">Ticari</h3>
             <div className="ax-form-grid">
               <FormField label="Cari Grubu" htmlFor="cariGrubu">
-                <Input
+                <Select
                   id="cariGrubu"
-                  value={form.CariGrubu ?? ''}
-                  onChange={(e) => onAlan('CariGrubu', e.target.value)}
-                  maxLength={100}
-                  placeholder="Örn. Toptan, Perakende"
+                  value={form.CariGrubuId != null ? String(form.CariGrubuId) : ''}
+                  onChange={(e) =>
+                    onAlan(
+                      'CariGrubuId',
+                      e.target.value ? Number(e.target.value) : null,
+                    )
+                  }
+                  options={grupSecenekleri}
                 />
               </FormField>
               <FormField label="Özel Kod 1" htmlFor="ozelKod1">

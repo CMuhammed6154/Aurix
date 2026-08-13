@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
 import RaporCubukGrafik from '../../../components/rapor/RaporCubukGrafik'
-import { Button, StatCard } from '../../../components/ui'
+import { Button, EmptyState, Loading, StatCard } from '../../../components/ui'
 import { paraFormat, tarihFormat } from '../../../hooks/useRaporFiltre'
 import { raporOzetGetir, type RaporOzet } from '../../../services/RaporService'
 
@@ -21,7 +21,10 @@ function RaporGenelSayfa() {
         const veri = await raporOzetGetir()
         if (!iptal) setOzet(veri)
       } catch (e) {
-        if (!iptal) setHata(e instanceof Error ? e.message : 'Özet alınamadı.')
+        if (!iptal) {
+          setOzet(null)
+          setHata(e instanceof Error ? e.message : 'Özet alınamadı.')
+        }
       } finally {
         if (!iptal) setYukleniyor(false)
       }
@@ -31,6 +34,15 @@ function RaporGenelSayfa() {
       iptal = true
     }
   }, [])
+
+  const satisSeri = (ozet?.Son7GunSatis ?? []).map((s) => ({
+    etiket: tarihFormat(s.Tarih),
+    deger: s.Tutar ?? 0,
+  }))
+  const alisSeri = (ozet?.Son7GunAlis ?? []).map((s) => ({
+    etiket: tarihFormat(s.Tarih),
+    deger: s.Tutar ?? 0,
+  }))
 
   return (
     <div className="ax-page">
@@ -43,14 +55,21 @@ function RaporGenelSayfa() {
           </p>
         </div>
         <div className="ax-urun-sayfa__aksiyonlar">
-          <Button variant="secondary" onClick={() => window.print()}>
+          <Button variant="secondary" onClick={() => window.print()} disabled={yukleniyor}>
             Yazdır
           </Button>
         </div>
       </div>
 
       {hata ? <div className="hata">{hata}</div> : null}
-      {yukleniyor && !ozet ? <p className="ax-text-muted">Yükleniyor…</p> : null}
+      {yukleniyor ? <Loading blokMu metin="Özet yükleniyor…" /> : null}
+
+      {!yukleniyor && !hata && !ozet ? (
+        <EmptyState
+          baslik="Özet verisi yok"
+          aciklama="Bugün için gösterilecek özet bulunamadı."
+        />
+      ) : null}
 
       {ozet ? (
         <>
@@ -58,13 +77,13 @@ function RaporGenelSayfa() {
             <StatCard
               baslik="Bugün satış"
               deger={paraFormat(ozet.BugunSatisToplam)}
-              aciklama={`${ozet.BugunSatisAdet} belge`}
+              aciklama={`${ozet.BugunSatisAdet ?? 0} belge`}
               ikon="◆"
             />
             <StatCard
               baslik="Bugün alış"
               deger={paraFormat(ozet.BugunAlisToplam)}
-              aciklama={`${ozet.BugunAlisAdet} belge`}
+              aciklama={`${ozet.BugunAlisAdet ?? 0} belge`}
               ikon="◇"
             />
             <StatCard
@@ -87,19 +106,19 @@ function RaporGenelSayfa() {
             />
             <StatCard
               baslik="Cari / Ürün"
-              deger={`${ozet.CariSayisi} / ${ozet.UrunSayisi}`}
+              deger={`${ozet.CariSayisi ?? 0} / ${ozet.UrunSayisi ?? 0}`}
               aciklama="Aktif kayıtlar"
               ikon="◇"
             />
             <StatCard
               baslik="Sıfır stok"
-              deger={ozet.SifirStokluUrunSayisi}
+              deger={ozet.SifirStokluUrunSayisi ?? 0}
               aciklama="Kritik stok (miktar ≤ 0)"
               ikon="!"
             />
             <StatCard
               baslik="Açık tamir"
-              deger={ozet.AcikTamirSayisi}
+              deger={ozet.AcikTamirSayisi ?? 0}
               aciklama="Teslim/iptal hariç"
               ikon="⚙"
             />
@@ -109,20 +128,8 @@ function RaporGenelSayfa() {
             className="ax-dash-grid--3"
             style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '1rem' }}
           >
-            <RaporCubukGrafik
-              baslik="Son 7 gün satış"
-              veri={ozet.Son7GunSatis.map((s) => ({
-                etiket: tarihFormat(s.Tarih),
-                deger: s.Tutar,
-              }))}
-            />
-            <RaporCubukGrafik
-              baslik="Son 7 gün alış"
-              veri={ozet.Son7GunAlis.map((s) => ({
-                etiket: tarihFormat(s.Tarih),
-                deger: s.Tutar,
-              }))}
-            />
+            <RaporCubukGrafik baslik="Son 7 gün satış" veri={satisSeri} />
+            <RaporCubukGrafik baslik="Son 7 gün alış" veri={alisSeri} />
           </section>
 
           <p style={{ marginTop: '1.25rem' }} className="ax-text-muted">

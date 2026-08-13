@@ -4,6 +4,7 @@ import FirmaBilgiForm from '../../../components/FirmaBilgiForm'
 import SistemAyarForm from '../../../components/SistemAyarForm'
 import FirmaAyarSekmeler from '../../../components/firmaAyar/FirmaAyarSekmeler'
 import FirmaAyarSubePaneli from '../../../components/firmaAyar/FirmaAyarSubePaneli'
+import FirmaAyarTanimlamalarPaneli from '../../../components/firmaAyar/FirmaAyarTanimlamalarPaneli'
 import { Button, Loading } from '../../../components/ui'
 import { useFirmaAyarlari } from '../../../hooks/useFirmaAyarlari'
 
@@ -23,7 +24,9 @@ function FirmaAyarlari() {
       <div className="ax-page__header">
         <div>
           <h1>Firma Bilgisi</h1>
-          <p>Firmanızın genel, iletişim, logo, sistem ve şube bilgilerini yönetin.</p>
+          <p>
+            Firmanızın genel, iletişim, logo, sistem, şube ve tanım bilgilerini yönetin.
+          </p>
         </div>
       </div>
 
@@ -44,6 +47,8 @@ function FirmaAyarlari() {
           onDuzenleIptal={() => a.setDuzenlenenSubeId(null)}
           onKaydet={(id) => void a.subeKaydet(id)}
         />
+      ) : a.sekme === 'tanimlamalar' ? (
+        <FirmaAyarTanimlamalarPaneli />
       ) : (
         <form className="ax-form-card" onSubmit={(e) => void a.kaydet(e)} noValidate>
           {a.sekme === 'firma' && (

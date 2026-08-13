@@ -96,7 +96,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                    c."VergiDairesi", c."VergiNumarasi", c."TcKimlikNo",
                    c."Telefon", c."Telefon2", c."Email", c."WebSitesi",
                    c."MuhasebeKodu", c."DisSistemId", c."EntegrasyonDurumu",
-                   c."CariGrubu", c."OzelKod1", c."OzelKod2",
+                   c."CariGrubuId", c."OzelKod1", c."OzelKod2",
                    c."RiskLimiti", c."VadeGun",
                    c."Aciklama", c."AktifMi", c."OlusturanKullaniciId", c."OlusturmaTarihi",
                    c."GuncelleyenKullaniciId", c."GuncellemeTarihi"
@@ -131,7 +131,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                    "VergiDairesi", "VergiNumarasi", "TcKimlikNo",
                    "Telefon", "Telefon2", "Email", "WebSitesi",
                    "MuhasebeKodu", "DisSistemId", "EntegrasyonDurumu",
-                   "CariGrubu", "OzelKod1", "OzelKod2",
+                   "CariGrubuId", "OzelKod1", "OzelKod2",
                    "RiskLimiti", "VadeGun",
                    "Aciklama", "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi",
                    "GuncelleyenKullaniciId", "GuncellemeTarihi"
@@ -207,7 +207,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         "VergiDairesi", "VergiNumarasi", "TcKimlikNo",
                         "Telefon", "Telefon2", "Email", "WebSitesi",
                         "MuhasebeKodu", "DisSistemId", "EntegrasyonDurumu",
-                        "CariGrubu", "OzelKod1", "OzelKod2",
+                        "CariGrubuId", "OzelKod1", "OzelKod2",
                         "RiskLimiti", "VadeGun",
                         "Aciklama", "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi"
                     )
@@ -218,7 +218,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         @VergiDairesi, @VergiNumarasi, @TcKimlikNo,
                         @Telefon, @Telefon2, @Email, @WebSitesi,
                         @MuhasebeKodu, @DisSistemId, @EntegrasyonDurumu,
-                        @CariGrubu, @OzelKod1, @OzelKod2,
+                        @CariGrubuId, @OzelKod1, @OzelKod2,
                         @RiskLimiti, @VadeGun,
                         @Aciklama, @AktifMi, @OlusturanKullaniciId, COALESCE(@OlusturmaTarihi, NOW())
                     )
@@ -245,7 +245,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         cari.MuhasebeKodu,
                         cari.DisSistemId,
                         cari.EntegrasyonDurumu,
-                        cari.CariGrubu,
+                        cari.CariGrubuId,
                         cari.OzelKod1,
                         cari.OzelKod2,
                         cari.RiskLimiti,
@@ -296,7 +296,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         "MuhasebeKodu" = @MuhasebeKodu,
                         "DisSistemId" = @DisSistemId,
                         "EntegrasyonDurumu" = @EntegrasyonDurumu,
-                        "CariGrubu" = @CariGrubu,
+                        "CariGrubuId" = @CariGrubuId,
                         "OzelKod1" = @OzelKod1,
                         "OzelKod2" = @OzelKod2,
                         "RiskLimiti" = @RiskLimiti,
@@ -328,7 +328,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         cari.MuhasebeKodu,
                         cari.DisSistemId,
                         cari.EntegrasyonDurumu,
-                        cari.CariGrubu,
+                        cari.CariGrubuId,
                         cari.OzelKod1,
                         cari.OzelKod2,
                         cari.RiskLimiti,
@@ -388,6 +388,42 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                 FROM "CariHareket" h
                 WHERE h."CariId" = @cariId
                   AND h."FirmaId" = @firmaId
+            )
+            """,
+            new { cariId, firmaId },
+            iptalToken);
+    }
+
+    public async Task<bool> KullanimVarMiAsync(
+        int firmaId,
+        int cariId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        CariIdDogrula(cariId);
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SkalerAsync<bool>(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM "CariHareket" h
+                WHERE h."CariId" = @cariId AND h."FirmaId" = @firmaId
+            )
+            OR EXISTS (
+                SELECT 1 FROM "Satis" s
+                WHERE s."CariId" = @cariId AND s."FirmaId" = @firmaId
+            )
+            OR EXISTS (
+                SELECT 1 FROM "Alis" a
+                WHERE a."CariId" = @cariId AND a."FirmaId" = @firmaId
+            )
+            OR EXISTS (
+                SELECT 1 FROM "Tamir" t
+                WHERE t."CariId" = @cariId AND t."FirmaId" = @firmaId
+            )
+            OR EXISTS (
+                SELECT 1 FROM "KasaHareket" k
+                WHERE k."CariId" = @cariId AND k."FirmaId" = @firmaId
             )
             """,
             new { cariId, firmaId },

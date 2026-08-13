@@ -534,6 +534,117 @@ export function markalariGetir(aktifMi = true) {
   )
 }
 
+export async function markaOlustur(istek: {
+  Ad: string
+  Kod?: string
+}): Promise<Marka> {
+  const yanit = await apiIstek('/api/urun/tanimlar/markalar', {
+    method: 'POST',
+    body: JSON.stringify({ ad: istek.Ad, kod: istek.Kod ?? '' }),
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Marka eklenemedi.'))
+  }
+  const a = await apiGovdeOku<{ id: number; kod: string; ad: string; aktifMi: boolean }>(yanit)
+  return { Id: a.id, Kod: a.kod, Ad: a.ad, AktifMi: a.aktifMi }
+}
+
+export async function markaGuncelle(
+  id: number,
+  istek: { Ad: string; Kod?: string; AktifMi: boolean },
+): Promise<Marka> {
+  const yanit = await apiIstek(`/api/urun/tanimlar/markalar/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      ad: istek.Ad,
+      kod: istek.Kod ?? '',
+      aktifMi: istek.AktifMi,
+    }),
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Marka güncellenemedi.'))
+  }
+  const a = await apiGovdeOku<{ id: number; kod: string; ad: string; aktifMi: boolean }>(yanit)
+  return { Id: a.id, Kod: a.kod, Ad: a.ad, AktifMi: a.aktifMi }
+}
+
+export async function urunGrubuOlustur(istek: {
+  Ad: string
+  Kod?: string
+  UstGrupId?: number | null
+  SiraNo?: number
+}): Promise<UrunGrubu> {
+  const yanit = await apiIstek('/api/urun/tanimlar/gruplar', {
+    method: 'POST',
+    body: JSON.stringify({
+      ad: istek.Ad,
+      kod: istek.Kod ?? '',
+      ustGrupId: istek.UstGrupId ?? null,
+      siraNo: istek.SiraNo ?? 0,
+    }),
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Ürün grubu eklenemedi.'))
+  }
+  const a = await apiGovdeOku<{
+    id: number
+    ustGrupId?: number | null
+    kod: string
+    ad: string
+    siraNo: number
+    aktifMi: boolean
+  }>(yanit)
+  return {
+    Id: a.id,
+    UstGrupId: a.ustGrupId ?? null,
+    Kod: a.kod,
+    Ad: a.ad,
+    SiraNo: a.siraNo,
+    AktifMi: a.aktifMi,
+  }
+}
+
+export async function urunGrubuGuncelle(
+  id: number,
+  istek: {
+    Ad: string
+    Kod?: string
+    UstGrupId?: number | null
+    SiraNo?: number
+    AktifMi: boolean
+  },
+): Promise<UrunGrubu> {
+  const yanit = await apiIstek(`/api/urun/tanimlar/gruplar/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      ad: istek.Ad,
+      kod: istek.Kod ?? '',
+      ustGrupId: istek.UstGrupId ?? null,
+      siraNo: istek.SiraNo ?? 0,
+      aktifMi: istek.AktifMi,
+    }),
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Ürün grubu güncellenemedi.'))
+  }
+  const a = await apiGovdeOku<{
+    id: number
+    ustGrupId?: number | null
+    kod: string
+    ad: string
+    siraNo: number
+    aktifMi: boolean
+  }>(yanit)
+  return {
+    Id: a.id,
+    UstGrupId: a.ustGrupId ?? null,
+    Kod: a.kod,
+    Ad: a.ad,
+    SiraNo: a.siraNo,
+    AktifMi: a.aktifMi,
+  }
+}
+
 export function tasTurleriniGetir(aktifMi = true) {
   return tanimListeGetir<{ id: number; kod: string; ad: string; aktifMi: boolean }, TasTanim>(
     `/api/urun/tanimlar/tas-turleri?aktifMi=${aktifMi}`,

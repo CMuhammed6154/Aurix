@@ -31,7 +31,9 @@ type ListeApi = {
   telefon: string
   email?: string
   vergiNumarasi: string
-  cariGrubu: string
+  cariGrubuId?: number | null
+  cariGrubuAdi?: string
+  cariGrubu?: string
   entegrasyonDurumu: string
   aktifMi: boolean
   bakiye?: number | null
@@ -60,7 +62,9 @@ type CariApi = {
   muhasebeKodu: string
   disSistemId: string
   entegrasyonDurumu: string
-  cariGrubu: string
+  cariGrubuId?: number | null
+  cariGrubuAdi?: string
+  cariGrubu?: string
   ozelKod1: string
   ozelKod2: string
   riskLimiti?: number | null
@@ -131,7 +135,9 @@ function listeCevir(a: ListeApi): CariListe {
     Telefon: a.telefon ?? '',
     Email: a.email ?? '',
     VergiNumarasi: a.vergiNumarasi ?? '',
-    CariGrubu: a.cariGrubu ?? '',
+    CariGrubuId: a.cariGrubuId ?? null,
+    CariGrubuAdi: a.cariGrubuAdi ?? a.cariGrubu ?? '',
+    CariGrubu: a.cariGrubuAdi ?? a.cariGrubu ?? '',
     EntegrasyonDurumu: a.entegrasyonDurumu ?? '',
     AktifMi: a.aktifMi,
     Bakiye: Number(a.bakiye ?? 0),
@@ -162,7 +168,9 @@ function cariCevir(a: CariApi): Cari {
     MuhasebeKodu: a.muhasebeKodu ?? '',
     DisSistemId: a.disSistemId ?? '',
     EntegrasyonDurumu: a.entegrasyonDurumu ?? 'Eslesmedi',
-    CariGrubu: a.cariGrubu ?? '',
+    CariGrubuId: a.cariGrubuId ?? null,
+    CariGrubuAdi: a.cariGrubuAdi ?? a.cariGrubu ?? '',
+    CariGrubu: a.cariGrubuAdi ?? a.cariGrubu ?? '',
     OzelKod1: a.ozelKod1 ?? '',
     OzelKod2: a.ozelKod2 ?? '',
     RiskLimiti: a.riskLimiti ?? null,
@@ -237,7 +245,7 @@ function olusturGovde(istek: CariOlustur) {
     muhasebeKodu: istek.MuhasebeKodu ?? '',
     disSistemId: istek.DisSistemId ?? '',
     entegrasyonDurumu: istek.EntegrasyonDurumu || 'Eslesmedi',
-    cariGrubu: istek.CariGrubu ?? '',
+    cariGrubuId: istek.CariGrubuId ?? null,
     ozelKod1: istek.OzelKod1 ?? '',
     ozelKod2: istek.OzelKod2 ?? '',
     riskLimiti: istek.RiskLimiti ?? null,
@@ -542,4 +550,80 @@ export async function cariHareketEkle(
     throw new Error(await apiHataOku(yanit, 'Hareket eklenemedi.'))
   }
   return hareketCevir(await apiGovdeOku<HareketApi>(yanit))
+}
+
+type CariGrubuApi = {
+  id: number
+  firmaId: number
+  kod: string
+  ad: string
+  aktifMi: boolean
+  olusturmaTarihi: string
+}
+
+function cariGrubuCevir(a: CariGrubuApi): import('../models/Cari').CariGrubu {
+  return {
+    Id: a.id,
+    FirmaId: a.firmaId,
+    Kod: a.kod ?? '',
+    Ad: a.ad ?? '',
+    AktifMi: a.aktifMi,
+    OlusturmaTarihi: a.olusturmaTarihi,
+  }
+}
+
+export async function cariGruplariGetir(
+  aktifMi: boolean | null = null,
+): Promise<import('../models/Cari').CariGrubu[]> {
+  const q = aktifMi === null ? '' : `?aktifMi=${aktifMi}`
+  const yanit = await apiIstek(`/api/cari/tanimlar/gruplar${q}`)
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Cari grupları yüklenemedi.'))
+  }
+  const ham = await apiGovdeOku<CariGrubuApi[]>(yanit)
+  return (ham ?? []).map(cariGrubuCevir)
+}
+
+export async function cariGrubuOlustur(istek: {
+  Ad: string
+  Kod?: string
+}): Promise<import('../models/Cari').CariGrubu> {
+  const yanit = await apiIstek('/api/cari/tanimlar/gruplar', {
+    method: 'POST',
+    body: JSON.stringify({ ad: istek.Ad, kod: istek.Kod ?? '' }),
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Cari grubu eklenemedi.'))
+  }
+  return cariGrubuCevir(await apiGovdeOku<CariGrubuApi>(yanit))
+}
+
+export async function cariGrubuGuncelle(
+  id: number,
+  istek: { Ad: string; Kod?: string; AktifMi: boolean },
+): Promise<import('../models/Cari').CariGrubu> {
+  const yanit = await apiIstek(`/api/cari/tanimlar/gruplar/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      ad: istek.Ad,
+      kod: istek.Kod ?? '',
+      aktifMi: istek.AktifMi,
+    }),
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Cari grubu güncellenemedi.'))
+  }
+  return cariGrubuCevir(await apiGovdeOku<CariGrubuApi>(yanit))
+}
+
+export async function cariGrubuPasifeAl(
+  id: number,
+): Promise<import('../models/Cari').CariGrubu> {
+  const yanit = await apiIstek(`/api/cari/tanimlar/gruplar/${id}/pasif`, {
+    method: 'POST',
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Cari grubu pasife alınamadı.'))
+  }
+  return cariGrubuCevir(await apiGovdeOku<CariGrubuApi>(yanit))
 }

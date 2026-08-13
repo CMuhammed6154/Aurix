@@ -32,6 +32,16 @@ public interface IKurRepository
         int offset,
         CancellationToken ct = default);
 
+    /// <summary>
+    /// Firma + KurTuru + Kod + Tarih (gün) kombinasyonu mevcut mu?
+    /// </summary>
+    Task<bool> AyniBusinessKeyVarMiAsync(
+        int firmaId,
+        string kurTuru,
+        string kod,
+        DateTime tarih,
+        CancellationToken ct = default);
+
     Task<int> OlusturAsync(Kur kayit, CancellationToken ct = default);
 
     Task PasifeAlAsync(Kur kayit, CancellationToken ct = default);

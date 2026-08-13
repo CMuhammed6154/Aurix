@@ -88,3 +88,39 @@ Kod: `Aurix.Api/Helpers/GizliAyarOkuyucu.cs`
 | Firma Client | `Jwt:FirmaSecret` | `FirmaBearer` |
 
 Aynı secret paylaşılmaz; Admin token’ı Firma API’sinde, Firma token’ı Admin API’sinde doğrulanmaz (audience + ayrı imza anahtarı).
+
+---
+
+## Production CORS (frontend origin)
+
+CORS tenant güvenliği değildir. Tenant çözümleme: Host / `X-AltAlanAdi` + Merkez DB.
+
+Production’da `appsettings.Production.json` içinde origin listesi **bilinçli boş** bırakılır (domain uydurulmaz). Deploy sırasında ortam değişkeni ile doldurun:
+
+| Ortam değişkeni | Açıklama |
+|-----------------|----------|
+| `Cors__IzinliOriginler__0` | Tam origin (örn. `https://www.GERCEK_DOMAIN`) |
+| `Cors__IzinliOriginler__1` | Yönetim paneli origin (örn. `https://yonetim.GERCEK_DOMAIN`) |
+| `Cors__IzinliHostSonEki__0` | Firma subdomain son eki (örn. `.GERCEK_DOMAIN`) |
+| `Cors__HttpsZorunluMu` | Production: `true` |
+
+Kurallar (`CorsOriginKurallari`):
+
+- `AllowAnyOrigin` yok; `AllowCredentials` yok (Bearer `Authorization`)
+- Production’da localhost / 127.0.0.1 asla izinli değil
+- Host son eki ile yalnızca https (HttpsZorunluMu iken)
+
+Development: `appsettings.Development.json` → Vite portları `5173`–`5175`.
+
+---
+
+## Frontend API URL (Vite)
+
+| Dosya | Değişken |
+|-------|----------|
+| `Aurix.Client/.env.development` | `VITE_API_URL=http://localhost:5159` |
+| `Aurix.Client/.env.production` | `VITE_API_URL=https://API_DOMAIN` (placeholder — gerçek domain ile değiştirin) |
+| `Aurix.Admin/.env.development` | `VITE_API_URL`, `VITE_CLIENT_URL` |
+| `Aurix.Admin/.env.production` | aynı, production placeholder |
+
+Production build’de `VITE_API_URL` boş bırakılırsa localhost’a düşülmez (`apiAyarlari.ts` + `FrontendApiUrlKurallari`). Frontend env’e JWT/DB secret koymayın (public bundle).

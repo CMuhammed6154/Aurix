@@ -19,6 +19,12 @@ public interface IKasaRepository : IFirmaDbRepository<Kasa>
 
     Task<Kasa?> GetirEntityAsync(int firmaId, int id, CancellationToken iptalToken = default);
 
+    /// <summary>Firma bazlı kasaları Id listesiyle tek sorguda getirir (ödeme N+1 önleme).</summary>
+    Task<IReadOnlyList<Kasa>> GetirByIdsAsync(
+        int firmaId,
+        IReadOnlyList<int> ids,
+        CancellationToken iptalToken = default);
+
     Task<int> OlusturAsync(Kasa kasa, CancellationToken iptalToken = default);
 
     Task<bool> GuncelleAsync(Kasa kasa, CancellationToken iptalToken = default);

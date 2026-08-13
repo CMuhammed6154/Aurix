@@ -257,6 +257,36 @@ public sealed class MarkaDto
     public bool AktifMi { get; set; }
 }
 
+public sealed class MarkaOlusturDto
+{
+    public string Ad { get; set; } = string.Empty;
+    public string? Kod { get; set; }
+}
+
+public sealed class MarkaGuncelleDto
+{
+    public string Ad { get; set; } = string.Empty;
+    public string? Kod { get; set; }
+    public bool AktifMi { get; set; } = true;
+}
+
+public sealed class UrunGrubuOlusturDto
+{
+    public string Ad { get; set; } = string.Empty;
+    public string? Kod { get; set; }
+    public int? UstGrupId { get; set; }
+    public int SiraNo { get; set; }
+}
+
+public sealed class UrunGrubuGuncelleDto
+{
+    public string Ad { get; set; } = string.Empty;
+    public string? Kod { get; set; }
+    public int? UstGrupId { get; set; }
+    public int? SiraNo { get; set; }
+    public bool AktifMi { get; set; } = true;
+}
+
 public sealed class TasTanimDto
 {
     public int Id { get; set; }

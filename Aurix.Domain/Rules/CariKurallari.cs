@@ -181,13 +181,15 @@ public static class CariKurallari
     public static void IslemIcinAktifOlmali(Cari cari) =>
         AktiflikKurallari.IslemIcinAktifOlmali(cari, "Cari");
 
-    /// <summary>Hareketi olan cari fiziksel olarak silinemez.</summary>
-    public static void SilinebilirOlmali(bool hareketVarMi)
+    /// <summary>
+    /// Cari hareket, satış, alış, kasa veya tamir kaydı olan cari fiziksel silinemez.
+    /// </summary>
+    public static void SilinebilirOlmali(bool kullanimVarMi)
     {
-        if (hareketVarMi)
+        if (kullanimVarMi)
         {
             throw new DomainKuralIhlaliException(
-                "Hareketi bulunan cari silinemez. Gerekirse pasife alabilirsiniz.");
+                "Bu cari ticari işlemlerde kullanıldığı için silinemez. Cariyi pasif hale getirebilirsiniz.");
         }
     }
 }

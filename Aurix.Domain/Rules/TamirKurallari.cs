@@ -140,6 +140,36 @@ public static class TamirKurallari
             throw new DomainKuralIhlaliException(
                 "Teslim Edildi durumu yalnızca teslim işlemi ile atanır.");
         }
+
+        if (string.Equals(yeni, TamirDurumlari.Iptal, StringComparison.Ordinal))
+        {
+            // İptal açık kayıtlardan yapılabilir (IptalEt / durum iptal).
+            return;
+        }
+
+        var izinli = SonrakiDurumlar(mevcut);
+        if (!izinli.Contains(yeni, StringComparer.Ordinal))
+        {
+            throw new DomainKuralIhlaliException(
+                $"'{mevcut}' durumundan '{yeni}' durumuna geçiş yapılamaz.");
+        }
+    }
+
+    /// <summary>UI ile aynı durum akışı (İptal ve Teslim ayrı yollar).</summary>
+    public static IReadOnlyList<string> SonrakiDurumlar(string mevcutDurum)
+    {
+        var mevcut = TamirDurumlari.Dogrula(mevcutDurum);
+        return mevcut switch
+        {
+            TamirDurumlari.Beklemede => [TamirDurumlari.Islemde, TamirDurumlari.Iptal],
+            TamirDurumlari.Islemde =>
+                [TamirDurumlari.Tamamlandi, TamirDurumlari.Beklemede, TamirDurumlari.Iptal],
+            TamirDurumlari.Tamamlandi =>
+                [TamirDurumlari.TeslimeHazir, TamirDurumlari.Islemde, TamirDurumlari.Iptal],
+            TamirDurumlari.TeslimeHazir =>
+                [TamirDurumlari.Tamamlandi, TamirDurumlari.Iptal],
+            _ => Array.Empty<string>()
+        };
     }
 
     public static void TeslimEdilebilirOlmali(string durum)
@@ -150,6 +180,24 @@ public static class TamirKurallari
             throw new DomainKuralIhlaliException(
                 $"'{d}' durumundaki kayıt teslim edilemez.");
         }
+
+        if (!string.Equals(d, TamirDurumlari.Tamamlandi, StringComparison.Ordinal) &&
+            !string.Equals(d, TamirDurumlari.TeslimeHazir, StringComparison.Ordinal))
+        {
+            throw new DomainKuralIhlaliException(
+                "Teslim yalnızca Tamamlandı veya Teslime Hazır durumundan yapılabilir.");
+        }
+    }
+
+    /// <summary>
+    /// Stok iadesi (TamirGirisi) yalnızca müşteriye teslim veya iptalde.
+    /// Tamamlandı / TeslimeHazır stoku serbest bırakmaz.
+    /// </summary>
+    public static bool StokIadesiGerekliMi(string hedefDurum)
+    {
+        var d = TamirDurumlari.Dogrula(hedefDurum);
+        return string.Equals(d, TamirDurumlari.TeslimEdildi, StringComparison.Ordinal) ||
+               string.Equals(d, TamirDurumlari.Iptal, StringComparison.Ordinal);
     }
 
     public static void DuzenlenebilirOlmali(string durum)

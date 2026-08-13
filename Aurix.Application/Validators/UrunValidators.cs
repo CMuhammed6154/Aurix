@@ -203,3 +203,41 @@ public sealed class UrunSertifikaGuncelleDtoValidator : AbstractValidator<UrunSe
         RuleFor(x => x.BelgeAdi).MaximumLength(UrunKurallari.SertifikaBelgeAdiMaxUzunluk);
     }
 }
+
+public sealed class MarkaOlusturDtoValidator : AbstractValidator<MarkaOlusturDto>
+{
+    public MarkaOlusturDtoValidator()
+    {
+        RuleFor(x => x.Ad).NotEmpty().MaximumLength(150);
+        RuleFor(x => x.Kod).MaximumLength(50);
+    }
+}
+
+public sealed class MarkaGuncelleDtoValidator : AbstractValidator<MarkaGuncelleDto>
+{
+    public MarkaGuncelleDtoValidator()
+    {
+        RuleFor(x => x.Ad).NotEmpty().MaximumLength(150);
+        RuleFor(x => x.Kod).MaximumLength(50);
+    }
+}
+
+public sealed class UrunGrubuOlusturDtoValidator : AbstractValidator<UrunGrubuOlusturDto>
+{
+    public UrunGrubuOlusturDtoValidator()
+    {
+        RuleFor(x => x.Ad).NotEmpty().MaximumLength(150);
+        RuleFor(x => x.Kod).MaximumLength(50);
+        RuleFor(x => x.UstGrupId).GreaterThan(0).When(x => x.UstGrupId.HasValue);
+    }
+}
+
+public sealed class UrunGrubuGuncelleDtoValidator : AbstractValidator<UrunGrubuGuncelleDto>
+{
+    public UrunGrubuGuncelleDtoValidator()
+    {
+        RuleFor(x => x.Ad).NotEmpty().MaximumLength(150);
+        RuleFor(x => x.Kod).MaximumLength(50);
+        RuleFor(x => x.UstGrupId).GreaterThan(0).When(x => x.UstGrupId.HasValue);
+    }
+}

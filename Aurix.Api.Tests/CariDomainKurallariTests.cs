@@ -139,6 +139,7 @@ public class CariDomainKurallariTests
     public void Cari_SilinebilirOlmali_hareket_varsa_reddedilir()
     {
         CariKurallari.SilinebilirOlmali(false);
-        Assert.Throws<DomainKuralIhlaliException>(() => CariKurallari.SilinebilirOlmali(true));
+        var ex = Assert.Throws<DomainKuralIhlaliException>(() => CariKurallari.SilinebilirOlmali(true));
+        Assert.Contains("ticari işlemlerde kullanıldığı için silinemez", ex.Message);
     }
 }

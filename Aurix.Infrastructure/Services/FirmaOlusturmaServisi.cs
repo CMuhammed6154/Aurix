@@ -171,13 +171,14 @@ public class FirmaOlusturmaServisi : IFirmaOlusturmaServisi
             firma.SifreliBaglantiBilgisi = BaglantiSifrelemeYardimcisi.Sifrele(baglantiDizesi);
             await _db.SaveChangesAsync();
 
-            // 002, 003, 010_Cari vb. eksik migration'ları uygula (Cari tabloları burada gelir)
+            // 002, 003, 010_Cari … 080_Kur — tüm gömülü migration'lar
             var migrasyon = await _migrasyonServisi.EksikleriUygulaAsync(firma.Id);
-            if (!migrasyon.Basarili)
+            var hedefVersiyon = FirmaMigrasyonKayitDefteri.HedefVersiyon();
+            if (!migrasyon.Basarili || (migrasyon.DatabaseVersiyon ?? 0) < hedefVersiyon)
             {
                 throw new InvalidOperationException(
                     migrasyon.HataMesaji
-                    ?? "Firma oluşturuldu ancak veritabanı migration'ları tamamlanamadı.");
+                    ?? $"Firma oluşturuldu ancak veritabanı migration'ları tamamlanamadı. Beklenen sürüm: {hedefVersiyon}, mevcut: {migrasyon.DatabaseVersiyon?.ToString() ?? "yok"}.");
             }
 
             return (new FirmaDto

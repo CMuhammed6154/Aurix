@@ -13,6 +13,7 @@ type MenuOgesi = {
 
 const menuOgeleri: MenuOgesi[] = [
   { yol: '/firma/dashboard', etiket: 'Dashboard', sayfaKodu: SayfaKodlari.DASHBOARD },
+  { yol: '/firma/kur', etiket: 'Kurlar', sayfaKodu: SayfaKodlari.KUR },
   {
     yol: '/firma/cari',
     etiket: 'Cari',
@@ -27,14 +28,13 @@ const menuOgeleri: MenuOgesi[] = [
       { yol: '/firma/urunler/yeni', etiket: 'Yeni Ürün' },
     ] },
   { yol: '/firma/tamir', etiket: 'Tamir / Servis', sayfaKodu: SayfaKodlari.TAMIR, altMenuler: [
-      { yol: '/firma/tamir', etiket: 'Tamir Listesi', tamEslesme: true },
-      { yol: '/firma/tamir/yeni', etiket: 'Yeni Tamir' },
-    ] },
+    { yol: '/firma/tamir', etiket: 'Tamir Listesi', tamEslesme: true },
+    { yol: '/firma/tamir/yeni', etiket: 'Yeni Tamir' },
+  ] },
   { yol: '/firma/stok', etiket: 'Stok', sayfaKodu: SayfaKodlari.STOK },
   { yol: '/firma/alis', etiket: 'Alış', sayfaKodu: SayfaKodlari.ALIS },
   { yol: '/firma/satis', etiket: 'Satış', sayfaKodu: SayfaKodlari.SATIS },
   { yol: '/firma/kasa', etiket: 'Kasa', sayfaKodu: SayfaKodlari.KASA },
-  { yol: '/firma/kur', etiket: 'Kurlar', sayfaKodu: SayfaKodlari.KUR },
   {
     yol: '/firma/raporlar',
     etiket: 'Raporlar',
@@ -63,8 +63,11 @@ const menuOgeleri: MenuOgesi[] = [
   },
 ]
 
-function grupIcindeMi(pathname: string, yol: string): boolean {
-  return pathname === yol || pathname.startsWith(`${yol}/`)
+function grupIcindeMi(pathname: string, yol: string, altMenuler?: { yol: string }[]): boolean {
+  if (pathname === yol || pathname.startsWith(`${yol}/`)) return true
+  return Boolean(
+    altMenuler?.some((alt) => pathname === alt.yol || pathname.startsWith(`${alt.yol}/`)),
+  )
 }
 
 function FirmaMenu() {
@@ -76,7 +79,7 @@ function FirmaMenu() {
     const baslangic: Record<string, boolean> = {}
     for (const oge of menuOgeleri) {
       if (oge.altMenuler?.length) {
-        baslangic[oge.yol] = grupIcindeMi(location.pathname, oge.yol)
+        baslangic[oge.yol] = grupIcindeMi(location.pathname, oge.yol, oge.altMenuler)
       }
     }
     return baslangic
@@ -87,7 +90,7 @@ function FirmaMenu() {
       const sonraki = { ...onceki }
       for (const oge of menuOgeleri) {
         if (!oge.altMenuler?.length) continue
-        if (grupIcindeMi(location.pathname, oge.yol)) {
+        if (grupIcindeMi(location.pathname, oge.yol, oge.altMenuler)) {
           sonraki[oge.yol] = true
         }
       }
@@ -112,7 +115,7 @@ function FirmaMenu() {
     <nav className="firma-menu">
       {gorunenMenuler.map((oge) => {
         const grupAcik = Boolean(acikGruplar[oge.yol])
-        const grupAktif = Boolean(oge.altMenuler?.length) && grupIcindeMi(location.pathname, oge.yol)
+        const grupAktif = Boolean(oge.altMenuler?.length) && grupIcindeMi(location.pathname, oge.yol, oge.altMenuler)
 
         return (
           <div key={oge.yol} className="firma-menu-grup">

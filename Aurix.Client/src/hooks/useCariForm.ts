@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { CariFormSekme, CariOlustur } from '../models/Cari'
-import { cariGetir, cariGuncelle, cariOlustur } from '../services/CariService'
+import type { CariFormSekme, CariGrubu, CariOlustur } from '../models/Cari'
+import {
+  cariGetir,
+  cariGruplariGetir,
+  cariGuncelle,
+  cariOlustur,
+} from '../services/CariService'
 
 const bosForm: CariOlustur = {
   CariTipi: 'Kisi',
@@ -22,7 +27,7 @@ const bosForm: CariOlustur = {
   MuhasebeKodu: '',
   DisSistemId: '',
   EntegrasyonDurumu: 'Eslesmedi',
-  CariGrubu: '',
+  CariGrubuId: null,
   OzelKod1: '',
   OzelKod2: '',
   RiskLimiti: null,
@@ -39,6 +44,22 @@ export function useCariForm(cariId?: number) {
   const [yukleniyor, setYukleniyor] = useState(duzenlemeMi)
   const [kaydediliyor, setKaydediliyor] = useState(false)
   const [hata, setHata] = useState('')
+  const [gruplar, setGruplar] = useState<CariGrubu[]>([])
+
+  useEffect(() => {
+    let iptal = false
+    ;(async () => {
+      try {
+        const liste = await cariGruplariGetir(null)
+        if (!iptal) setGruplar(liste)
+      } catch {
+        if (!iptal) setGruplar([])
+      }
+    })()
+    return () => {
+      iptal = true
+    }
+  }, [])
 
   useEffect(() => {
     if (!duzenlemeMi) {
@@ -76,7 +97,7 @@ export function useCariForm(cariId?: number) {
           MuhasebeKodu: c.MuhasebeKodu,
           DisSistemId: c.DisSistemId,
           EntegrasyonDurumu: c.EntegrasyonDurumu || 'Eslesmedi',
-          CariGrubu: c.CariGrubu,
+          CariGrubuId: c.CariGrubuId ?? null,
           OzelKod1: c.OzelKod1,
           OzelKod2: c.OzelKod2,
           RiskLimiti: c.RiskLimiti ?? null,
@@ -98,47 +119,20 @@ export function useCariForm(cariId?: number) {
   }, [cariId, duzenlemeMi])
 
   function alanGuncelle<K extends keyof CariOlustur>(alan: K, deger: CariOlustur[K]) {
-    setForm((onceki) => {
-      if (alan === 'CariTipi') {
-        const tip = String(deger)
-        return {
-          ...onceki,
-          CariTipi: tip,
-          ...(tip === 'Kisi'
-            ? { FirmaAdi: '', Unvan: '', VergiNumarasi: '' }
-            : { AdSoyad: '', TcKimlikNo: '' }),
-        }
-      }
-      return { ...onceki, [alan]: deger }
-    })
+    setForm((onceki) => ({ ...onceki, [alan]: deger }))
   }
 
   async function kaydet(e: FormEvent) {
     e.preventDefault()
-    setKaydediliyor(true)
-    setHata('')
     try {
-      if (!form.CariTipi) {
-        setHata('Cari tipi zorunludur.')
-        setSekme('genel')
-        return
-      }
-      if (form.CariTipi === 'Kisi' && !form.AdSoyad?.trim()) {
-        setHata('Şahıs tipi için ad soyad zorunludur.')
-        setSekme('genel')
-        return
-      }
-      if (form.CariTipi === 'Firma' && !form.FirmaAdi?.trim()) {
-        setHata('Firma tipi için firma adı zorunludur.')
-        setSekme('genel')
-        return
-      }
+      setKaydediliyor(true)
+      setHata('')
       if (duzenlemeMi) {
         await cariGuncelle(cariId!, form)
-        navigate(`/firma/cari/${cariId}`)
+        navigate(`/cari/${cariId}`)
       } else {
         const kayit = await cariOlustur(form)
-        navigate(`/firma/cari/${kayit.Id}`)
+        navigate(`/cari/${kayit.Id}`)
       }
     } catch (err) {
       setHata(err instanceof Error ? err.message : 'Kayıt başarısız.')
@@ -147,25 +141,18 @@ export function useCariForm(cariId?: number) {
     }
   }
 
-  function iptal() {
-    if (duzenlemeMi) {
-      navigate(`/firma/cari/${cariId}`)
-    } else {
-      navigate('/firma/cari')
-    }
-  }
-
   return {
     form,
     cariNo,
     sekme,
     setSekme,
-    alanGuncelle,
     yukleniyor,
     kaydediliyor,
     hata,
+    gruplar,
     duzenlemeMi,
+    alanGuncelle,
     kaydet,
-    iptal,
+    iptal: () => navigate(duzenlemeMi ? `/cari/${cariId}` : '/cari'),
   }
 }

@@ -1,4 +1,6 @@
-﻿using System.Data;
+using System.Data;
+using System.Data.Common;
+using Aurix.Application.Interfaces;
 using Npgsql;
 
 namespace Aurix.Infrastructure.FirmaDatabase.Transaction;
@@ -7,10 +9,12 @@ namespace Aurix.Infrastructure.FirmaDatabase.Transaction;
 public sealed class FirmaDbIslemKapsami : IFirmaDbIslemKapsami
 {
     private readonly bool _baglantiyiKapat;
+    private readonly NpgsqlConnection _npgsqlBaglanti;
+    private readonly NpgsqlTransaction _npgsqlTransaction;
     private bool _disposed;
 
-    public NpgsqlConnection Baglanti { get; }
-    public NpgsqlTransaction Transaction { get; }
+    public DbConnection Baglanti => _npgsqlBaglanti;
+    public DbTransaction Transaction => _npgsqlTransaction;
     public IsolationLevel IsolationLevel { get; }
     public bool CommitEdildiMi { get; private set; }
     public bool RollbackEdildiMi { get; private set; }
@@ -22,29 +26,32 @@ public sealed class FirmaDbIslemKapsami : IFirmaDbIslemKapsami
         IsolationLevel isolationLevel,
         bool baglantiyiKapat)
     {
-        Baglanti = baglanti;
-        Transaction = transaction;
+        _npgsqlBaglanti = baglanti;
+        _npgsqlTransaction = transaction;
         IsolationLevel = isolationLevel;
         _baglantiyiKapat = baglantiyiKapat;
     }
 
     public static async Task<FirmaDbIslemKapsami> BaslatAsync(
-        NpgsqlConnection baglanti,
+        DbConnection baglanti,
         IsolationLevel isolationLevel = IsolationLevel.ReadCommitted,
         bool baglantiyiKapat = true,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(baglanti);
-        if (baglanti.State != ConnectionState.Open)
+        var npgsql = baglanti as NpgsqlConnection
+            ?? throw new InvalidOperationException("Firma DB yalnızca PostgreSQL bağlantısı destekler.");
+
+        if (npgsql.State != ConnectionState.Open)
         {
-            await baglanti.OpenAsync(cancellationToken);
+            await npgsql.OpenAsync(cancellationToken);
         }
 
-        var tx = await baglanti.BeginTransactionAsync(isolationLevel, cancellationToken);
-        return new FirmaDbIslemKapsami(baglanti, tx, isolationLevel, baglantiyiKapat);
+        var tx = await npgsql.BeginTransactionAsync(isolationLevel, cancellationToken);
+        return new FirmaDbIslemKapsami(npgsql, tx, isolationLevel, baglantiyiKapat);
     }
 
-    public NpgsqlCommand KomutOlustur(string sql)
+    public DbCommand KomutOlustur(string sql)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (TamamlandiMi)
@@ -52,7 +59,7 @@ public sealed class FirmaDbIslemKapsami : IFirmaDbIslemKapsami
             throw new InvalidOperationException("Transaction tamamlandı; yeni komut açılamaz.");
         }
 
-        return new NpgsqlCommand(sql, Baglanti, Transaction);
+        return new NpgsqlCommand(sql, _npgsqlBaglanti, _npgsqlTransaction);
     }
 
     public async Task CommitAsync(CancellationToken cancellationToken = default)
@@ -63,7 +70,7 @@ public sealed class FirmaDbIslemKapsami : IFirmaDbIslemKapsami
             throw new InvalidOperationException("Transaction zaten tamamlandı.");
         }
 
-        await Transaction.CommitAsync(cancellationToken);
+        await _npgsqlTransaction.CommitAsync(cancellationToken);
         CommitEdildiMi = true;
     }
 
@@ -80,7 +87,7 @@ public sealed class FirmaDbIslemKapsami : IFirmaDbIslemKapsami
             return;
         }
 
-        await Transaction.RollbackAsync(cancellationToken);
+        await _npgsqlTransaction.RollbackAsync(cancellationToken);
         RollbackEdildiMi = true;
     }
 
@@ -97,7 +104,7 @@ public sealed class FirmaDbIslemKapsami : IFirmaDbIslemKapsami
         {
             try
             {
-                await Transaction.RollbackAsync();
+                await _npgsqlTransaction.RollbackAsync();
                 RollbackEdildiMi = true;
             }
             catch
@@ -106,10 +113,10 @@ public sealed class FirmaDbIslemKapsami : IFirmaDbIslemKapsami
             }
         }
 
-        await Transaction.DisposeAsync();
+        await _npgsqlTransaction.DisposeAsync();
         if (_baglantiyiKapat)
         {
-            await Baglanti.DisposeAsync();
+            await _npgsqlBaglanti.DisposeAsync();
         }
     }
 }

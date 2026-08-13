@@ -80,8 +80,9 @@ export function raporSayfaOku<T>(veri: unknown) {
   return sayfalamaOku<T>(veri as never)
 }
 
-/** Basit CSV indirme (kütüphanesiz). */
+/** Basit CSV indirme (kütüphanesiz). Boş satırda dosya üretmez. */
 export function csvIndir(dosyaAdi: string, basliklar: string[], satirlar: (string | number)[][]) {
+  if (!satirlar || satirlar.length === 0) return
   const kacis = (v: string | number) => {
     const s = String(v ?? '')
     if (s.includes(';') || s.includes('"') || s.includes('\n')) {

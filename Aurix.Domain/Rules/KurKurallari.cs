@@ -65,6 +65,17 @@ public static class KurKurallari
         }
     }
 
+    /// <summary>
+    /// Aynı firma + kur türü + kod + takvim günü için tek kayıt (UNIQUE business key).
+    /// </summary>
+    public static void AyniGunTekrarOlmali(bool ayniBusinessKeyVarMi)
+    {
+        if (ayniBusinessKeyVarMi)
+        {
+            throw new DomainKuralIhlaliException("Bu tarih için aynı kur zaten kayıtlı.");
+        }
+    }
+
     public static decimal KurYuvarla(decimal tutar) =>
         Math.Round(tutar, KurHassasiyet, MidpointRounding.AwayFromZero);
 

@@ -43,6 +43,8 @@ CREATE INDEX IF NOT EXISTS "IX_Kur_FirmaId_Kod"
     ON "Kur" ("FirmaId", "Kod");
 CREATE INDEX IF NOT EXISTS "IX_Kur_AyarId"
     ON "Kur" ("AyarId");
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_Kur_Firma_Tur_Kod_Tarih"
+    ON "Kur" ("FirmaId", "KurTuru", "Kod", "Tarih");
 
 INSERT INTO "Sayfa" ("SayfaKodu", "SayfaAdi", "SiraNo", "AktifMi")
 SELECT 'KUR', 'Altın / Döviz Kurları', 58, TRUE

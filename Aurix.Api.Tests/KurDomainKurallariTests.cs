@@ -81,4 +81,12 @@ public class KurDomainKurallariTests
         Assert.Throws<DomainDogrulamaException>(() =>
             Kur.Olustur(1, KurTurleri.Doviz, "EUR", "Euro", -1, 1, "TRY", DateTime.UtcNow, 1));
     }
+
+    [Fact]
+    public void AyniGunTekrarOlmali_duplicate_red()
+    {
+        KurKurallari.AyniGunTekrarOlmali(false);
+        var ex = Assert.Throws<DomainKuralIhlaliException>(() => KurKurallari.AyniGunTekrarOlmali(true));
+        Assert.Equal("Bu tarih için aynı kur zaten kayıtlı.", ex.Message);
+    }
 }

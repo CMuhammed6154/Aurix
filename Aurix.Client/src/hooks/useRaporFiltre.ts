@@ -1,6 +1,29 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { RaporFiltre } from '../services/RaporService'
 
+/** Table EmptyState — rapor listeleri. */
+export const RAPOR_BOS_BASLIK = 'Bu tarih aralığında kayıt bulunamadı.'
+export const RAPOR_BOS_ACIKLAMA = 'Filtreleri değiştirip yeniden sorgulayın.'
+
+/**
+ * Özel dönem tarih doğrulaması (RaporKurallari.OzelAralik ile aynı mesajlar).
+ * Geçerliyse null döner.
+ */
+export function raporOzelTarihDogrula(
+  donem: string,
+  baslangicTarihi: string,
+  bitisTarihi: string,
+): string | null {
+  if (donem !== 'Ozel') return null
+  if (!baslangicTarihi.trim() || !bitisTarihi.trim()) {
+    return 'Özel dönem için başlangıç ve bitiş tarihi zorunludur.'
+  }
+  if (bitisTarihi < baslangicTarihi) {
+    return 'Bitiş tarihi başlangıçtan önce olamaz.'
+  }
+  return null
+}
+
 export function useRaporFiltre(varsayilanDonem = 'BuAy') {
   const [donem, setDonem] = useState(varsayilanDonem)
   const [baslangicTarihi, setBaslangicTarihi] = useState('')

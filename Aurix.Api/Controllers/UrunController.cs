@@ -120,7 +120,7 @@ public sealed class UrunController : ControllerBase
         return Ok(kayit);
     }
 
-    /// <summary>Ürünü siler. Stok/hareket bağlanınca engellenecektir.</summary>
+    /// <summary>Ürünü siler. Stok veya ticari/tamir kullanımı varsa engellenir.</summary>
     [HttpDelete("{id:int}")]
     [FirmaYetkiGerekli(YetkiKodlari.Urun.Sil)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -273,6 +273,27 @@ public sealed class UrunController : ControllerBase
         return Ok(await _servis.GruplariListeleAsync(aktifMi, iptalToken));
     }
 
+    [HttpPost("tanimlar/gruplar")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Ekle)]
+    [ProducesResponseType(typeof(UrunGrubuDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<UrunGrubuDto>> GrupOlustur(
+        [FromBody] UrunGrubuOlusturDto dto,
+        CancellationToken iptalToken = default)
+    {
+        return Ok(await _servis.GrupOlusturAsync(dto, iptalToken));
+    }
+
+    [HttpPut("tanimlar/gruplar/{id:int}")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Guncelle)]
+    [ProducesResponseType(typeof(UrunGrubuDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<UrunGrubuDto>> GrupGuncelle(
+        int id,
+        [FromBody] UrunGrubuGuncelleDto dto,
+        CancellationToken iptalToken = default)
+    {
+        return Ok(await _servis.GrupGuncelleAsync(id, dto, iptalToken));
+    }
+
     /// <summary>Firma maden tanımlarını listeler.</summary>
     [HttpGet("tanimlar/madenler")]
     [FirmaYetkiGerekli(YetkiKodlari.Urun.Goruntule)]
@@ -316,6 +337,27 @@ public sealed class UrunController : ControllerBase
         CancellationToken iptalToken = default)
     {
         return Ok(await _servis.MarkalariListeleAsync(aktifMi, iptalToken));
+    }
+
+    [HttpPost("tanimlar/markalar")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Ekle)]
+    [ProducesResponseType(typeof(MarkaDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<MarkaDto>> MarkaOlustur(
+        [FromBody] MarkaOlusturDto dto,
+        CancellationToken iptalToken = default)
+    {
+        return Ok(await _servis.MarkaOlusturAsync(dto, iptalToken));
+    }
+
+    [HttpPut("tanimlar/markalar/{id:int}")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Guncelle)]
+    [ProducesResponseType(typeof(MarkaDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<MarkaDto>> MarkaGuncelle(
+        int id,
+        [FromBody] MarkaGuncelleDto dto,
+        CancellationToken iptalToken = default)
+    {
+        return Ok(await _servis.MarkaGuncelleAsync(id, dto, iptalToken));
     }
 
     /// <summary>Firma taş türü tanımlarını listeler.</summary>

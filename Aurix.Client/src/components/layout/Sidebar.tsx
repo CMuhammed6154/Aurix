@@ -33,6 +33,16 @@ type Props = {
   onMobilKapat?: () => void
 }
 
+function altMenudeMi(pathname: string, oge: SidebarMenuOgesi): boolean {
+  const onEk = oge.aktifOnEk ?? oge.yol
+  if (pathname === onEk || pathname.startsWith(`${onEk}/`)) return true
+  return Boolean(
+    oge.altMenuler?.some(
+      (alt) => pathname === alt.yol || pathname.startsWith(`${alt.yol}/`),
+    ),
+  )
+}
+
 function Sidebar({
   menu,
   markaAdi = 'Aurix',
@@ -52,9 +62,7 @@ function Sidebar({
     const baslangic: Record<string, boolean> = {}
     for (const oge of menu) {
       if (oge.altMenuler?.length) {
-        const onEk = oge.aktifOnEk ?? oge.yol
-        baslangic[oge.yol] =
-          konum.pathname === onEk || konum.pathname.startsWith(`${onEk}/`)
+        baslangic[oge.yol] = altMenudeMi(konum.pathname, oge)
       }
     }
     return baslangic
@@ -68,11 +76,8 @@ function Sidebar({
       const sonraki = { ...onceki }
       for (const oge of menu) {
         if (!oge.altMenuler?.length) continue
-        const onEk = oge.aktifOnEk ?? oge.yol
-        const simdiIcinde =
-          konum.pathname === onEk || konum.pathname.startsWith(`${onEk}/`)
-        const oncekiIcinde =
-          oncekiYol === onEk || oncekiYol.startsWith(`${onEk}/`)
+        const simdiIcinde = altMenudeMi(konum.pathname, oge)
+        const oncekiIcinde = altMenudeMi(oncekiYol, oge)
         // Bölüme yeni girildiğinde alt menüyü aç; kullanıcı kapatmasını ezme
         if (simdiIcinde && !oncekiIcinde) {
           sonraki[oge.yol] = true
@@ -119,16 +124,7 @@ function Sidebar({
         {menu.map((oge) => {
           const altVar = Boolean(oge.altMenuler?.length)
           const grupAcik = Boolean(acikGruplar[oge.yol])
-          const onEk = oge.aktifOnEk ?? oge.yol
-          const grupAktif =
-            altVar &&
-            (konum.pathname === onEk ||
-              konum.pathname.startsWith(`${onEk}/`) ||
-              oge.altMenuler?.some(
-                (alt) =>
-                  konum.pathname === alt.yol ||
-                  konum.pathname.startsWith(`${alt.yol}/`),
-              ))
+          const grupAktif = altVar && altMenudeMi(konum.pathname, oge)
 
           if (altVar && !daraltildiMi) {
             return (

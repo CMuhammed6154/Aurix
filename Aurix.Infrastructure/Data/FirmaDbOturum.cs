@@ -1,4 +1,5 @@
-﻿using System.Data;
+using System.Data;
+using System.Data.Common;
 using Aurix.Application.Interfaces;
 using Dapper;
 using Npgsql;
@@ -11,7 +12,7 @@ public sealed class FirmaDbOturum : IFirmaDbOturum
     private readonly bool _baglantiyiKapat;
     private bool _disposed;
 
-    public NpgsqlConnection Baglanti { get; }
+    public DbConnection Baglanti { get; }
 
     public FirmaDbOturum(NpgsqlConnection baglanti, bool baglantiyiKapat = true)
     {

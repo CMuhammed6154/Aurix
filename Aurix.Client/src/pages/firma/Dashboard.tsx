@@ -7,6 +7,7 @@ import {
   CardBody,
   CardHeader,
   EmptyState,
+  Loading,
   StatCard,
 } from '../../components/ui'
 import type { Bildirim } from '../../models/Bildirim'
@@ -33,38 +34,57 @@ function Dashboard() {
   const { oturum, aktifSube } = useAuth()
   const [kullaniciSayisi, setKullaniciSayisi] = useState<number | null>(null)
   const [duyurular, setDuyurular] = useState<Bildirim[]>([])
+  const [duyuruYukleniyor, setDuyuruYukleniyor] = useState(true)
   const [raporOzet, setRaporOzet] = useState<RaporOzet | null>(null)
+  const [raporYukleniyor, setRaporYukleniyor] = useState(false)
+  const [raporHata, setRaporHata] = useState<string | null>(null)
 
   const yoneticiMi = firmaYoneticiMi(oturum?.Roller)
   const ayarlarGorebilir =
     yoneticiMi || sayfaGorebilirMi(oturum?.Yetkiler, SayfaKodlari.AYARLAR)
   const raporGorebilir =
     yoneticiMi || sayfaGorebilirMi(oturum?.Yetkiler, SayfaKodlari.RAPOR)
+  const kurGorebilir =
+    yoneticiMi || sayfaGorebilirMi(oturum?.Yetkiler, SayfaKodlari.KUR)
 
   useEffect(() => {
     let iptal = false
 
     async function yukle() {
+      setDuyuruYukleniyor(true)
       try {
         const bildirim = await bildirimleriGetir()
-        if (!iptal) setDuyurular(bildirim.Ogeler.slice(0, 5))
+        if (!iptal) setDuyurular(Array.isArray(bildirim?.Ogeler) ? bildirim.Ogeler.slice(0, 5) : [])
       } catch {
         if (!iptal) setDuyurular([])
+      } finally {
+        if (!iptal) setDuyuruYukleniyor(false)
       }
 
       if (raporGorebilir) {
+        setRaporYukleniyor(true)
+        setRaporHata(null)
         try {
           const ozet = await raporOzetGetir()
           if (!iptal) setRaporOzet(ozet)
-        } catch {
-          if (!iptal) setRaporOzet(null)
+        } catch (e) {
+          if (!iptal) {
+            setRaporOzet(null)
+            setRaporHata(e instanceof Error ? e.message : 'Özet verileri alınamadı.')
+          }
+        } finally {
+          if (!iptal) setRaporYukleniyor(false)
         }
+      } else {
+        setRaporOzet(null)
+        setRaporHata(null)
+        setRaporYukleniyor(false)
       }
 
       if (!ayarlarGorebilir) return
       try {
         const liste = await kullanicilariGetir()
-        if (!iptal) setKullaniciSayisi(liste.length)
+        if (!iptal) setKullaniciSayisi(Array.isArray(liste) ? liste.length : 0)
       } catch {
         if (!iptal) setKullaniciSayisi(null)
       }
@@ -76,7 +96,40 @@ function Dashboard() {
     }
   }, [ayarlarGorebilir, raporGorebilir])
 
-  const subeSayisi = oturum?.Subeler.length ?? 0
+  const subeSayisi = oturum?.Subeler?.length ?? 0
+
+  const fallbackKartlar = (
+    <section className="ax-stat-grid">
+      <StatCard
+        baslik="Firma Bilgisi"
+        deger={oturum?.FirmaAdi ?? '—'}
+        aciklama={oturum?.AltAlanAdi ? `@${oturum.AltAlanAdi}` : 'Firma hesabı'}
+        ikon="◆"
+        trend={<span>Aktif oturum</span>}
+      />
+      <StatCard
+        baslik="Aktif Şube"
+        deger={aktifSube?.SubeAdi ?? '—'}
+        aciklama={`${subeSayisi} şube tanımlı`}
+        ikon="●"
+        trend={<span>Çalışma birimi</span>}
+      />
+      <StatCard
+        baslik="Kullanıcı Sayısı"
+        deger={kullaniciSayisi ?? '—'}
+        aciklama={ayarlarGorebilir ? 'Kayıtlı kullanıcılar' : 'Yetki gerekli'}
+        ikon="◇"
+        trend={<span className="ax-stat-card__trend--up">Panel erişimi</span>}
+      />
+      <StatCard
+        baslik="Lisans Durumu"
+        deger="Aktif"
+        aciklama="Firma paneli erişimi açık"
+        ikon="✓"
+        trend={<span className="ax-stat-card__trend--up">Geçerli</span>}
+      />
+    </section>
+  )
 
   return (
     <div className="ax-page">
@@ -88,14 +141,24 @@ function Dashboard() {
             {oturum?.FirmaAdi}
           </p>
         </div>
+        {kurGorebilir && (
+          <Link to="/firma/kur" className="ax-btn ax-btn--primary ax-btn--sm">
+            Canlı Kurlar
+          </Link>
+        )}
       </div>
+
+      {raporGorebilir && raporHata ? <div className="hata">{raporHata}</div> : null}
+      {raporGorebilir && raporYukleniyor ? (
+        <Loading blokMu metin="Özet yükleniyor…" />
+      ) : null}
 
       {raporGorebilir && raporOzet ? (
         <section className="ax-stat-grid">
           <StatCard
             baslik="Bugün satış"
             deger={paraFormat(raporOzet.BugunSatisToplam)}
-            aciklama={`${raporOzet.BugunSatisAdet} belge`}
+            aciklama={`${raporOzet.BugunSatisAdet ?? 0} belge`}
             ikon="◆"
             trend={
               <Link to="/firma/raporlar/satis" className="ax-stat-card__trend--up">
@@ -106,7 +169,7 @@ function Dashboard() {
           <StatCard
             baslik="Bugün alış"
             deger={paraFormat(raporOzet.BugunAlisToplam)}
-            aciklama={`${raporOzet.BugunAlisAdet} belge`}
+            aciklama={`${raporOzet.BugunAlisAdet ?? 0} belge`}
             ikon="◇"
             trend={
               <Link to="/firma/raporlar/alis" className="ax-stat-card__trend--up">
@@ -128,7 +191,7 @@ function Dashboard() {
           <StatCard
             baslik="Kasa / Açık tamir"
             deger={paraFormat(raporOzet.KasaToplamBakiye)}
-            aciklama={`${raporOzet.AcikTamirSayisi} açık tamir · ${raporOzet.SifirStokluUrunSayisi} sıfır stok`}
+            aciklama={`${raporOzet.AcikTamirSayisi ?? 0} açık tamir · ${raporOzet.SifirStokluUrunSayisi ?? 0} sıfır stok`}
             ikon="▣"
             trend={
               <Link to="/firma/raporlar" className="ax-stat-card__trend--up">
@@ -138,36 +201,7 @@ function Dashboard() {
           />
         </section>
       ) : (
-        <section className="ax-stat-grid">
-          <StatCard
-            baslik="Firma Bilgisi"
-            deger={oturum?.FirmaAdi ?? '—'}
-            aciklama={oturum?.AltAlanAdi ? `@${oturum.AltAlanAdi}` : 'Firma hesabı'}
-            ikon="◆"
-            trend={<span>Aktif oturum</span>}
-          />
-          <StatCard
-            baslik="Aktif Şube"
-            deger={aktifSube?.SubeAdi ?? '—'}
-            aciklama={`${subeSayisi} şube tanımlı`}
-            ikon="●"
-            trend={<span>Çalışma birimi</span>}
-          />
-          <StatCard
-            baslik="Kullanıcı Sayısı"
-            deger={kullaniciSayisi ?? '—'}
-            aciklama={ayarlarGorebilir ? 'Kayıtlı kullanıcılar' : 'Yetki gerekli'}
-            ikon="◇"
-            trend={<span className="ax-stat-card__trend--up">Panel erişimi</span>}
-          />
-          <StatCard
-            baslik="Lisans Durumu"
-            deger="Aktif"
-            aciklama="Firma paneli erişimi açık"
-            ikon="✓"
-            trend={<span className="ax-stat-card__trend--up">Geçerli</span>}
-          />
-        </section>
+        !raporYukleniyor && fallbackKartlar
       )}
 
       <section className="ax-dash-grid--3">
@@ -204,14 +238,14 @@ function Dashboard() {
               <div className="ax-status-row">
                 <span>Rol</span>
                 <Badge variant="info">
-                  {oturum?.Roller.join(', ') || '—'}
+                  {(oturum?.Roller ?? []).join(', ') || '—'}
                 </Badge>
               </div>
               {raporGorebilir && raporOzet ? (
                 <div className="ax-status-row">
                   <span>Cari / Ürün</span>
                   <strong>
-                    {raporOzet.CariSayisi} / {raporOzet.UrunSayisi}
+                    {raporOzet.CariSayisi ?? 0} / {raporOzet.UrunSayisi ?? 0}
                   </strong>
                 </div>
               ) : null}
@@ -224,7 +258,9 @@ function Dashboard() {
             <h2 className="ax-text-h3">Duyurular</h2>
           </CardHeader>
           <CardBody>
-            {duyurular.length === 0 ? (
+            {duyuruYukleniyor ? (
+              <Loading metin="Duyurular yükleniyor…" />
+            ) : duyurular.length === 0 ? (
               <EmptyState
                 baslik="Duyuru yok"
                 aciklama="Firma içi paylaşılan duyurular burada görünür."

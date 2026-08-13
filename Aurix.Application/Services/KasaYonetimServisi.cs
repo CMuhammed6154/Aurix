@@ -93,23 +93,23 @@ public sealed class KasaYonetimServisi : IKasaYonetimServisi
     {
         ArgumentNullException.ThrowIfNull(dto);
         var ctx = BaglamAl();
-        SubeYetkisiniDogrula(dto.SubeId);
+        var subeId = AktifSubeYazmaKurallari.OlusturmaSubeIdCoz(ctx, KullaniciAl(), dto.SubeId);
 
         try
         {
-            if (!await _kasaRepository.SubeVarMiAsync(dto.SubeId, iptalToken))
+            if (!await _kasaRepository.SubeVarMiAsync(subeId, iptalToken))
             {
                 throw new AurixValidationException("Şube bulunamadı.");
             }
 
-            if (await _kasaRepository.KodVarMiAsync(ctx.FirmaId, dto.SubeId, dto.KasaKodu, null, iptalToken))
+            if (await _kasaRepository.KodVarMiAsync(ctx.FirmaId, subeId, dto.KasaKodu, null, iptalToken))
             {
                 throw new AurixValidationException("Bu şubede aynı kasa kodu zaten kayıtlı.");
             }
 
             var kayit = Kasa.Olustur(
                 ctx.FirmaId,
-                dto.SubeId,
+                subeId,
                 dto.KasaAdi,
                 dto.KasaKodu,
                 dto.ParaBirimi,
@@ -137,7 +137,7 @@ public sealed class KasaYonetimServisi : IKasaYonetimServisi
         var mevcut = await _kasaRepository.GetirEntityAsync(ctx.FirmaId, id, iptalToken)
             ?? throw new AurixNotFoundException("Kasa bulunamadı.");
 
-        SubeYetkisiniDogrula(mevcut.SubeId);
+        AktifSubeYazmaKurallari.YazmaSubesiniDogrula(ctx, KullaniciAl(), mevcut.SubeId);
 
         try
         {
@@ -245,7 +245,7 @@ public sealed class KasaYonetimServisi : IKasaYonetimServisi
 
             var kasa = await _kasaRepository.GetirEntityAsync(ctx.FirmaId, dto.KasaId, iptalToken)
                 ?? throw new AurixValidationException("Kasa bulunamadı.");
-            SubeYetkisiniDogrula(kasa.SubeId);
+            AktifSubeYazmaKurallari.YazmaSubesiniDogrula(ctx, KullaniciAl(), kasa.SubeId);
 
             if (!kasa.AktifMi)
             {
@@ -317,8 +317,8 @@ public sealed class KasaYonetimServisi : IKasaYonetimServisi
             var hedef = await _kasaRepository.GetirEntityAsync(ctx.FirmaId, dto.HedefKasaId, iptalToken)
                 ?? throw new AurixValidationException("Hedef kasa bulunamadı.");
 
-            SubeYetkisiniDogrula(kaynak.SubeId);
-            SubeYetkisiniDogrula(hedef.SubeId);
+            AktifSubeYazmaKurallari.TransferKaynakAktifHedefYetkiliOlmali(
+                ctx, KullaniciAl(), kaynak.SubeId, hedef.SubeId);
 
             if (!kaynak.AktifMi || !hedef.AktifMi)
             {

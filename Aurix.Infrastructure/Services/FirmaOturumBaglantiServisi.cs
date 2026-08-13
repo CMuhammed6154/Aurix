@@ -1,4 +1,3 @@
-﻿using Aurix.Infrastructure.Data;
 using Aurix.Application.Helpers;
 using Aurix.Infrastructure.Tenant;
 using Npgsql;
@@ -39,26 +38,6 @@ public class FirmaOturumBaglantiServisi : IFirmaOturumBaglantiServisi
         return baglanti;
     }
 
-    private TenantContext TenantAl(ClaimsPrincipal kullanici)
-    {
-        var tenant = _tenantAccessor.Current;
-        if (tenant is null)
-        {
-            throw new UnauthorizedAccessException(
-                "Tenant bağlamı yok. İstek subdomain veya X-AltAlanAdi ile firmaya çözümlenemedi.");
-        }
-
-        JwtTenantUyumuDogrula(kullanici, tenant.FirmaId);
-        return tenant;
-    }
-
-    private static void JwtTenantUyumuDogrula(ClaimsPrincipal kullanici, int tenantFirmaId)
-    {
-        var jwtFirmaId = KimlikYardimcisi.FirmaIdAl(kullanici);
-        if (jwtFirmaId.HasValue && jwtFirmaId.Value != tenantFirmaId)
-        {
-            throw new UnauthorizedAccessException(
-                "Oturum firması ile istek tenant'ı uyuşmuyor.");
-        }
-    }
+    private TenantContext TenantAl(ClaimsPrincipal kullanici) =>
+        TenantBaglantiGuvenligi.BaglantiIcinDogrula(_tenantAccessor.Current, kullanici);
 }

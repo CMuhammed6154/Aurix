@@ -1,6 +1,7 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Aurix.Application.Authorization;
 using Aurix.Application.DTOs;
 using Aurix.Application.Helpers;
 using Microsoft.IdentityModel.Tokens;
@@ -17,7 +18,8 @@ public interface IFirmaTokenServisi
         string email,
         IEnumerable<string> roller,
         IEnumerable<string> yetkiler,
-        IEnumerable<FirmaSubeOzetDto> subeler);
+        IEnumerable<FirmaSubeOzetDto> subeler,
+        int yetkiSurumu = 1);
 }
 
 public class FirmaTokenServisi : IFirmaTokenServisi
@@ -37,7 +39,8 @@ public class FirmaTokenServisi : IFirmaTokenServisi
         string email,
         IEnumerable<string> roller,
         IEnumerable<string> yetkiler,
-        IEnumerable<FirmaSubeOzetDto> subeler)
+        IEnumerable<FirmaSubeOzetDto> subeler,
+        int yetkiSurumu = 1)
     {
         var sureDakika = int.Parse(
             _configuration["Jwt:AccessTokenSuresiDakika"]
@@ -60,6 +63,7 @@ public class FirmaTokenServisi : IFirmaTokenServisi
             new("AdSoyad", adSoyad),
             new(ClaimTypes.Name, adSoyad),
             new(ClaimTypes.Email, email),
+            new(FirmaJwtGuvenlikKurallari.YetkiSurumuClaim, Math.Max(1, yetkiSurumu).ToString()),
             new(JwtRegisteredClaimNames.Sub, kullaniciId.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };

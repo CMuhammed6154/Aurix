@@ -41,7 +41,8 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
     /// <summary>DB VARCHAR — <see cref="CariEntegrasyonDurumlari"/>.</summary>
     public string EntegrasyonDurumu { get; set; } = CariEntegrasyonDurumlari.Eslesmedi;
 
-    public string CariGrubu { get; set; } = string.Empty;
+    /// <summary>Firma tanımı <see cref="CariGrubu"/> Id; boş/null = grup seçilmemiş.</summary>
+    public int? CariGrubuId { get; set; }
     public string OzelKod1 { get; set; } = string.Empty;
     public string OzelKod2 { get; set; } = string.Empty;
     public decimal? RiskLimiti { get; set; }
@@ -132,7 +133,7 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         string? muhasebeKodu = null,
         string? disSistemId = null,
         string? entegrasyonDurumu = null,
-        string? cariGrubu = null,
+        int? cariGrubuId = null,
         string? ozelKod1 = null,
         string? ozelKod2 = null,
         decimal? riskLimiti = null,
@@ -178,7 +179,7 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
             MuhasebeKodu = (muhasebeKodu ?? string.Empty).Trim(),
             DisSistemId = (disSistemId ?? string.Empty).Trim(),
             EntegrasyonDurumu = CariEntegrasyonDurumlari.Dogrula(entegrasyonDurumu),
-            CariGrubu = (cariGrubu ?? string.Empty).Trim(),
+            CariGrubuId = cariGrubuId is > 0 ? cariGrubuId : null,
             OzelKod1 = (ozelKod1 ?? string.Empty).Trim(),
             OzelKod2 = (ozelKod2 ?? string.Empty).Trim(),
             RiskLimiti = riskLimiti,
@@ -208,7 +209,7 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         string? muhasebeKodu = null,
         string? disSistemId = null,
         string? entegrasyonDurumu = null,
-        string? cariGrubu = null,
+        int? cariGrubuId = null,
         string? ozelKod1 = null,
         string? ozelKod2 = null,
         decimal? riskLimiti = null,
@@ -245,7 +246,7 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         MuhasebeKodu = (muhasebeKodu ?? string.Empty).Trim();
         DisSistemId = (disSistemId ?? string.Empty).Trim();
         EntegrasyonDurumu = CariEntegrasyonDurumlari.Dogrula(entegrasyonDurumu);
-        CariGrubu = (cariGrubu ?? string.Empty).Trim();
+        CariGrubuId = cariGrubuId is > 0 ? cariGrubuId : null;
         OzelKod1 = (ozelKod1 ?? string.Empty).Trim();
         OzelKod2 = (ozelKod2 ?? string.Empty).Trim();
         RiskLimiti = riskLimiti;

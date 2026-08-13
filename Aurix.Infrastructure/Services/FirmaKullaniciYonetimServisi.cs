@@ -1,4 +1,4 @@
-﻿using Aurix.Application.DTOs;
+using Aurix.Application.DTOs;
 using Aurix.Application.Helpers;
 using Aurix.Application.Interfaces;
 using Aurix.Infrastructure.Data;
@@ -24,15 +24,18 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
 {
     private readonly IFirmaKullaniciRepository _kullaniciRepository;
     private readonly IFirmaOturumBaglantiServisi _oturumBaglanti;
+    private readonly IFirmaJwtGuvenlikServisi _jwtGuvenlik;
     private readonly AurixMerkezDbContext _db;
 
     public FirmaKullaniciYonetimServisi(
         IFirmaKullaniciRepository kullaniciRepository,
         IFirmaOturumBaglantiServisi oturumBaglanti,
+        IFirmaJwtGuvenlikServisi jwtGuvenlik,
         AurixMerkezDbContext db)
     {
         _kullaniciRepository = kullaniciRepository;
         _oturumBaglanti = oturumBaglanti;
+        _jwtGuvenlik = jwtGuvenlik;
         _db = db;
     }
 
@@ -155,6 +158,8 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
             dto.SubeIdleri,
             dto.RolIdleri);
 
+        // Rol / şube / aktiflik değişince eski JWT ve refresh geçersiz
+        await _jwtGuvenlik.YetkiSurumuArtirAsync(id);
         return (await GetirAsync(kullanici, id), null);
     }
 
@@ -179,6 +184,7 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
             id,
             SifreYardimcisi.Hashle(dto.YeniSifre));
 
+        await _jwtGuvenlik.YetkiSurumuArtirAsync(id);
         return (await GetirAsync(kullanici, id), null);
     }
 
@@ -196,6 +202,7 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
         }
 
         await _kullaniciRepository.PasifYapAsync(kullanici, id);
+        await _jwtGuvenlik.YetkiSurumuArtirAsync(id);
         return (await GetirAsync(kullanici, id), null);
     }
 

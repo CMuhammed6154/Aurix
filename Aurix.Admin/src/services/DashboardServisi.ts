@@ -39,25 +39,25 @@ export async function dashboardGetir(): Promise<Dashboard> {
   const veri = (await apiGovdeOku<DashboardApiYaniti>(yanit))
 
   return {
-    ToplamFirma: veri.toplamFirma,
-    AktifFirma: veri.aktifFirma,
-    PasifFirma: veri.pasifFirma,
-    ToplamSistemYoneticisi: veri.toplamSistemYoneticisi,
-    AktifLisans: veri.aktifLisans,
-    YaklasanLisanslar: veri.yaklasanLisanslar.map((l) => ({
+    ToplamFirma: Number(veri?.toplamFirma ?? 0),
+    AktifFirma: Number(veri?.aktifFirma ?? 0),
+    PasifFirma: Number(veri?.pasifFirma ?? 0),
+    ToplamSistemYoneticisi: Number(veri?.toplamSistemYoneticisi ?? 0),
+    AktifLisans: Number(veri?.aktifLisans ?? 0),
+    YaklasanLisanslar: (veri?.yaklasanLisanslar ?? []).map((l) => ({
       FirmaId: l.firmaId,
       FirmaAdi: l.firmaAdi,
       PaketAdi: l.paketAdi,
       BitisTarihi: l.bitisTarihi,
       AktifMi: l.aktifMi,
     })),
-    SonFirmalar: veri.sonFirmalar.map((f) => ({
+    SonFirmalar: (veri?.sonFirmalar ?? []).map((f) => ({
       FirmaAdi: f.firmaAdi,
       AltAlanAdi: f.altAlanAdi,
       AktifMi: f.aktifMi,
       OlusturmaTarihi: f.olusturmaTarihi,
     })),
-    SonSistemIslemleri: (veri.sonSistemIslemleri ?? []).map((l) => ({
+    SonSistemIslemleri: (veri?.sonSistemIslemleri ?? []).map((l) => ({
       Id: l.id,
       Islem: l.islem,
       Aciklama: l.aciklama,

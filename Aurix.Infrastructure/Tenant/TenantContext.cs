@@ -1,4 +1,4 @@
-﻿namespace Aurix.Infrastructure.Tenant;
+namespace Aurix.Infrastructure.Tenant;
 
 /// <summary>
 /// İstek boyunca aktif tenant (firma) bilgisi.
@@ -28,14 +28,6 @@ public sealed class TenantContextAccessor : ITenantContextAccessor
 {
     public TenantContext? Current { get; set; }
 
-    public TenantContext Gerekli()
-    {
-        if (Current is null)
-        {
-            throw new InvalidOperationException(
-                "Tenant bağlamı yok. İstek subdomain veya X-AltAlanAdi ile firmaya çözümlenemedi.");
-        }
-
-        return Current;
-    }
+    public TenantContext Gerekli() =>
+        TenantBaglantiGuvenligi.BaglantiIcinDogrula(Current, kullanici: null);
 }

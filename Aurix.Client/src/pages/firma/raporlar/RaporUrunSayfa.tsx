@@ -4,7 +4,14 @@ import RaporCubukGrafik from '../../../components/rapor/RaporCubukGrafik'
 import RaporFiltrePanel from '../../../components/rapor/RaporFiltrePanel'
 import { Button, Table } from '../../../components/ui'
 import type { TableColumn } from '../../../components/ui'
-import { alan, paraFormat, useRaporFiltre } from '../../../hooks/useRaporFiltre'
+import {
+  RAPOR_BOS_ACIKLAMA,
+  RAPOR_BOS_BASLIK,
+  alan,
+  paraFormat,
+  raporOzelTarihDogrula,
+  useRaporFiltre,
+} from '../../../hooks/useRaporFiltre'
 import { csvIndir, raporGetir, raporSayfaOku } from '../../../services/RaporService'
 
 type Satir = Record<string, unknown>
@@ -21,17 +28,32 @@ function RaporUrunSayfa() {
   useEffect(() => {
     let iptal = false
     async function yukle() {
+      const dogrulama = raporOzelTarihDogrula(f.donem, f.baslangicTarihi, f.bitisTarihi)
+      if (dogrulama) {
+        setHata(dogrulama)
+        setYukleniyor(false)
+        setListe([])
+        setToplamKayit(0)
+        setToplamSayfa(0)
+        return
+      }
+
       setYukleniyor(true)
       setHata(null)
       try {
         const ham = await raporGetir<unknown>('urun', f.filtre)
         if (iptal) return
         const sayfa = raporSayfaOku<Satir>(ham)
-        setListe(sayfa.veriler)
+        setListe(Array.isArray(sayfa.veriler) ? sayfa.veriler : [])
         setToplamKayit(sayfa.toplamKayit)
         setToplamSayfa(sayfa.toplamSayfa)
       } catch (e) {
-        if (!iptal) setHata(e instanceof Error ? e.message : 'Rapor alınamadı.')
+        if (!iptal) {
+          setHata(e instanceof Error ? e.message : 'Rapor alınamadı.')
+          setListe([])
+          setToplamKayit(0)
+          setToplamSayfa(0)
+        }
       } finally {
         if (!iptal) setYukleniyor(false)
       }
@@ -40,7 +62,7 @@ function RaporUrunSayfa() {
     return () => {
       iptal = true
     }
-  }, [f.filtre, f.tetik])
+  }, [f.filtre, f.tetik, f.donem, f.baslangicTarihi, f.bitisTarihi])
 
   const kolonlar: TableColumn<Satir>[] = useMemo(
     () => [
@@ -123,15 +145,14 @@ function RaporUrunSayfa() {
       </div>
 
       <div style={{ marginTop: '1rem' }}>
-        {yukleniyor && liste.length === 0 ? (
-          <p className="ax-text-muted">Yükleniyor…</p>
-        ) : (
-          <Table
-            kolonlar={kolonlar}
-            veriler={liste}
-            anahtar={(r) => Number(alan(r, 'urunId', 'UrunId') ?? 0)}
-          />
-        )}
+        <Table
+          kolonlar={kolonlar}
+          veriler={liste}
+          anahtar={(r) => Number(alan(r, 'urunId', 'UrunId') ?? 0)}
+          yukleniyorMu={yukleniyor}
+          bosBaslik={RAPOR_BOS_BASLIK}
+          bosAciklama={RAPOR_BOS_ACIKLAMA}
+        />
         {toplamKayit > 0 ? (
           <div className="ax-sayfalama">
             <div className="ax-sayfalama__ozet">

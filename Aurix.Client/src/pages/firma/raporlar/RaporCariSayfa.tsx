@@ -3,7 +3,15 @@ import { useAuth } from '../../../auth/AuthContext'
 import RaporFiltrePanel from '../../../components/rapor/RaporFiltrePanel'
 import { Button, Table } from '../../../components/ui'
 import type { TableColumn } from '../../../components/ui'
-import { alan, paraFormat, tarihFormat, useRaporFiltre } from '../../../hooks/useRaporFiltre'
+import {
+  RAPOR_BOS_ACIKLAMA,
+  RAPOR_BOS_BASLIK,
+  alan,
+  paraFormat,
+  raporOzelTarihDogrula,
+  tarihFormat,
+  useRaporFiltre,
+} from '../../../hooks/useRaporFiltre'
 import { csvIndir, raporGetir, raporSayfaOku } from '../../../services/RaporService'
 
 type Satir = Record<string, unknown>
@@ -22,6 +30,16 @@ function RaporCariSayfa() {
   useEffect(() => {
     let iptal = false
     async function yukle() {
+      const dogrulama = raporOzelTarihDogrula(f.donem, f.baslangicTarihi, f.bitisTarihi)
+      if (dogrulama) {
+        setHata(dogrulama)
+        setYukleniyor(false)
+        setListe([])
+        setToplamKayit(0)
+        setToplamSayfa(0)
+        return
+      }
+
       setYukleniyor(true)
       setHata(null)
       try {
@@ -29,11 +47,16 @@ function RaporCariSayfa() {
         const ham = await raporGetir<unknown>(yol, f.filtre)
         if (iptal) return
         const sayfa = raporSayfaOku<Satir>(ham)
-        setListe(sayfa.veriler)
+        setListe(Array.isArray(sayfa.veriler) ? sayfa.veriler : [])
         setToplamKayit(sayfa.toplamKayit)
         setToplamSayfa(sayfa.toplamSayfa)
       } catch (e) {
-        if (!iptal) setHata(e instanceof Error ? e.message : 'Rapor alınamadı.')
+        if (!iptal) {
+          setHata(e instanceof Error ? e.message : 'Rapor alınamadı.')
+          setListe([])
+          setToplamKayit(0)
+          setToplamSayfa(0)
+        }
       } finally {
         if (!iptal) setYukleniyor(false)
       }
@@ -42,7 +65,7 @@ function RaporCariSayfa() {
     return () => {
       iptal = true
     }
-  }, [sekme, f.filtre, f.tetik])
+  }, [sekme, f.filtre, f.tetik, f.donem, f.baslangicTarihi, f.bitisTarihi])
 
   const ozetKolonlar: TableColumn<Satir>[] = useMemo(
     () => [
@@ -192,17 +215,16 @@ function RaporCariSayfa() {
       {hata ? <div className="hata">{hata}</div> : null}
 
       <div style={{ marginTop: '1rem' }}>
-        {yukleniyor && liste.length === 0 ? (
-          <p className="ax-text-muted">Yükleniyor…</p>
-        ) : (
-          <Table
-            kolonlar={sekme === 'ozet' ? ozetKolonlar : hareketKolonlar}
-            veriler={liste}
-            anahtar={(r) =>
-              Number(alan(r, 'id', 'Id') ?? alan(r, 'cariId', 'CariId') ?? 0)
-            }
-          />
-        )}
+        <Table
+          kolonlar={sekme === 'ozet' ? ozetKolonlar : hareketKolonlar}
+          veriler={liste}
+          anahtar={(r) =>
+            Number(alan(r, 'id', 'Id') ?? alan(r, 'cariId', 'CariId') ?? 0)
+          }
+          yukleniyorMu={yukleniyor}
+          bosBaslik={RAPOR_BOS_BASLIK}
+          bosAciklama={RAPOR_BOS_ACIKLAMA}
+        />
         {toplamKayit > 0 ? (
           <div className="ax-sayfalama">
             <div className="ax-sayfalama__ozet">

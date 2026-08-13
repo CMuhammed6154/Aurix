@@ -1,418 +1,292 @@
-import { type FormEvent, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Badge, Button, Loading, useToast } from '../../../components/ui'
 import {
-  Button,
-  DatePicker,
-  FormField,
-  Input,
-  Loading,
-  Select,
-  Table,
-  useToast,
-  type SelectOption,
-  type TableColumn,
-} from '../../../components/ui'
-import {
-  KUR_KOD_ONERILEN,
-  KUR_PARA_ONERILEN,
-  KUR_TURLERI,
-  kurKaynakEtiket,
-  kurTuruEtiket,
-  type KurListe,
-} from '../../../models/Kur'
-import { useAuth } from '../../../auth/AuthContext'
-import { useGuncelKurlar, useKurGecmisi, kurKaydet, kurRevizeEt } from '../../../hooks/useKurlar'
+  kurCanliGetir,
+  type KurCanliKalem,
+  type KurCanliGecmisNokta,
+  type KurCanliSonuc,
+} from '../../../services/KurCanliService'
 import { YetkiKodlari, firmaYoneticiMi } from '../../../utils/yetkiYardimcisi'
+import { useAuth } from '../../../auth/AuthContext'
+import './kur-canli.css'
 
-function bugun(): string {
-  return new Date().toISOString().slice(0, 10)
+const YENILE_MS = 60_000
+
+function para(n: number | null | undefined, fraksiyon = 2) {
+  if (n == null || Number.isNaN(n)) return '—'
+  return n.toLocaleString('tr-TR', {
+    minimumFractionDigits: fraksiyon,
+    maximumFractionDigits: fraksiyon,
+  })
 }
 
-function para(n: number) {
-  return n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 6 })
+function zamanTr(iso: string) {
+  try {
+    return new Intl.DateTimeFormat('tr-TR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).format(new Date(iso))
+  } catch {
+    return iso
+  }
+}
+
+function AlisSatisCubuk({ alis, satis }: { alis: number | null; satis: number | null }) {
+  const a = alis ?? 0
+  const s = satis ?? a
+  const max = Math.max(a, s, 1)
+  return (
+    <div className="ax-kur-cubuk" aria-hidden>
+      <div className="ax-kur-cubuk__satir">
+        <span>A</span>
+        <div className="ax-kur-cubuk__iz">
+          <div className="ax-kur-cubuk__dolgu ax-kur-cubuk__dolgu--alis" style={{ width: `${(a / max) * 100}%` }} />
+        </div>
+      </div>
+      <div className="ax-kur-cubuk__satir">
+        <span>S</span>
+        <div className="ax-kur-cubuk__iz">
+          <div className="ax-kur-cubuk__dolgu ax-kur-cubuk__dolgu--satis" style={{ width: `${(s / max) * 100}%` }} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Sparkline({ noktalar, kod }: { noktalar: KurCanliGecmisNokta[]; kod: string }) {
+  const seri = noktalar.filter((n) => n.Kod === kod)
+  if (seri.length < 2) return <p className="ax-text-muted">Geçmiş veri yok</p>
+  const degerler = seri.map((n) => n.Alis)
+  const min = Math.min(...degerler)
+  const max = Math.max(...degerler)
+  const span = Math.max(max - min, 0.0001)
+  const w = 280
+  const h = 72
+  const pts = degerler
+    .map((v, i) => {
+      const x = (i / (degerler.length - 1)) * w
+      const y = h - ((v - min) / span) * (h - 8) - 4
+      return `${x},${y}`
+    })
+    .join(' ')
+
+  return (
+    <div className="ax-kur-spark">
+      <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} role="img" aria-label={`${kod} kur grafiği`}>
+        <polyline
+          fill="none"
+          stroke="var(--ax-primary, #1e3a5f)"
+          strokeWidth="2.5"
+          points={pts}
+        />
+      </svg>
+      <div className="ax-kur-spark__etiket">
+        <span>{seri[0]?.Tarih}</span>
+        <span>
+          {para(min, 4)} – {para(max, 4)}
+        </span>
+        <span>{seri[seri.length - 1]?.Tarih}</span>
+      </div>
+    </div>
+  )
+}
+
+function KurKart({ k, fraksiyon }: { k: KurCanliKalem; fraksiyon: number }) {
+  return (
+    <article className="ax-kur-kart">
+      <header className="ax-kur-kart__baslik">
+        <div>
+          <strong>{k.Ad}</strong>
+          <div className="ax-kur-kart__kod">{k.Kod}</div>
+        </div>
+        <Badge variant="neutral">{k.Kaynak}</Badge>
+      </header>
+      <div className="ax-kur-kart__fiyatlar">
+        <div>
+          <span className="ax-kur-kart__etiket">Alış</span>
+          <div className="ax-kur-kart__deger ax-kur-kart__deger--alis">{para(k.Alis, fraksiyon)}</div>
+        </div>
+        <div>
+          <span className="ax-kur-kart__etiket">Satış</span>
+          <div className="ax-kur-kart__deger ax-kur-kart__deger--satis">{para(k.Satis, fraksiyon)}</div>
+        </div>
+      </div>
+      <AlisSatisCubuk alis={k.Alis} satis={k.Satis} />
+      {k.DegisimYuzde != null && (
+        <div
+          className={
+            k.DegisimYuzde >= 0 ? 'ax-kur-kart__degisim ax-kur-kart__degisim--up' : 'ax-kur-kart__degisim ax-kur-kart__degisim--down'
+          }
+        >
+          {k.DegisimYuzde >= 0 ? '+' : ''}
+          {k.DegisimYuzde.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}%
+        </div>
+      )}
+      {k.Aciklama && <p className="ax-kur-kart__not">{k.Aciklama}</p>}
+    </article>
+  )
 }
 
 function KurSayfa() {
   const toast = useToast()
   const { oturum, yetkiKontrol } = useAuth()
   const yoneticiMi = firmaYoneticiMi(oturum?.Roller)
-  const ekleGoster = yoneticiMi || yetkiKontrol(YetkiKodlari.Kur.Ekle)
-  const guncelleGoster = yoneticiMi || yetkiKontrol(YetkiKodlari.Kur.Guncelle)
-  const gecmisGoster =
+  const yonetimGorebilir =
     yoneticiMi ||
-    yetkiKontrol(YetkiKodlari.Kur.GecmisGoruntule) ||
-    yetkiKontrol(YetkiKodlari.Kur.Goruntule)
+    yetkiKontrol(YetkiKodlari.Kur.Ekle) ||
+    yetkiKontrol(YetkiKodlari.Kur.Guncelle)
 
-  const [sekme, setSekme] = useState<'guncel' | 'yonetim' | 'gecmis'>('guncel')
-  const [turFiltre, setTurFiltre] = useState('')
-  const guncel = useGuncelKurlar(turFiltre || undefined)
-  const gecmis = useKurGecmisi()
+  const [veri, setVeri] = useState<KurCanliSonuc | null>(null)
+  const [yukleniyor, setYukleniyor] = useState(true)
+  const [hata, setHata] = useState<string | null>(null)
+  const [canliMi, setCanliMi] = useState(true)
 
-  const [form, setForm] = useState({
-    KurTuru: 'Doviz',
-    Kod: 'USD',
-    Ad: 'Amerikan Doları',
-    Alis: '',
-    Satis: '',
-    ParaBirimi: 'TRY',
-    Tarih: bugun(),
-  })
-  const [kaydediliyor, setKaydediliyor] = useState(false)
-  const [revizyonId, setRevizyonId] = useState<number | null>(null)
-  const [revAlis, setRevAlis] = useState('')
-  const [revSatis, setRevSatis] = useState('')
-
-  const turSecenekleri: SelectOption[] = [
-    { value: '', label: 'Tümü' },
-    ...KUR_TURLERI.map((t) => ({ value: t.deger, label: t.etiket })),
-  ]
-  const formTur: SelectOption[] = KUR_TURLERI.map((t) => ({ value: t.deger, label: t.etiket }))
-  const paraSecenekleri: SelectOption[] = KUR_PARA_ONERILEN.map((p) => ({ value: p, label: p }))
-
-  async function kaydet(e: FormEvent) {
-    e.preventDefault()
-    if (kaydediliyor) return
-    const alis = Number(String(form.Alis).replace(',', '.'))
-    const satis = Number(String(form.Satis).replace(',', '.'))
-    if (!form.Kod.trim() || !form.Ad.trim() || Number.isNaN(alis) || Number.isNaN(satis)) {
-      toast.hata('Kod, ad, alış ve satış zorunludur.')
-      return
-    }
-    setKaydediliyor(true)
+  const yukle = useCallback(async (sessiz = false) => {
+    if (!sessiz) setYukleniyor(true)
+    setHata(null)
     try {
-      await kurKaydet({
-        KurTuru: form.KurTuru,
-        Kod: form.Kod.trim().toUpperCase(),
-        Ad: form.Ad.trim(),
-        Alis: alis,
-        Satis: satis,
-        ParaBirimi: form.ParaBirimi,
-        Tarih: form.Tarih,
-        Kaynak: 'Manuel',
-      })
-      toast.basari('Kur kaydedildi.')
-      await guncel.yenile()
-      if (gecmisGoster) await gecmis.yenile()
-      setSekme('guncel')
-    } catch (err) {
-      toast.hata(err instanceof Error ? err.message : 'Kayıt başarısız.')
+      const s = await kurCanliGetir()
+      setVeri(s)
+    } catch (e) {
+      const mesaj = e instanceof Error ? e.message : 'Canlı kurlar alınamadı.'
+      setHata(mesaj)
+      if (!sessiz) toast.error(mesaj)
     } finally {
-      setKaydediliyor(false)
+      setYukleniyor(false)
     }
-  }
+  }, [toast])
 
-  async function revizyonKaydet() {
-    if (revizyonId == null || kaydediliyor) return
-    const alis = Number(String(revAlis).replace(',', '.'))
-    const satis = Number(String(revSatis).replace(',', '.'))
-    if (Number.isNaN(alis) || Number.isNaN(satis)) {
-      toast.hata('Alış ve satış geçerli olmalıdır.')
-      return
-    }
-    setKaydediliyor(true)
-    try {
-      await kurRevizeEt(revizyonId, { Alis: alis, Satis: satis, Tarih: bugun(), Kaynak: 'Manuel' })
-      toast.basari('Kur revizyonu eklendi.')
-      setRevizyonId(null)
-      await guncel.yenile()
-      if (gecmisGoster) await gecmis.yenile()
-    } catch (err) {
-      toast.hata(err instanceof Error ? err.message : 'Revizyon başarısız.')
-    } finally {
-      setKaydediliyor(false)
-    }
-  }
+  useEffect(() => {
+    void yukle()
+  }, [yukle])
 
-  function kodOneriUygula(tur: string) {
-    const list = tur === 'Altin' ? KUR_KOD_ONERILEN.Altin : KUR_KOD_ONERILEN.Doviz
-    const kod = list[0]
-    setForm((f) => ({
-      ...f,
-      KurTuru: tur,
-      Kod: kod,
-      Ad: tur === 'Altin' ? 'Has Altın' : 'Amerikan Doları',
-    }))
-  }
+  useEffect(() => {
+    if (!canliMi) return
+    const id = window.setInterval(() => void yukle(true), YENILE_MS)
+    return () => window.clearInterval(id)
+  }, [canliMi, yukle])
 
-  const guncelKolonlar: TableColumn<KurListe>[] = [
-    { id: 'kod', baslik: 'Kur', hucre: (r) => `${r.Kod} — ${r.Ad}` },
-    { id: 'tur', baslik: 'Tür', hucre: (r) => kurTuruEtiket(r.KurTuru) },
-    { id: 'alis', baslik: 'Alış', hucre: (r) => para(r.Alis) },
-    { id: 'satis', baslik: 'Satış', hucre: (r) => para(r.Satis) },
-    { id: 'pb', baslik: 'PB', hucre: (r) => r.ParaBirimi },
-    {
-      id: 'zaman',
-      baslik: 'Güncelleme',
-      hucre: (r) => new Date(r.OlusturmaTarihi).toLocaleString('tr-TR'),
-    },
-  ]
+  const altinGrafik = (veri?.Altinlar ?? [])
+    .filter((k) => ['HAS', 'A24', 'A22', 'A18', 'A14', 'GRA'].includes(k.Kod) && k.Alis != null)
+    .map((k) => ({ etiket: k.Ad.replace(' (Gram)', '').replace(' / 24 Ayar', ''), deger: k.Alis as number }))
 
-  const gecmisKolonlar: TableColumn<KurListe>[] = [
-    {
-      id: 'tarih',
-      baslik: 'Tarih',
-      hucre: (r) => new Date(r.Tarih).toLocaleDateString('tr-TR'),
-    },
-    { id: 'kod', baslik: 'Kod', hucre: (r) => r.Kod },
-    { id: 'alis', baslik: 'Alış', hucre: (r) => para(r.Alis) },
-    { id: 'satis', baslik: 'Satış', hucre: (r) => para(r.Satis) },
-    { id: 'kaynak', baslik: 'Kaynak', hucre: (r) => kurKaynakEtiket(r.Kaynak) },
-    { id: 'kullanici', baslik: 'Kullanıcı', hucre: (r) => r.OlusturanKullaniciAd || '—' },
-  ]
-
-  const aktifFiltre =
-    (gecmis.kurTuru ? 1 : 0) +
-    (gecmis.kod ? 1 : 0) +
-    (gecmis.baslangicTarihi ? 1 : 0) +
-    (gecmis.bitisTarihi ? 1 : 0)
+  const maxAltin = Math.max(...altinGrafik.map((x) => x.deger), 1)
 
   return (
-    <div className="ax-page ax-kur-sayfa">
+    <div className="ax-page ax-kur-canli">
       <div className="ax-page__header">
         <div>
-          <h1>Altın / Döviz Kurları</h1>
-          <p>Firma geneli güncel kurlar, manuel giriş ve geçmiş.</p>
+          <h1>Canlı Kurlar</h1>
+          <p>Merkez Bankası döviz kurları ve kuyumcu tarzı altın (gram / ayar).</p>
+        </div>
+        <div className="ax-kur-canli__aksiyonlar">
+          <label className="ax-kur-canli__canli-toggle">
+            <input
+              type="checkbox"
+              checked={canliMi}
+              onChange={(e) => setCanliMi(e.target.checked)}
+            />
+            Otomatik yenile ({YENILE_MS / 1000}sn)
+          </label>
+          <Button variant="secondary" size="sm" onClick={() => void yukle()} disabled={yukleniyor}>
+            Yenile
+          </Button>
+          {yonetimGorebilir && (
+            <Link to="/firma/kur/yonetim" className="ax-btn ax-btn--secondary ax-btn--sm">
+              Firma kur yönetimi
+            </Link>
+          )}
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-        <Button
-          variant={sekme === 'guncel' ? 'primary' : 'outline'}
-          size="sm"
-          onClick={() => setSekme('guncel')}
-        >
-          Güncel Kurlar
-        </Button>
-        {ekleGoster || guncelleGoster ? (
-          <Button
-            variant={sekme === 'yonetim' ? 'primary' : 'outline'}
-            size="sm"
-            onClick={() => setSekme('yonetim')}
-          >
-            Kur Yönetimi
-          </Button>
-        ) : null}
-        {gecmisGoster ? (
-          <Button
-            variant={sekme === 'gecmis' ? 'primary' : 'outline'}
-            size="sm"
-            onClick={() => setSekme('gecmis')}
-          >
-            Kur Geçmişi
-          </Button>
-        ) : null}
-      </div>
-
-      {sekme === 'guncel' ? (
-        <>
-          <div className="ax-filtre-panel" style={{ marginBottom: '1rem' }}>
-            <FormField label="Kur türü" htmlFor="kurTurFiltre">
-              <Select
-                id="kurTurFiltre"
-                options={turSecenekleri}
-                value={turFiltre}
-                onChange={(e) => setTurFiltre(e.target.value)}
-              />
-            </FormField>
-          </div>
-          {guncel.hata ? <div className="hata">{guncel.hata}</div> : null}
-          {guncel.yukleniyor ? (
-            <Loading metin="Kurlar yükleniyor…" />
-          ) : (
-            <Table
-              baslik="Güncel kurlar"
-              kolonlar={guncelKolonlar}
-              veriler={guncel.liste}
-              anahtar={(r) => r.Id}
-              satirAksiyon={
-                guncelleGoster
-                  ? (r) => (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          setRevizyonId(r.Id)
-                          setRevAlis(String(r.Alis))
-                          setRevSatis(String(r.Satis))
-                          setSekme('yonetim')
-                        }}
-                      >
-                        Revizyon
-                      </Button>
-                    )
-                  : undefined
-              }
-            />
-          )}
-        </>
-      ) : null}
-
-      {sekme === 'yonetim' ? (
-        <div className="ax-form-card">
-          <h2 className="ax-form-section__title">
-            {revizyonId != null ? 'Kur Revizyonu' : 'Yeni Kur Girişi'}
-          </h2>
-          {revizyonId != null ? (
-            <div className="ax-form-grid">
-              <FormField label="Alış" htmlFor="revAlis" zorunluMu>
-                <Input
-                  id="revAlis"
-                  inputMode="decimal"
-                  value={revAlis}
-                  onChange={(e) => setRevAlis(e.target.value)}
-                />
-              </FormField>
-              <FormField label="Satış" htmlFor="revSatis" zorunluMu>
-                <Input
-                  id="revSatis"
-                  inputMode="decimal"
-                  value={revSatis}
-                  onChange={(e) => setRevSatis(e.target.value)}
-                />
-              </FormField>
-              <div className="ax-field--full" style={{ display: 'flex', gap: '0.5rem' }}>
-                <Button variant="primary" onClick={() => void revizyonKaydet()} disabled={kaydediliyor}>
-                  Revizyon Kaydet
-                </Button>
-                <Button variant="secondary" onClick={() => setRevizyonId(null)}>
-                  İptal
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <form onSubmit={(e) => void kaydet(e)}>
-              <div className="ax-form-grid">
-                <FormField label="Kur türü" htmlFor="kurTur" zorunluMu>
-                  <Select
-                    id="kurTur"
-                    options={formTur}
-                    value={form.KurTuru}
-                    onChange={(e) => kodOneriUygula(e.target.value)}
-                  />
-                </FormField>
-                <FormField label="Kod" htmlFor="kurKod" zorunluMu>
-                  <Input
-                    id="kurKod"
-                    value={form.Kod}
-                    onChange={(e) => setForm({ ...form, Kod: e.target.value.toUpperCase() })}
-                  />
-                </FormField>
-                <FormField label="Ad" htmlFor="kurAd" zorunluMu>
-                  <Input
-                    id="kurAd"
-                    value={form.Ad}
-                    onChange={(e) => setForm({ ...form, Ad: e.target.value })}
-                  />
-                </FormField>
-                <FormField label="Alış" htmlFor="kurAlis" zorunluMu>
-                  <Input
-                    id="kurAlis"
-                    inputMode="decimal"
-                    value={form.Alis}
-                    onChange={(e) => setForm({ ...form, Alis: e.target.value })}
-                  />
-                </FormField>
-                <FormField label="Satış" htmlFor="kurSatis" zorunluMu>
-                  <Input
-                    id="kurSatis"
-                    inputMode="decimal"
-                    value={form.Satis}
-                    onChange={(e) => setForm({ ...form, Satis: e.target.value })}
-                  />
-                </FormField>
-                <FormField label="Para birimi" htmlFor="kurPb" zorunluMu>
-                  <Select
-                    id="kurPb"
-                    options={paraSecenekleri}
-                    value={form.ParaBirimi}
-                    onChange={(e) => setForm({ ...form, ParaBirimi: e.target.value })}
-                  />
-                </FormField>
-                <FormField label="Tarih" htmlFor="kurTarih" zorunluMu>
-                  <DatePicker
-                    id="kurTarih"
-                    value={form.Tarih}
-                    onChange={(e) => setForm({ ...form, Tarih: e.target.value })}
-                  />
-                </FormField>
-              </div>
-              <div style={{ marginTop: '1rem' }}>
-                <Button type="submit" variant="primary" disabled={kaydediliyor || !ekleGoster}>
-                  Kaydet
-                </Button>
-              </div>
-            </form>
-          )}
+      {veri && (
+        <div className="ax-kur-canli__meta">
+          <Badge variant="success">Canlı</Badge>
+          <span>Çekilme: {zamanTr(veri.CekilmeZamaniUtc)}</span>
+          {veri.BultenTarihi && <span>Bülten: {veri.BultenTarihi}</span>}
+          {veri.BultenNo && <span>No: {veri.BultenNo}</span>}
+          <span>Döviz: {veri.DovizKaynak}</span>
+          <span>Altın: {veri.AltinKaynak}</span>
         </div>
-      ) : null}
+      )}
 
-      {sekme === 'gecmis' ? (
+      {veri?.Uyari && (
+        <div className="ax-kur-canli__uyari" role="status">
+          {veri.Uyari}
+        </div>
+      )}
+
+      {yukleniyor && !veri ? (
+        <Loading />
+      ) : hata && !veri ? (
+        <div className="ax-form-card" style={{ padding: '1.25rem' }}>
+          <p>{hata}</p>
+          <Button onClick={() => void yukle()}>Tekrar dene</Button>
+        </div>
+      ) : veri ? (
         <>
-          <div className="ax-filtre-panel">
-            <div className="ax-filtre-panel__baslik">
-              <h2>Arama kriterleri</h2>
-              {aktifFiltre > 0 ? (
-                <span className="ax-filtre-panel__badge">{aktifFiltre} aktif filtre</span>
-              ) : null}
+          <section className="ax-form-section">
+            <h2 className="ax-form-section__title">Döviz (TCMB alış / satış)</h2>
+            <div className="ax-kur-grid">
+              {veri.Dovizler.map((k) => (
+                <KurKart key={k.Kod} k={k} fraksiyon={4} />
+              ))}
             </div>
-            <div className="ax-form-grid">
-              <FormField label="Kur türü" htmlFor="gecTur">
-                <Select
-                  id="gecTur"
-                  options={turSecenekleri}
-                  value={gecmis.kurTuru}
-                  onChange={(e) => {
-                    gecmis.setKurTuru(e.target.value)
-                    gecmis.setSayfa(1)
-                  }}
-                />
-              </FormField>
-              <FormField label="Kod" htmlFor="gecKod">
-                <Input
-                  id="gecKod"
-                  value={gecmis.kod}
-                  onChange={(e) => gecmis.setKod(e.target.value.toUpperCase())}
-                  placeholder="USD, A22…"
-                />
-              </FormField>
-              <FormField label="Başlangıç" htmlFor="gecBas">
-                <DatePicker
-                  id="gecBas"
-                  value={gecmis.baslangicTarihi}
-                  onChange={(e) => gecmis.setBaslangicTarihi(e.target.value)}
-                />
-              </FormField>
-              <FormField label="Bitiş" htmlFor="gecBit">
-                <DatePicker
-                  id="gecBit"
-                  value={gecmis.bitisTarihi}
-                  onChange={(e) => gecmis.setBitisTarihi(e.target.value)}
-                />
-              </FormField>
+          </section>
+
+          <section className="ax-form-section">
+            <h2 className="ax-form-section__title">Altın — gram / ayar</h2>
+            {veri.Altinlar.length === 0 ? (
+              <p className="ax-text-muted">Altın verisi yok.</p>
+            ) : (
+              <div className="ax-kur-grid">
+                {veri.Altinlar.map((k) => (
+                  <KurKart key={k.Kod} k={k} fraksiyon={2} />
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="ax-kur-grafik-grid">
+            <div className="ax-form-card ax-kur-panel">
+              <h3 className="ax-form-section__title">Altın karşılaştırması</h3>
+              {altinGrafik.length === 0 ? (
+                <p className="ax-text-muted">Grafik için veri yok</p>
+              ) : (
+                <div className="ax-kur-barlar">
+                  {altinGrafik.map((n) => (
+                    <div key={n.etiket} className="ax-kur-bar">
+                      <div className="ax-kur-bar__ust">
+                        <span>{n.etiket}</span>
+                        <span>{para(n.deger, 2)}</span>
+                      </div>
+                      <div className="ax-kur-bar__iz">
+                        <div
+                          className="ax-kur-bar__dolgu"
+                          style={{ width: `${Math.round((n.deger / maxAltin) * 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            <div className="ax-filtre-panel__aksiyonlar">
-              <Button variant="secondary" onClick={() => gecmis.temizle()}>
-                Temizle
-              </Button>
-              <Button variant="primary" onClick={() => void gecmis.yenile()}>
-                Sorgula
-              </Button>
+
+            <div className="ax-form-card ax-kur-panel">
+              <h3 className="ax-form-section__title">USD — son iş günleri</h3>
+              <Sparkline noktalar={veri.Gecmis} kod="USD" />
             </div>
-          </div>
-          {gecmis.hata ? <div className="hata">{gecmis.hata}</div> : null}
-          {gecmis.yukleniyor ? (
-            <Loading metin="Geçmiş yükleniyor…" />
-          ) : (
-            <Table
-              baslik="Kur geçmişi"
-              kolonlar={gecmisKolonlar}
-              veriler={gecmis.liste}
-              anahtar={(r) => r.Id}
-              sayfa={gecmis.sayfa}
-              sayfaBoyutu={20}
-              toplamKayit={gecmis.toplamKayit}
-              onSayfaDegisti={gecmis.setSayfa}
-            />
-          )}
+
+            <div className="ax-form-card ax-kur-panel">
+              <h3 className="ax-form-section__title">EUR — son iş günleri</h3>
+              <Sparkline noktalar={veri.Gecmis} kod="EUR" />
+            </div>
+          </section>
         </>
       ) : null}
     </div>

@@ -3,7 +3,15 @@ import { useAuth } from '../../../auth/AuthContext'
 import RaporFiltrePanel from '../../../components/rapor/RaporFiltrePanel'
 import { Button, FormField, Select, Table } from '../../../components/ui'
 import type { TableColumn } from '../../../components/ui'
-import { alan, paraFormat, tarihFormat, useRaporFiltre } from '../../../hooks/useRaporFiltre'
+import {
+  RAPOR_BOS_ACIKLAMA,
+  RAPOR_BOS_BASLIK,
+  alan,
+  paraFormat,
+  raporOzelTarihDogrula,
+  tarihFormat,
+  useRaporFiltre,
+} from '../../../hooks/useRaporFiltre'
 import { csvIndir, raporGetir, raporSayfaOku } from '../../../services/RaporService'
 
 type Satir = Record<string, unknown>
@@ -25,6 +33,18 @@ function RaporStokSayfa() {
   useEffect(() => {
     let iptal = false
     async function yukle() {
+      if (sekme === 'hareket') {
+        const dogrulama = raporOzelTarihDogrula(f.donem, f.baslangicTarihi, f.bitisTarihi)
+        if (dogrulama) {
+          setHata(dogrulama)
+          setYukleniyor(false)
+          setListe([])
+          setToplamKayit(0)
+          setToplamSayfa(0)
+          return
+        }
+      }
+
       setYukleniyor(true)
       setHata(null)
       try {
@@ -35,11 +55,16 @@ function RaporStokSayfa() {
         })
         if (iptal) return
         const sayfa = raporSayfaOku<Satir>(ham)
-        setListe(sayfa.veriler)
+        setListe(Array.isArray(sayfa.veriler) ? sayfa.veriler : [])
         setToplamKayit(sayfa.toplamKayit)
         setToplamSayfa(sayfa.toplamSayfa)
       } catch (e) {
-        if (!iptal) setHata(e instanceof Error ? e.message : 'Rapor alınamadı.')
+        if (!iptal) {
+          setHata(e instanceof Error ? e.message : 'Rapor alınamadı.')
+          setListe([])
+          setToplamKayit(0)
+          setToplamSayfa(0)
+        }
       } finally {
         if (!iptal) setYukleniyor(false)
       }
@@ -48,7 +73,7 @@ function RaporStokSayfa() {
     return () => {
       iptal = true
     }
-  }, [sekme, f.filtre, f.tetik, hareketTipi])
+  }, [sekme, f.filtre, f.tetik, f.donem, f.baslangicTarihi, f.bitisTarihi, hareketTipi])
 
   const durumKolonlar: TableColumn<Satir>[] = useMemo(
     () => [
@@ -227,20 +252,21 @@ function RaporStokSayfa() {
       {hata ? <div className="hata">{hata}</div> : null}
 
       <div style={{ marginTop: '1rem' }}>
-        {yukleniyor && liste.length === 0 ? (
-          <p className="ax-text-muted">Yükleniyor…</p>
-        ) : (
-          <Table
-            kolonlar={sekme === 'durum' ? durumKolonlar : hareketKolonlar}
-            veriler={liste}
-            anahtar={(r) =>
-              String(
-                alan(r, 'id', 'Id') ??
-                  `${alan(r, 'urunId', 'UrunId')}-${alan(r, 'subeId', 'SubeId')}`,
-              )
-            }
-          />
-        )}
+        <Table
+          kolonlar={sekme === 'durum' ? durumKolonlar : hareketKolonlar}
+          veriler={liste}
+          anahtar={(r) =>
+            String(
+              alan(r, 'id', 'Id') ??
+                `${alan(r, 'urunId', 'UrunId')}-${alan(r, 'subeId', 'SubeId')}`,
+            )
+          }
+          yukleniyorMu={yukleniyor}
+          bosBaslik={
+            sekme === 'durum' ? 'Stok kaydı bulunamadı' : RAPOR_BOS_BASLIK
+          }
+          bosAciklama={RAPOR_BOS_ACIKLAMA}
+        />
         {toplamKayit > 0 ? (
           <div className="ax-sayfalama">
             <div className="ax-sayfalama__ozet">

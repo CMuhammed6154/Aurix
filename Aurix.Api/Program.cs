@@ -126,17 +126,37 @@ builder.Services.AddScoped<ITenantCozumlemeServisi, TenantCozumlemeServisi>();
 builder.Services.AddScoped<ISubeContextAccessor, SubeContextAccessor>();
 builder.Services.AddScoped<ISubeContextDogrulayici, SubeContextDogrulayici>();
 builder.Services.AddScoped<IFirmaCalismaContextAccessor, FirmaCalismaContextAccessor>();
+
+var corsAyar = builder.Configuration.GetSection(CorsAyarlari.Section).Get<CorsAyarlari>()
+    ?? new CorsAyarlari();
+builder.Services.Configure<CorsAyarlari>(builder.Configuration.GetSection(CorsAyarlari.Section));
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("YonetimPaneli", policy =>
+    options.AddPolicy("AurixFrontend", policy =>
     {
-        policy.WithOrigins(
-                "http://localhost:5173",
-                "http://localhost:5174")
-            .AllowAnyHeader()
-            .AllowAnyMethod();
+        // Origin whitelist: Development localhost tam liste; Production aurix.com + son ek.
+        // AllowAnyOrigin yok. Credentials cookie kullanılmıyor (Bearer Authorization).
+        policy.SetIsOriginAllowed(origin => CorsOriginKurallari.OriginIzinliMi(origin, corsAyar))
+            .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+            .WithHeaders(
+                "Authorization",
+                "Content-Type",
+                "Accept",
+                "X-AltAlanAdi",
+                "X-Sube-Id");
     });
 });
+
+builder.Services.Configure<Aurix.Infrastructure.DisServisler.KurCanliAyarlari>(
+    builder.Configuration.GetSection(Aurix.Infrastructure.DisServisler.KurCanliAyarlari.Section));
+builder.Services.AddHttpClient("KurCanli", (sp, client) =>
+{
+    var ayar = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<Aurix.Infrastructure.DisServisler.KurCanliAyarlari>>().Value;
+    client.Timeout = TimeSpan.FromSeconds(Math.Clamp(ayar.TimeoutSaniye, 5, 60));
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("AurixERP/1.0 (+kur-canli)");
+    client.DefaultRequestHeaders.Accept.ParseAdd("application/xml, application/json, text/xml, */*");
+});
+builder.Services.AddScoped<Aurix.Application.Interfaces.IKurCanliServisi, Aurix.Infrastructure.DisServisler.TcmbKurCanliServisi>();
 
 // Hassas değerler: önce AURIX_* ortam değişkeni, yoksa User Secrets / config; appsettings'te tutulmaz.
 BaglantiSifrelemeYardimcisi.Yapilandir(builder.Configuration);
@@ -187,7 +207,7 @@ builder.Services
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtFirmaSecret)),
             ClockSkew = TimeSpan.FromMinutes(1)
         };
-        JwtYetkiOlaylari.Yapilandir(options);
+        JwtYetkiOlaylari.YapilandirFirma(options);
     });
 
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, AurixAuthorizationSonucHandler>();
@@ -244,6 +264,7 @@ builder.Services.AddScoped<IFirmaDbBaglantiFabrikasi, FirmaDbBaglantiFabrikasi>(
 builder.Services.AddScoped<IFirmaDbTransactionServisi, FirmaDbTransactionServisi>();
 builder.Services.AddScoped<IFirmaTokenServisi, FirmaTokenServisi>();
 builder.Services.AddScoped<IFirmaRefreshTokenServisi, FirmaRefreshTokenServisi>();
+builder.Services.AddScoped<IFirmaJwtGuvenlikServisi, FirmaJwtGuvenlikServisi>();
 builder.Services.AddScoped<IFirmaKimlikDogrulamaServisi, FirmaKimlikDogrulamaServisi>();
 builder.Services.AddScoped<IGuncellemeRepository, GuncellemeRepository>();
 builder.Services.AddScoped<IGuncellemeYonetimServisi, GuncellemeYonetimServisi>();
@@ -258,6 +279,7 @@ builder.Services.AddScoped<IFirmaOturumBaglantiServisi, FirmaOturumBaglantiServi
 builder.Services.AddScoped<IFirmaKullaniciRepository, FirmaKullaniciRepository>();
 builder.Services.AddScoped<IFirmaRolRepository, FirmaRolRepository>();
 builder.Services.AddScoped<ICariRepository, CariRepository>();
+builder.Services.AddScoped<ICariGrubuRepository, CariGrubuRepository>();
 builder.Services.AddScoped<IUrunRepository, UrunRepository>();
 builder.Services.AddScoped<ITamirRepository, TamirRepository>();
 builder.Services.AddScoped<IStokRepository, StokRepository>();
@@ -267,6 +289,7 @@ builder.Services.AddScoped<IAlisRepository, AlisRepository>();
 builder.Services.AddScoped<IKurRepository, KurRepository>();
 builder.Services.AddScoped<IRaporRepository, RaporRepository>();
 builder.Services.AddScoped<ICariYonetimServisi, CariYonetimServisi>();
+builder.Services.AddScoped<ICariGrubuYonetimServisi, CariGrubuYonetimServisi>();
 builder.Services.AddScoped<IUrunYonetimServisi, UrunYonetimServisi>();
 builder.Services.AddScoped<ITamirYonetimServisi, TamirYonetimServisi>();
 builder.Services.AddScoped<IStokYonetimServisi, StokYonetimServisi>();
@@ -327,7 +350,18 @@ Directory.CreateDirectory(uploadsTamYol);
 app.UseExceptionHandler();
 app.UseMiddleware<IstekIdMiddleware>();
 app.UseMiddleware<YavasIstekMiddleware>();
-app.UseCors("YonetimPaneli");
+app.UseCors("AurixFrontend");
+
+if (app.Environment.IsProduction()
+    && (corsAyar.IzinliOriginler is null || corsAyar.IzinliOriginler.Length == 0)
+    && (corsAyar.IzinliHostSonEki is null || corsAyar.IzinliHostSonEki.Length == 0))
+{
+    app.Logger.LogWarning(
+        "Production CORS whitelist boş (IzinliOriginler / IzinliHostSonEki). " +
+        "Deploy'da Cors__IzinliOriginler__0 ve gerekirse Cors__IzinliHostSonEki__0 tanımlayın. " +
+        "localhost production'da izinli değildir; AllowAnyOrigin kullanılmaz.");
+}
+
 app.UseHttpsRedirection();
 app.UseMiddleware<TenantMiddleware>();
 app.UseAuthentication();

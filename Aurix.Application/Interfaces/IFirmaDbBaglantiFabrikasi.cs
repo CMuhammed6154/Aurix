@@ -1,29 +1,29 @@
-﻿using System.Security.Claims;
-using Npgsql;
+using System.Data.Common;
+using System.Security.Claims;
 
 namespace Aurix.Application.Interfaces;
 
 /// <summary>
 /// Firma (tenant) DB bağlantı fabrikası.
-/// TenantContext / oturum / şifreli bağlantı üzerinden açık NpgsqlConnection üretir.
+/// Dönüş tipi ADO.NET DbConnection — sağlayıcı implementasyonu Infrastructure'dadır.
 /// </summary>
 public interface IFirmaDbBaglantiFabrikasi
 {
-    /// <summary>Aktif TenantContext üzerinden bağlantı açar (zorunlu tenant).</summary>
-    Task<NpgsqlConnection> AcTenantAsync(CancellationToken iptalToken = default);
+    /// <summary>Aktif TenantContext üzerinden bağlantı açar (zorunlu tenant + defense-in-depth).</summary>
+    Task<DbConnection> AcTenantAsync(CancellationToken iptalToken = default);
 
     /// <summary>Firma kullanıcı oturumu: TenantContext zorunlu + JWT tenant uyum kontrolü.</summary>
-    Task<NpgsqlConnection> AcOturumAsync(
+    Task<DbConnection> AcOturumAsync(
         ClaimsPrincipal kullanici,
         CancellationToken iptalToken = default);
 
     /// <summary>Merkezdeki şifreli bağlantı bilgisi ile açar (admin / arka plan).</summary>
-    Task<NpgsqlConnection> AcSifreliAsync(
+    Task<DbConnection> AcSifreliAsync(
         string sifreliBaglantiBilgisi,
         CancellationToken iptalToken = default);
 
     /// <summary>Düz connection string ile açar.</summary>
-    Task<NpgsqlConnection> AcDuzAsync(
+    Task<DbConnection> AcDuzAsync(
         string baglantiDizesi,
         CancellationToken iptalToken = default);
 
@@ -45,7 +45,7 @@ public interface IFirmaDbBaglantiFabrikasi
 /// </summary>
 public interface IFirmaDbOturum : IAsyncDisposable
 {
-    NpgsqlConnection Baglanti { get; }
+    DbConnection Baglanti { get; }
 
     Task<IReadOnlyList<T>> SorgulaAsync<T>(
         string sql,

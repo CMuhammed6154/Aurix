@@ -1,8 +1,10 @@
 using Aurix.Application.Helpers;
 using Aurix.Application.Interfaces;
 using Aurix.Domain.Entities;
+using Aurix.Domain.Exceptions;
 using Aurix.Domain.Rules;
 using Aurix.Infrastructure.FirmaDatabase.Transaction;
+using Npgsql;
 
 namespace Aurix.Infrastructure.Data;
 
@@ -161,6 +163,34 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
             WHERE "Id" = @id AND "FirmaId" = @firmaId
             """,
             new { id, firmaId },
+            iptalToken);
+    }
+
+    public async Task<IReadOnlyList<Urun>> GetirByIdsAsync(
+        int firmaId,
+        IReadOnlyList<int> ids,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (ids is null || ids.Count == 0)
+        {
+            return Array.Empty<Urun>();
+        }
+
+        var benzersiz = ids.Where(i => i > 0).Distinct().ToArray();
+        if (benzersiz.Length == 0)
+        {
+            return Array.Empty<Urun>();
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SorgulaAsync<Urun>(
+            $"""
+            SELECT {UrunKolonlari}
+            FROM "Urun"
+            WHERE "FirmaId" = @firmaId AND "Id" = ANY(@ids)
+            """,
+            new { firmaId, ids = benzersiz },
             iptalToken);
     }
 
@@ -401,6 +431,46 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
             iptalToken: iptalToken);
     }
 
+    public async Task<bool> KullanimVarMiAsync(
+        int firmaId,
+        int urunId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SkalerAsync<bool>(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM "Stok" s
+                WHERE s."UrunId" = @urunId AND s."FirmaId" = @firmaId
+            )
+            OR EXISTS (
+                SELECT 1 FROM "StokHareket" h
+                WHERE h."UrunId" = @urunId AND h."FirmaId" = @firmaId
+            )
+            OR EXISTS (
+                SELECT 1
+                FROM "SatisKalem" k
+                INNER JOIN "Satis" sa ON sa."Id" = k."SatisId"
+                WHERE k."UrunId" = @urunId AND sa."FirmaId" = @firmaId
+            )
+            OR EXISTS (
+                SELECT 1
+                FROM "AlisKalem" k
+                INNER JOIN "Alis" a ON a."Id" = k."AlisId"
+                WHERE k."UrunId" = @urunId AND a."FirmaId" = @firmaId
+            )
+            OR EXISTS (
+                SELECT 1 FROM "Tamir" t
+                WHERE t."UrunId" = @urunId AND t."FirmaId" = @firmaId
+            )
+            """,
+            new { urunId, firmaId },
+            iptalToken);
+    }
+
     public Task<bool> SilAsync(
         int firmaId,
         int id,
@@ -454,7 +524,7 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
             iptalToken);
     }
 
-    public Task<int> BarkodEkleAsync(
+    public async Task<int> BarkodEkleAsync(
         int firmaId,
         UrunBarkod barkod,
         CancellationToken iptalToken = default)
@@ -463,39 +533,46 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
         FirmaIdDogrula(firmaId);
         UrunIdDogrula(barkod.UrunId);
 
-        return CalistirIslemAsync(
-            IslemBarkodEkle,
-            async (kapsam, ct) =>
-            {
-                await UrunFirmaAidiyetiDogrulaAsync(kapsam, firmaId, barkod.UrunId, ct);
-                barkod.FirmaId = firmaId;
+        try
+        {
+            return await CalistirIslemAsync(
+                IslemBarkodEkle,
+                async (kapsam, ct) =>
+                {
+                    await UrunFirmaAidiyetiDogrulaAsync(kapsam, firmaId, barkod.UrunId, ct);
+                    barkod.FirmaId = firmaId;
 
-                var id = await kapsam.SkalerAsync<int>(
-                    """
-                    INSERT INTO "UrunBarkod"
-                        ("FirmaId", "UrunId", "Barkod", "BarkodTipi", "AktifMi", "OlusturmaTarihi")
-                    VALUES
-                        (@FirmaId, @UrunId, @Barkod, @BarkodTipi, @AktifMi, COALESCE(@OlusturmaTarihi, NOW()))
-                    RETURNING "Id"
-                    """,
-                    new
-                    {
-                        barkod.FirmaId,
-                        barkod.UrunId,
-                        barkod.Barkod,
-                        barkod.BarkodTipi,
-                        barkod.AktifMi,
-                        barkod.OlusturmaTarihi
-                    },
-                    ct);
+                    var id = await kapsam.SkalerAsync<int>(
+                        """
+                        INSERT INTO "UrunBarkod"
+                            ("FirmaId", "UrunId", "Barkod", "BarkodTipi", "AktifMi", "OlusturmaTarihi")
+                        VALUES
+                            (@FirmaId, @UrunId, @Barkod, @BarkodTipi, @AktifMi, COALESCE(@OlusturmaTarihi, NOW()))
+                        RETURNING "Id"
+                        """,
+                        new
+                        {
+                            barkod.FirmaId,
+                            barkod.UrunId,
+                            barkod.Barkod,
+                            barkod.BarkodTipi,
+                            barkod.AktifMi,
+                            barkod.OlusturmaTarihi
+                        },
+                        ct);
 
-                barkod.Id = id;
-                return id;
-            },
-            iptalToken: iptalToken);
+                    barkod.Id = id;
+                    return id;
+                },
+                iptalToken: iptalToken);
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            throw new DomainKuralIhlaliException(UrunKurallari.BarkodTekrarMesaji);
+        }
     }
 
-    public Task<bool> BarkodGuncelleAsync(
+    public async Task<bool> BarkodGuncelleAsync(
         int firmaId,
         UrunBarkod barkod,
         CancellationToken iptalToken = default)
@@ -508,36 +585,43 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
             throw new ArgumentException("Barkod Id geçersiz.", nameof(barkod));
         }
 
-        return CalistirIslemAsync(
-            IslemBarkodGuncelle,
-            async (kapsam, ct) =>
-            {
-                var etkilenen = await kapsam.YurutAsync(
-                    """
-                    UPDATE "UrunBarkod" b
-                    SET "Barkod" = @Barkod,
-                        "BarkodTipi" = @BarkodTipi,
-                        "AktifMi" = @AktifMi
-                    FROM "Urun" u
-                    WHERE b."Id" = @Id
-                      AND b."UrunId" = @UrunId
-                      AND b."FirmaId" = @firmaId
-                      AND u."Id" = b."UrunId"
-                      AND u."FirmaId" = @firmaId
-                    """,
-                    new
-                    {
-                        barkod.Id,
-                        barkod.UrunId,
-                        firmaId,
-                        barkod.Barkod,
-                        barkod.BarkodTipi,
-                        barkod.AktifMi
-                    },
-                    ct);
-                return etkilenen > 0;
-            },
-            iptalToken: iptalToken);
+        try
+        {
+            return await CalistirIslemAsync(
+                IslemBarkodGuncelle,
+                async (kapsam, ct) =>
+                {
+                    var etkilenen = await kapsam.YurutAsync(
+                        """
+                        UPDATE "UrunBarkod" b
+                        SET "Barkod" = @Barkod,
+                            "BarkodTipi" = @BarkodTipi,
+                            "AktifMi" = @AktifMi
+                        FROM "Urun" u
+                        WHERE b."Id" = @Id
+                          AND b."UrunId" = @UrunId
+                          AND b."FirmaId" = @firmaId
+                          AND u."Id" = b."UrunId"
+                          AND u."FirmaId" = @firmaId
+                        """,
+                        new
+                        {
+                            barkod.Id,
+                            barkod.UrunId,
+                            firmaId,
+                            barkod.Barkod,
+                            barkod.BarkodTipi,
+                            barkod.AktifMi
+                        },
+                        ct);
+                    return etkilenen > 0;
+                },
+                iptalToken: iptalToken);
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            throw new DomainKuralIhlaliException(UrunKurallari.BarkodTekrarMesaji);
+        }
     }
 
     public Task<bool> BarkodPasifYapAsync(
@@ -609,7 +693,7 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
             iptalToken: iptalToken);
     }
 
-    public Task BarkodlariDegistirAsync(
+    public async Task BarkodlariDegistirAsync(
         int firmaId,
         int urunId,
         IReadOnlyList<UrunBarkod> barkodlar,
@@ -619,44 +703,51 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
         FirmaIdDogrula(firmaId);
         UrunIdDogrula(urunId);
 
-        return CalistirIslemAsync(
-            IslemBarkodDegistir,
-            async (kapsam, ct) =>
-            {
-                await UrunFirmaAidiyetiDogrulaAsync(kapsam, firmaId, urunId, ct);
-
-                await kapsam.YurutAsync(
-                    """
-                    DELETE FROM "UrunBarkod"
-                    WHERE "UrunId" = @urunId AND "FirmaId" = @firmaId
-                    """,
-                    new { urunId, firmaId },
-                    ct);
-
-                foreach (var barkod in barkodlar)
+        try
+        {
+            await CalistirIslemAsync(
+                IslemBarkodDegistir,
+                async (kapsam, ct) =>
                 {
+                    await UrunFirmaAidiyetiDogrulaAsync(kapsam, firmaId, urunId, ct);
+
                     await kapsam.YurutAsync(
                         """
-                        INSERT INTO "UrunBarkod"
-                            ("FirmaId", "UrunId", "Barkod", "BarkodTipi", "AktifMi", "OlusturmaTarihi")
-                        VALUES
-                            (@FirmaId, @UrunId, @Barkod, @BarkodTipi, @AktifMi, COALESCE(@OlusturmaTarihi, NOW()))
+                        DELETE FROM "UrunBarkod"
+                        WHERE "UrunId" = @urunId AND "FirmaId" = @firmaId
                         """,
-                        new
-                        {
-                            FirmaId = firmaId,
-                            UrunId = urunId,
-                            barkod.Barkod,
-                            barkod.BarkodTipi,
-                            AktifMi = barkod.AktifMi,
-                            barkod.OlusturmaTarihi
-                        },
+                        new { urunId, firmaId },
                         ct);
-                }
 
-                return true;
-            },
-            iptalToken: iptalToken);
+                    foreach (var barkod in barkodlar)
+                    {
+                        await kapsam.YurutAsync(
+                            """
+                            INSERT INTO "UrunBarkod"
+                                ("FirmaId", "UrunId", "Barkod", "BarkodTipi", "AktifMi", "OlusturmaTarihi")
+                            VALUES
+                                (@FirmaId, @UrunId, @Barkod, @BarkodTipi, @AktifMi, COALESCE(@OlusturmaTarihi, NOW()))
+                            """,
+                            new
+                            {
+                                FirmaId = firmaId,
+                                UrunId = urunId,
+                                barkod.Barkod,
+                                barkod.BarkodTipi,
+                                AktifMi = barkod.AktifMi,
+                                barkod.OlusturmaTarihi
+                            },
+                            ct);
+                    }
+
+                    return true;
+                },
+                iptalToken: iptalToken);
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            throw new DomainKuralIhlaliException(UrunKurallari.BarkodTekrarMesaji);
+        }
     }
 
     // —— Taş ——
@@ -1180,6 +1271,117 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
             iptalToken);
     }
 
+    public async Task<UrunGrubu?> UrunGrubuGetirAsync(
+        int firmaId,
+        int id,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (id <= 0)
+        {
+            return null;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.TekVeyaVarsayilanAsync<UrunGrubu>(
+            """
+            SELECT "Id", "FirmaId", "UstGrupId", "Kod", "Ad", "SiraNo", "AktifMi", "OlusturmaTarihi"
+            FROM "UrunGrubu"
+            WHERE "FirmaId" = @firmaId AND "Id" = @id
+            """,
+            new { firmaId, id },
+            iptalToken);
+    }
+
+    public async Task<bool> UrunGrubuKodVarMiAsync(
+        int firmaId,
+        string kod,
+        int? haricId = null,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        var k = (kod ?? string.Empty).Trim();
+        if (k.Length == 0)
+        {
+            return false;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        var adet = await oturum.SkalerAsync<int>(
+            """
+            SELECT COUNT(*)::int FROM "UrunGrubu"
+            WHERE "FirmaId" = @firmaId
+              AND LOWER(TRIM("Kod")) = LOWER(@kod)
+              AND (@haricId IS NULL OR "Id" <> @haricId)
+            """,
+            new { firmaId, kod = k, haricId },
+            iptalToken);
+        return adet > 0;
+    }
+
+    public async Task<int> UrunGrubuEkleAsync(UrunGrubu kayit, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(kayit);
+        FirmaIdDogrula(kayit.FirmaId);
+        try
+        {
+            return await CalistirIslemAsync(
+                "UrunGrubuEkle",
+                async (kapsam, ct) =>
+                {
+                    var id = await kapsam.SkalerAsync<int>(
+                        """
+                        INSERT INTO "UrunGrubu"
+                            ("FirmaId", "UstGrupId", "Kod", "Ad", "SiraNo", "AktifMi", "OlusturmaTarihi")
+                        VALUES
+                            (@FirmaId, @UstGrupId, @Kod, @Ad, @SiraNo, @AktifMi, @OlusturmaTarihi)
+                        RETURNING "Id"
+                        """,
+                        kayit,
+                        ct);
+                    kayit.Id = id;
+                    return id;
+                },
+                iptalToken: iptalToken);
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            throw new DomainKuralIhlaliException(UrunGrubuKurallari.KodTekrarMesaji);
+        }
+    }
+
+    public async Task<bool> UrunGrubuGuncelleAsync(UrunGrubu kayit, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(kayit);
+        FirmaIdDogrula(kayit.FirmaId);
+        try
+        {
+            return await CalistirIslemAsync(
+                "UrunGrubuGuncelle",
+                async (kapsam, ct) =>
+                {
+                    var n = await kapsam.YurutAsync(
+                        """
+                        UPDATE "UrunGrubu"
+                        SET "UstGrupId" = @UstGrupId,
+                            "Kod" = @Kod,
+                            "Ad" = @Ad,
+                            "SiraNo" = @SiraNo,
+                            "AktifMi" = @AktifMi
+                        WHERE "Id" = @Id AND "FirmaId" = @FirmaId
+                        """,
+                        kayit,
+                        ct);
+                    return n > 0;
+                },
+                iptalToken: iptalToken);
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            throw new DomainKuralIhlaliException(UrunGrubuKurallari.KodTekrarMesaji);
+        }
+    }
+
     public async Task<IReadOnlyList<Maden>> MadenleriGetirAsync(
         int firmaId,
         bool? aktifMi = true,
@@ -1256,6 +1458,111 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
             """,
             new { firmaId, aktifMi },
             iptalToken);
+    }
+
+    public async Task<Marka?> MarkaGetirAsync(
+        int firmaId,
+        int id,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (id <= 0)
+        {
+            return null;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.TekVeyaVarsayilanAsync<Marka>(
+            """
+            SELECT "Id", "FirmaId", "Kod", "Ad", "AktifMi", "OlusturmaTarihi"
+            FROM "Marka"
+            WHERE "FirmaId" = @firmaId AND "Id" = @id
+            """,
+            new { firmaId, id },
+            iptalToken);
+    }
+
+    public async Task<bool> MarkaKodVarMiAsync(
+        int firmaId,
+        string kod,
+        int? haricId = null,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        var k = (kod ?? string.Empty).Trim();
+        if (k.Length == 0)
+        {
+            return false;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        var adet = await oturum.SkalerAsync<int>(
+            """
+            SELECT COUNT(*)::int FROM "Marka"
+            WHERE "FirmaId" = @firmaId
+              AND LOWER(TRIM("Kod")) = LOWER(@kod)
+              AND (@haricId IS NULL OR "Id" <> @haricId)
+            """,
+            new { firmaId, kod = k, haricId },
+            iptalToken);
+        return adet > 0;
+    }
+
+    public async Task<int> MarkaEkleAsync(Marka kayit, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(kayit);
+        FirmaIdDogrula(kayit.FirmaId);
+        try
+        {
+            return await CalistirIslemAsync(
+                "MarkaEkle",
+                async (kapsam, ct) =>
+                {
+                    var id = await kapsam.SkalerAsync<int>(
+                        """
+                        INSERT INTO "Marka" ("FirmaId", "Kod", "Ad", "AktifMi", "OlusturmaTarihi")
+                        VALUES (@FirmaId, @Kod, @Ad, @AktifMi, @OlusturmaTarihi)
+                        RETURNING "Id"
+                        """,
+                        kayit,
+                        ct);
+                    kayit.Id = id;
+                    return id;
+                },
+                iptalToken: iptalToken);
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            throw new DomainKuralIhlaliException(MarkaKurallari.KodTekrarMesaji);
+        }
+    }
+
+    public async Task<bool> MarkaGuncelleAsync(Marka kayit, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(kayit);
+        FirmaIdDogrula(kayit.FirmaId);
+        try
+        {
+            return await CalistirIslemAsync(
+                "MarkaGuncelle",
+                async (kapsam, ct) =>
+                {
+                    var n = await kapsam.YurutAsync(
+                        """
+                        UPDATE "Marka"
+                        SET "Kod" = @Kod, "Ad" = @Ad, "AktifMi" = @AktifMi
+                        WHERE "Id" = @Id AND "FirmaId" = @FirmaId
+                        """,
+                        kayit,
+                        ct);
+                    return n > 0;
+                },
+                iptalToken: iptalToken);
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            throw new DomainKuralIhlaliException(MarkaKurallari.KodTekrarMesaji);
+        }
     }
 
     public async Task<IReadOnlyList<Tas>> TasTurleriniGetirAsync(

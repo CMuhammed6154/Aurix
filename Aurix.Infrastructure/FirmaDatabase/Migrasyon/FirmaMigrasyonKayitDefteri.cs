@@ -1,4 +1,4 @@
-﻿namespace Aurix.Infrastructure.FirmaDatabase.Migrasyon;
+namespace Aurix.Infrastructure.FirmaDatabase.Migrasyon;
 
 public sealed record FirmaMigrasyonTanimi(
     int Versiyon,
@@ -1084,6 +1084,34 @@ public static class FirmaMigrasyonKayitDefteri
             CREATE INDEX IF NOT EXISTS "IX_AlisOdeme_KasaId"
                 ON "AlisOdeme" ("KasaId");
 
+            INSERT INTO "Sayfa" ("SayfaKodu", "SayfaAdi", "SiraNo", "AktifMi")
+            SELECT 'ALIS', 'Alış', 45, TRUE
+            WHERE NOT EXISTS (
+                SELECT 1 FROM "Sayfa" WHERE "SayfaKodu" = 'ALIS'
+            );
+
+            INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
+            SELECT r."Id", s."Id", TRUE, TRUE
+            FROM "Rol" r
+            CROSS JOIN "Sayfa" s
+            WHERE r."RolAdi" IN ('Admin', 'FirmaYonetici', 'DepoPersoneli')
+              AND s."SayfaKodu" = 'ALIS'
+              AND NOT EXISTS (
+                SELECT 1 FROM "RolSayfaYetki" rsy
+                WHERE rsy."RolId" = r."Id" AND rsy."SayfaId" = s."Id"
+              );
+
+            INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
+            SELECT r."Id", s."Id", TRUE, FALSE
+            FROM "Rol" r
+            CROSS JOIN "Sayfa" s
+            WHERE r."RolAdi" = 'Muhasebe'
+              AND s."SayfaKodu" = 'ALIS'
+              AND NOT EXISTS (
+                SELECT 1 FROM "RolSayfaYetki" rsy
+                WHERE rsy."RolId" = r."Id" AND rsy."SayfaId" = s."Id"
+              );
+
             """),
         new(
             80,
@@ -1167,6 +1195,111 @@ public static class FirmaMigrasyonKayitDefteri
                 SELECT 1 FROM "RolSayfaYetki" rsy
                 WHERE rsy."RolId" = r."Id" AND rsy."SayfaId" = s."Id"
               );
+
+            """),
+        new(
+            81,
+            "081_KurUnique",
+            """
+            -- Aynı gün / firma / tür / kod için tek Kur satırı (geçmiş: farklı Tarih korunur).
+            -- Duplicate varsa bu index oluşturulamaz; önce temizlik SQL'i uygulanmalı.
+            CREATE UNIQUE INDEX IF NOT EXISTS "UX_Kur_Firma_Tur_Kod_Tarih"
+                ON "Kur" ("FirmaId", "KurTuru", "Kod", "Tarih");
+
+            """),
+        new(
+            82,
+            "082_KullaniciYetkiSurumu",
+            """
+            -- JWT stale yetki/şube engeli: access token claim YetkiSurumu ile DB karşılaştırılır.
+            ALTER TABLE "Kullanici"
+                ADD COLUMN IF NOT EXISTS "YetkiSurumu" INTEGER NOT NULL DEFAULT 1;
+
+            """),
+        new(
+            83,
+            "083_CariGrubu",
+            """
+            -- Cari grubu tanım tablosu + Cari.CariGrubuId (eski VARCHAR CariGrubu korunur; DROP ayrı SQL).
+            CREATE TABLE IF NOT EXISTS "CariGrubu"
+            (
+                "Id" SERIAL PRIMARY KEY,
+                "FirmaId" INTEGER NOT NULL,
+                "Kod" VARCHAR(50) NOT NULL DEFAULT '',
+                "Ad" VARCHAR(100) NOT NULL,
+                "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+                "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+            );
+
+            CREATE INDEX IF NOT EXISTS "IX_CariGrubu_FirmaId"
+                ON "CariGrubu" ("FirmaId");
+
+            CREATE INDEX IF NOT EXISTS "IX_CariGrubu_FirmaId_AktifMi"
+                ON "CariGrubu" ("FirmaId", "AktifMi");
+
+            CREATE UNIQUE INDEX IF NOT EXISTS "UX_CariGrubu_FirmaId_Kod"
+                ON "CariGrubu" ("FirmaId", LOWER(TRIM("Kod")))
+                WHERE TRIM("Kod") <> '';
+
+            ALTER TABLE "Cari"
+                ADD COLUMN IF NOT EXISTS "CariGrubuId" INTEGER NULL;
+
+            -- Mevcut serbest metin → tanım (tam eşleşme TRIM; otomatik birleştirme yok).
+            INSERT INTO "CariGrubu" ("FirmaId", "Kod", "Ad", "AktifMi", "OlusturmaTarihi")
+            SELECT DISTINCT ON (c."FirmaId", TRIM(c."CariGrubu"))
+                c."FirmaId",
+                '',
+                TRIM(c."CariGrubu"),
+                TRUE,
+                NOW()
+            FROM "Cari" c
+            WHERE TRIM(COALESCE(c."CariGrubu", '')) <> ''
+              AND NOT EXISTS (
+                    SELECT 1 FROM "CariGrubu" g
+                    WHERE g."FirmaId" = c."FirmaId"
+                      AND TRIM(g."Ad") = TRIM(c."CariGrubu")
+                )
+            ORDER BY c."FirmaId", TRIM(c."CariGrubu");
+
+            UPDATE "Cari" c
+            SET "CariGrubuId" = g."Id"
+            FROM "CariGrubu" g
+            WHERE c."CariGrubuId" IS NULL
+              AND g."FirmaId" = c."FirmaId"
+              AND TRIM(COALESCE(c."CariGrubu", '')) <> ''
+              AND TRIM(g."Ad") = TRIM(c."CariGrubu");
+
+            DO $cari_grup_fk$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM pg_constraint WHERE conname = 'FK_Cari_CariGrubu'
+                ) THEN
+                    ALTER TABLE "Cari"
+                        ADD CONSTRAINT "FK_Cari_CariGrubu"
+                        FOREIGN KEY ("CariGrubuId")
+                        REFERENCES "CariGrubu" ("Id")
+                        ON DELETE SET NULL;
+                END IF;
+            END
+            $cari_grup_fk$;
+
+            CREATE INDEX IF NOT EXISTS "IX_Cari_CariGrubuId"
+                ON "Cari" ("CariGrubuId");
+
+            """),
+        new(
+            84,
+            "084_MarkaUrunGrubuUnique",
+            """
+            -- Marka / UrunGrubu: FirmaId + Kod (dolu) UNIQUE. Boş Kod serbest (çoklu).
+            -- Duplicate varsa index oluşturulamaz; önce sql/084 analiz/temizlik.
+            CREATE UNIQUE INDEX IF NOT EXISTS "UX_Marka_FirmaId_Kod"
+                ON "Marka" ("FirmaId", LOWER(TRIM("Kod")))
+                WHERE TRIM("Kod") <> '';
+
+            CREATE UNIQUE INDEX IF NOT EXISTS "UX_UrunGrubu_FirmaId_Kod"
+                ON "UrunGrubu" ("FirmaId", LOWER(TRIM("Kod")))
+                WHERE TRIM("Kod") <> '';
 
             """)
     ];

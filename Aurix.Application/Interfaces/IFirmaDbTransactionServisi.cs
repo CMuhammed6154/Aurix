@@ -1,6 +1,6 @@
-﻿using System.Data;
+using System.Data;
+using System.Data.Common;
 using System.Security.Claims;
-using Npgsql;
 
 namespace Aurix.Application.Interfaces;
 
@@ -35,7 +35,7 @@ public interface IFirmaDbTransactionServisi
         CancellationToken cancellationToken = default);
 
     Task<T> CalistirBaglantiAsync<T>(
-        NpgsqlConnection baglanti,
+        DbConnection baglanti,
         string islemAdi,
         Func<IFirmaDbIslemKapsami, CancellationToken, Task<T>> islem,
         IsolationLevel isolationLevel = IsolationLevel.ReadCommitted,

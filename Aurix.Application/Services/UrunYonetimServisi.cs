@@ -269,7 +269,6 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
             }
             else
             {
-                // İleride stok/hareket kuralı: UrunKurallari.SilinebilirOlmali benzeri eklenebilir.
                 urun.PasifeAl(ctx.KullaniciId);
             }
 
@@ -306,8 +305,8 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
 
         try
         {
-            // Stok modülü gelince: stokVarMi kontrolü + UrunKurallari.SilinebilirOlmali
-            UrunKurallari.SilinebilirOlmali(stokVeyaHareketVarMi: false);
+            var kullanimVar = await _urunRepository.KullanimVarMiAsync(ctx.FirmaId, id, iptalToken);
+            UrunKurallari.SilinebilirOlmali(kullanimVar);
 
             var ok = await _urunRepository.SilAsync(ctx.FirmaId, id, iptalToken);
             if (!ok)
@@ -586,6 +585,87 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
         }).ToList();
     }
 
+    public async Task<UrunGrubuDto> GrupOlusturAsync(
+        UrunGrubuOlusturDto dto,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var ctx = BaglamAl();
+        try
+        {
+            var kayit = UrunGrubu.Olustur(ctx.FirmaId, dto.Ad, dto.Kod, dto.UstGrupId, dto.SiraNo);
+            if (!string.IsNullOrWhiteSpace(kayit.Kod))
+            {
+                UrunGrubuKurallari.KodTekrarOlmali(
+                    await _urunRepository.UrunGrubuKodVarMiAsync(ctx.FirmaId, kayit.Kod, null, iptalToken));
+            }
+
+            await _urunRepository.UrunGrubuEkleAsync(kayit, iptalToken);
+            return new UrunGrubuDto
+            {
+                Id = kayit.Id,
+                UstGrupId = kayit.UstGrupId,
+                Kod = kayit.Kod,
+                Ad = kayit.Ad,
+                SiraNo = kayit.SiraNo,
+                AktifMi = kayit.AktifMi
+            };
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
+    }
+
+    public async Task<UrunGrubuDto> GrupGuncelleAsync(
+        int id,
+        UrunGrubuGuncelleDto dto,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var ctx = BaglamAl();
+        var kayit = await _urunRepository.UrunGrubuGetirAsync(ctx.FirmaId, id, iptalToken)
+            ?? throw new AurixNotFoundException("Ürün grubu bulunamadı.");
+
+        try
+        {
+            kayit.Guncelle(dto.Ad, dto.Kod, dto.UstGrupId, dto.SiraNo);
+            if (dto.AktifMi)
+            {
+                kayit.AktifeAl();
+            }
+            else
+            {
+                kayit.PasifeAl();
+            }
+
+            if (!string.IsNullOrWhiteSpace(kayit.Kod))
+            {
+                UrunGrubuKurallari.KodTekrarOlmali(
+                    await _urunRepository.UrunGrubuKodVarMiAsync(ctx.FirmaId, kayit.Kod, id, iptalToken));
+            }
+
+            if (!await _urunRepository.UrunGrubuGuncelleAsync(kayit, iptalToken))
+            {
+                throw new AurixNotFoundException("Ürün grubu güncellenemedi.");
+            }
+
+            return new UrunGrubuDto
+            {
+                Id = kayit.Id,
+                UstGrupId = kayit.UstGrupId,
+                Kod = kayit.Kod,
+                Ad = kayit.Ad,
+                SiraNo = kayit.SiraNo,
+                AktifMi = kayit.AktifMi
+            };
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
+    }
+
     public async Task<IReadOnlyList<MadenDto>> MadenleriListeleAsync(
         bool? aktifMi = true,
         CancellationToken iptalToken = default)
@@ -647,6 +727,83 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
             Ad = m.Ad,
             AktifMi = m.AktifMi
         }).ToList();
+    }
+
+    public async Task<MarkaDto> MarkaOlusturAsync(
+        MarkaOlusturDto dto,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var ctx = BaglamAl();
+        try
+        {
+            var kayit = Marka.Olustur(ctx.FirmaId, dto.Ad, dto.Kod);
+            if (!string.IsNullOrWhiteSpace(kayit.Kod))
+            {
+                MarkaKurallari.KodTekrarOlmali(
+                    await _urunRepository.MarkaKodVarMiAsync(ctx.FirmaId, kayit.Kod, null, iptalToken));
+            }
+
+            await _urunRepository.MarkaEkleAsync(kayit, iptalToken);
+            return new MarkaDto
+            {
+                Id = kayit.Id,
+                Kod = kayit.Kod,
+                Ad = kayit.Ad,
+                AktifMi = kayit.AktifMi
+            };
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
+    }
+
+    public async Task<MarkaDto> MarkaGuncelleAsync(
+        int id,
+        MarkaGuncelleDto dto,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var ctx = BaglamAl();
+        var kayit = await _urunRepository.MarkaGetirAsync(ctx.FirmaId, id, iptalToken)
+            ?? throw new AurixNotFoundException("Marka bulunamadı.");
+
+        try
+        {
+            kayit.Guncelle(dto.Ad, dto.Kod);
+            if (dto.AktifMi)
+            {
+                kayit.AktifeAl();
+            }
+            else
+            {
+                kayit.PasifeAl();
+            }
+
+            if (!string.IsNullOrWhiteSpace(kayit.Kod))
+            {
+                MarkaKurallari.KodTekrarOlmali(
+                    await _urunRepository.MarkaKodVarMiAsync(ctx.FirmaId, kayit.Kod, id, iptalToken));
+            }
+
+            if (!await _urunRepository.MarkaGuncelleAsync(kayit, iptalToken))
+            {
+                throw new AurixNotFoundException("Marka güncellenemedi.");
+            }
+
+            return new MarkaDto
+            {
+                Id = kayit.Id,
+                Kod = kayit.Kod,
+                Ad = kayit.Ad,
+                AktifMi = kayit.AktifMi
+            };
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
     }
 
     public async Task<IReadOnlyList<TasTanimDto>> TasTurleriniListeleAsync(
@@ -787,9 +944,9 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
         {
             await _urunRepository.BarkodlariDegistirAsync(firmaId, urunId, entitiler, iptalToken);
         }
-        catch (Exception ex) when (BarkodCakismasiMi(ex))
+        catch (DomainException ex)
         {
-            throw new AurixConflictException("Bu barkod başka bir üründe kullanılıyor.");
+            throw DomainHatayiCevir(ex);
         }
     }
 
@@ -848,14 +1005,6 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
         await _urunRepository.SertifikalariDegistirAsync(firmaId, urunId, entitiler, iptalToken);
     }
 
-    private static bool BarkodCakismasiMi(Exception ex)
-    {
-        var metin = ex.ToString();
-        return metin.Contains("IX_UrunBarkod_FirmaId_Barkod", StringComparison.OrdinalIgnoreCase)
-               || metin.Contains("duplicate key", StringComparison.OrdinalIgnoreCase)
-               || metin.Contains("unique constraint", StringComparison.OrdinalIgnoreCase);
-    }
-
     private async Task<TanimAdlari> TanimAdlariYukleAsync(int firmaId, CancellationToken iptalToken)
     {
         var gruplar = await _urunRepository.UrunGruplariniGetirAsync(firmaId, aktifMi: null, iptalToken);
@@ -880,6 +1029,11 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
             DomainDogrulamaException => new AurixValidationException(ex.Message),
             DomainKuralIhlaliException when ex.Kod == DomainHataKodlari.PasifKayit
                 => new AurixBusinessException(ex.Message, HataKodlari.Business),
+            DomainKuralIhlaliException when
+                ex.Message == MarkaKurallari.KodTekrarMesaji ||
+                ex.Message == UrunGrubuKurallari.KodTekrarMesaji ||
+                ex.Message == UrunKurallari.BarkodTekrarMesaji
+                => new AurixConflictException(ex.Message),
             DomainKuralIhlaliException => new AurixBusinessException(ex.Message, HataKodlari.Business),
             _ => new AurixBusinessException(ex.Message)
         };

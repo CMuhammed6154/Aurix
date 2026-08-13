@@ -40,6 +40,7 @@ function Dashboard() {
         if (!iptal) setVeri(dashboard)
       } catch {
         if (!iptal) {
+          // Gerçek hata ≠ boş KPI: sıfır kartları gösterme, yalnızca hata durumu.
           setHata('Dashboard verileri yüklenemedi. API çalışıyor mu kontrol edin.')
           setVeri(bosDashboard)
         }
@@ -64,7 +65,14 @@ function Dashboard() {
       <Bildirim tip="hata" mesaj={hata} />
       {yukleniyor && <Loading blokMu metin="Dashboard yükleniyor…" />}
 
-      {!yukleniyor && (
+      {!yukleniyor && hata ? (
+        <EmptyState
+          baslik="Dashboard yüklenemedi"
+          aciklama="Sunucu veya API bağlantısı kontrol edildikten sonra sayfayı yenileyin."
+        />
+      ) : null}
+
+      {!yukleniyor && !hata && (
         <>
           <section className="ax-stat-grid ax-stat-grid--5">
             <StatCard

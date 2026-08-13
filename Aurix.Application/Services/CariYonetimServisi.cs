@@ -6,6 +6,8 @@ using Aurix.Application.Interfaces;
 using Aurix.Domain.Entities;
 using Aurix.Domain.Exceptions;
 using Aurix.Domain.Rules;
+using Microsoft.AspNetCore.Http;
+using System.Security.Claims;
 
 namespace Aurix.Application.Services;
 
@@ -15,14 +17,20 @@ namespace Aurix.Application.Services;
 public sealed class CariYonetimServisi : ICariYonetimServisi
 {
     private readonly ICariRepository _cariRepository;
+    private readonly ICariGrubuRepository _cariGrubuRepository;
     private readonly IFirmaCalismaContextAccessor _calismaContext;
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
     public CariYonetimServisi(
         ICariRepository cariRepository,
-        IFirmaCalismaContextAccessor calismaContext)
+        ICariGrubuRepository cariGrubuRepository,
+        IFirmaCalismaContextAccessor calismaContext,
+        IHttpContextAccessor httpContextAccessor)
     {
         _cariRepository = cariRepository;
+        _cariGrubuRepository = cariGrubuRepository;
         _calismaContext = calismaContext;
+        _httpContextAccessor = httpContextAccessor;
     }
 
     public async Task<SayfalamaYanit<CariListeDto>> ListeleAsync(
@@ -48,7 +56,8 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
             (s - 1) * b,
             iptalToken);
 
-        var dtoListe = liste.Select(CariListeDtoMap).ToList();
+        var grupAdlari = await GrupAdlariYukleAsync(ctx.FirmaId, iptalToken);
+        var dtoListe = liste.Select(c => CariListeDtoMap(c, grupAdlari)).ToList();
 
         if (dtoListe.Count > 0)
         {
@@ -76,7 +85,8 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         var yetkililer = await _cariRepository.YetkilileriGetirAsync(ctx.FirmaId, id, iptalToken);
         var (borc, alacak) = await _cariRepository.BakiyeHesaplaAsync(ctx.FirmaId, id, iptalToken: iptalToken);
 
-        var cariDto = CariDtoMap(cari);
+        var grupAdlari = await GrupAdlariYukleAsync(ctx.FirmaId, iptalToken);
+        var cariDto = CariDtoMap(cari, grupAdlari);
         cariDto.Bakiye = borc - alacak;
 
         return new CariDetayDto
@@ -95,6 +105,7 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         try
         {
             var cariNo = await _cariRepository.SonrakiCariNoUretAsync(ctx.FirmaId, iptalToken);
+            await CariGrubuDogrulaAsync(ctx.FirmaId, dto.CariGrubuId, yeniKayitIcinAktifOlmali: true, iptalToken);
 
             var cari = Cari.Olustur(
                 ctx.FirmaId,
@@ -115,7 +126,7 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
                 dto.MuhasebeKodu,
                 dto.DisSistemId,
                 dto.EntegrasyonDurumu,
-                dto.CariGrubu,
+                dto.CariGrubuId,
                 dto.OzelKod1,
                 dto.OzelKod2,
                 dto.RiskLimiti,
@@ -127,7 +138,8 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
             await _cariRepository.EkleAsync(cari, iptalToken);
             var kayit = await _cariRepository.GetirAsync(ctx.FirmaId, cari.Id, iptalToken)
                 ?? throw new AurixBusinessException("Cari oluşturuldu ancak okunamadı.");
-            return CariDtoMap(kayit);
+            var grupAdlari = await GrupAdlariYukleAsync(ctx.FirmaId, iptalToken);
+            return CariDtoMap(kayit, grupAdlari);
         }
         catch (DomainException ex)
         {
@@ -147,6 +159,7 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         try
         {
             CariKurallari.IslemIcinAktifOlmali(cari);
+            await CariGrubuDogrulaAsync(ctx.FirmaId, dto.CariGrubuId, yeniKayitIcinAktifOlmali: false, iptalToken);
 
             cari.BilgileriGuncelle(
                 dto.CariTipi,
@@ -165,7 +178,7 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
                 dto.MuhasebeKodu,
                 dto.DisSistemId,
                 dto.EntegrasyonDurumu,
-                dto.CariGrubu,
+                dto.CariGrubuId,
                 dto.OzelKod1,
                 dto.OzelKod2,
                 dto.RiskLimiti,
@@ -182,7 +195,8 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
 
             var kayit = await _cariRepository.GetirAsync(ctx.FirmaId, id, iptalToken)
                 ?? throw new AurixNotFoundException();
-            return CariDtoMap(kayit);
+            var grupAdlari = await GrupAdlariYukleAsync(ctx.FirmaId, iptalToken);
+            return CariDtoMap(kayit, grupAdlari);
         }
         catch (DomainException ex)
         {
@@ -222,7 +236,8 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
 
             var kayit = await _cariRepository.GetirAsync(ctx.FirmaId, id, iptalToken)
                 ?? throw new AurixNotFoundException();
-            return CariDtoMap(kayit);
+            var grupAdlari = await GrupAdlariYukleAsync(ctx.FirmaId, iptalToken);
+            return CariDtoMap(kayit, grupAdlari);
         }
         catch (DomainException ex)
         {
@@ -237,8 +252,8 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
 
         try
         {
-            var hareketVar = await _cariRepository.HareketVarMiAsync(ctx.FirmaId, id, iptalToken);
-            CariKurallari.SilinebilirOlmali(hareketVar);
+            var kullanimVar = await _cariRepository.KullanimVarMiAsync(ctx.FirmaId, id, iptalToken);
+            CariKurallari.SilinebilirOlmali(kullanimVar);
 
             var ok = await _cariRepository.SilAsync(ctx.FirmaId, id, iptalToken);
             if (!ok)
@@ -496,6 +511,8 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
     {
         ArgumentNullException.ThrowIfNull(dto);
         var ctx = BaglamAl();
+        // Şube-bağımlı yazma: aktif şube + JWT yetki (body SubeId yok; defense-in-depth)
+        AktifSubeYazmaKurallari.YazmaSubesiniDogrula(ctx, KullaniciAl(), ctx.AktifSubeId);
         var cari = await CariGetirVeyaHataAsync(ctx.FirmaId, cariId, iptalToken);
 
         try
@@ -528,6 +545,8 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
     // —— yardımcılar ——
 
     private FirmaCalismaContext BaglamAl() => _calismaContext.Gerekli();
+
+    private ClaimsPrincipal? KullaniciAl() => _httpContextAccessor.HttpContext?.User;
 
     /// <summary>
     /// Hareket şube filtresi: null → aktif şube; farklı şube → yetki hatası.
@@ -574,7 +593,9 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
             _ => new AurixBusinessException(ex.Message)
         };
 
-    private static CariListeDto CariListeDtoMap(Cari c) => new()
+    private static CariListeDto CariListeDtoMap(
+        Cari c,
+        IReadOnlyDictionary<int, string> grupAdlari) => new()
     {
         Id = c.Id,
         CariNo = c.CariNo,
@@ -590,12 +611,15 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         Telefon = c.Telefon,
         Email = c.Email,
         VergiNumarasi = c.VergiNumarasi,
-        CariGrubu = c.CariGrubu,
+        CariGrubuId = c.CariGrubuId,
+        CariGrubuAdi = GrupAdiAl(grupAdlari, c.CariGrubuId),
         EntegrasyonDurumu = c.EntegrasyonDurumu,
         AktifMi = c.AktifMi
     };
 
-    private static CariDto CariDtoMap(Cari c) => new()
+    private static CariDto CariDtoMap(
+        Cari c,
+        IReadOnlyDictionary<int, string> grupAdlari) => new()
     {
         Id = c.Id,
         FirmaId = c.FirmaId,
@@ -619,7 +643,8 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         MuhasebeKodu = c.MuhasebeKodu,
         DisSistemId = c.DisSistemId,
         EntegrasyonDurumu = c.EntegrasyonDurumu,
-        CariGrubu = c.CariGrubu,
+        CariGrubuId = c.CariGrubuId,
+        CariGrubuAdi = GrupAdiAl(grupAdlari, c.CariGrubuId),
         OzelKod1 = c.OzelKod1,
         OzelKod2 = c.OzelKod2,
         RiskLimiti = c.RiskLimiti,
@@ -631,6 +656,44 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         GuncelleyenKullaniciId = c.GuncelleyenKullaniciId,
         GuncellemeTarihi = c.GuncellemeTarihi
     };
+
+    private async Task<IReadOnlyDictionary<int, string>> GrupAdlariYukleAsync(
+        int firmaId,
+        CancellationToken iptalToken)
+    {
+        var liste = await _cariGrubuRepository.ListeleAsync(firmaId, aktifMi: null, iptalToken);
+        return liste.ToDictionary(g => g.Id, g => g.Ad);
+    }
+
+    private static string GrupAdiAl(IReadOnlyDictionary<int, string> sozluk, int? id) =>
+        id is > 0 && sozluk.TryGetValue(id.Value, out var ad) ? ad : string.Empty;
+
+    /// <summary>
+    /// Tenant izolasyonu: grup bu firmaya ait olmalı.
+    /// Yeni cari için pasif grup reddedilir; güncellemede mevcut (pasif) ilişki korunabilir.
+    /// </summary>
+    private async Task CariGrubuDogrulaAsync(
+        int firmaId,
+        int? cariGrubuId,
+        bool yeniKayitIcinAktifOlmali,
+        CancellationToken iptalToken)
+    {
+        if (cariGrubuId is null or <= 0)
+        {
+            return;
+        }
+
+        var grup = await _cariGrubuRepository.GetirAsync(firmaId, cariGrubuId.Value, iptalToken);
+        if (grup is null)
+        {
+            throw new AurixValidationException("Seçilen cari grubu bulunamadı.");
+        }
+
+        if (yeniKayitIcinAktifOlmali && !grup.AktifMi)
+        {
+            throw new AurixValidationException("Pasif cari grubu ile yeni cari oluşturulamaz.");
+        }
+    }
 
     private static CariAdresDto AdresDtoMap(CariAdres a) => new()
     {

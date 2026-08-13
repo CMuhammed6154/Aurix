@@ -37,10 +37,12 @@ public class FirmaMigrasyonDosyaOkuyucuTests
             var ortam = new SahteOrtam(kok);
             var okuyucu = new FirmaMigrasyonDosyaOkuyucu(ortam, NullLogger<FirmaMigrasyonDosyaOkuyucu>.Instance);
             var liste = okuyucu.Oku();
-            Assert.Single(liste);
-            Assert.Equal(10, liste[0].Versiyon);
-            Assert.Equal("010_Cari", liste[0].MigrationAdi);
-            Assert.Contains("Cari", liste[0].Sql, StringComparison.Ordinal);
+            // Dosya + gömülü birleşir; 010 dosyadan gelir, diğerleri gömülü kalır
+            Assert.Equal(FirmaMigrasyonKayitDefteri.Gomulu.Count, liste.Count);
+            var cari = Assert.Single(liste, m => m.Versiyon == 10);
+            Assert.Equal("010_Cari", cari.MigrationAdi);
+            Assert.Contains("Cari", cari.Sql, StringComparison.Ordinal);
+            Assert.Equal(FirmaMigrasyonKayitDefteri.HedefVersiyon(), liste.Max(m => m.Versiyon));
         }
         finally
         {

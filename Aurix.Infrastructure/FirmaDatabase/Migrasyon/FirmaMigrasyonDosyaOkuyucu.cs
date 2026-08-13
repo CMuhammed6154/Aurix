@@ -57,11 +57,24 @@ public sealed class FirmaMigrasyonDosyaOkuyucu : IFirmaMigrasyonDosyaOkuyucu
             // STANDART (000) ve boş SQL'ler elenir; en az bir gerçek migration olmalı
             if (liste.Count > 0)
             {
+                // Dosya listesi eksik/eski olsa bile gömülü zinciri kaybetme:
+                // aynı versiyonu dosya ile ez, gömülüdü olmayan yeni dosya versiyonlarını ekle.
+                var gomulu = FirmaMigrasyonKayitDefteri.Gomulu;
+                var dosyaMap = liste
+                    .GroupBy(m => m.Versiyon)
+                    .ToDictionary(g => g.Key, g => g.Last());
+                var birlesik = gomulu
+                    .Select(g => dosyaMap.TryGetValue(g.Versiyon, out var d) ? d : g)
+                    .Concat(liste.Where(d => gomulu.All(g => g.Versiyon != d.Versiyon)))
+                    .OrderBy(m => m.Versiyon)
+                    .ToList();
+
                 _logger.LogInformation(
-                    "Firma migration dosyaları okundu. Klasor={Klasor} Adet={Adet}",
+                    "Firma migration dosyaları okundu (gömülü ile birleştirildi). Klasor={Klasor} DosyaAdet={DosyaAdet} Toplam={Toplam}",
                     klasor,
-                    liste.Count);
-                return liste;
+                    liste.Count,
+                    birlesik.Count);
+                return birlesik;
             }
         }
 

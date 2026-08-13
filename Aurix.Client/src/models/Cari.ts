@@ -15,6 +15,8 @@ export type CariListe = {
   Telefon: string
   Email: string
   VergiNumarasi: string
+  CariGrubuId?: number | null
+  CariGrubuAdi?: string
   CariGrubu: string
   EntegrasyonDurumu: string
   AktifMi: boolean
@@ -45,6 +47,8 @@ export type Cari = {
   MuhasebeKodu: string
   DisSistemId: string
   EntegrasyonDurumu: string
+  CariGrubuId?: number | null
+  CariGrubuAdi?: string
   CariGrubu: string
   OzelKod1: string
   OzelKod2: string
@@ -135,7 +139,7 @@ export type CariOlustur = {
   MuhasebeKodu?: string
   DisSistemId?: string
   EntegrasyonDurumu?: string
-  CariGrubu?: string
+  CariGrubuId?: number | null
   OzelKod1?: string
   OzelKod2?: string
   RiskLimiti?: number | null
@@ -144,6 +148,15 @@ export type CariOlustur = {
 }
 
 export type CariGuncelle = CariOlustur
+
+export type CariGrubu = {
+  Id: number
+  FirmaId: number
+  Kod: string
+  Ad: string
+  AktifMi: boolean
+  OlusturmaTarihi: string
+}
 
 export type CariAdresOlustur = {
   AdresTipi: string

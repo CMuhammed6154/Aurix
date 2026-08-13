@@ -88,11 +88,11 @@ public sealed class SatisYonetimServisi : ISatisYonetimServisi
     {
         ArgumentNullException.ThrowIfNull(dto);
         var ctx = BaglamAl();
-        SubeYetkisiniDogrula(dto.SubeId);
+        var subeId = AktifSubeYazmaKurallari.OlusturmaSubeIdCoz(ctx, KullaniciAl(), dto.SubeId);
 
         try
         {
-            if (!await _satisRepository.SubeVarMiAsync(dto.SubeId, iptalToken))
+            if (!await _satisRepository.SubeVarMiAsync(subeId, iptalToken))
             {
                 throw new AurixValidationException("Şube bulunamadı.");
             }
@@ -100,10 +100,10 @@ public sealed class SatisYonetimServisi : ISatisYonetimServisi
             await CariDogrulaAsync(ctx.FirmaId, dto.CariId, iptalToken);
             var kalemler = await KalemleriOlusturAsync(ctx.FirmaId, dto.Kalemler, iptalToken);
             var odemeler = await OdemeleriOlusturAsync(
-                ctx.FirmaId, dto.SubeId, dto.ParaBirimi, dto.Odemeler, dto.Tamamla, iptalToken);
+                ctx.FirmaId, subeId, dto.ParaBirimi, dto.Odemeler, dto.Tamamla, dto.CariId, iptalToken);
 
             var satis = Satis.Olustur(
-                ctx.FirmaId, dto.SubeId, dto.SatisTarihi, dto.ParaBirimi, ctx.KullaniciId,
+                ctx.FirmaId, subeId, dto.SatisTarihi, dto.ParaBirimi, ctx.KullaniciId,
                 dto.CariId, dto.IndirimTutari, dto.Aciklama);
 
             var id = await _satisRepository.OlusturAsync(satis, kalemler, odemeler, dto.Tamamla, iptalToken);
@@ -126,14 +126,14 @@ public sealed class SatisYonetimServisi : ISatisYonetimServisi
         var ctx = BaglamAl();
         var mevcut = await _satisRepository.GetirAsync(ctx.FirmaId, id, iptalToken)
             ?? throw new AurixNotFoundException("Satış bulunamadı.");
-        SubeYetkisiniDogrula(mevcut.SubeId);
+        AktifSubeYazmaKurallari.YazmaSubesiniDogrula(ctx, KullaniciAl(), mevcut.SubeId);
 
         try
         {
             await CariDogrulaAsync(ctx.FirmaId, dto.CariId, iptalToken);
             var kalemler = await KalemleriOlusturAsync(ctx.FirmaId, dto.Kalemler, iptalToken);
             var odemeler = await OdemeleriOlusturAsync(
-                ctx.FirmaId, mevcut.SubeId, mevcut.ParaBirimi, dto.Odemeler, tamamlaIcin: false, iptalToken);
+                ctx.FirmaId, mevcut.SubeId, mevcut.ParaBirimi, dto.Odemeler, tamamlaIcin: false, dto.CariId, iptalToken);
 
             var entity = Satis.Olustur(
                 mevcut.FirmaId, mevcut.SubeId, dto.SatisTarihi, mevcut.ParaBirimi, ctx.KullaniciId,
@@ -162,7 +162,7 @@ public sealed class SatisYonetimServisi : ISatisYonetimServisi
         var ctx = BaglamAl();
         var mevcut = await _satisRepository.GetirAsync(ctx.FirmaId, id, iptalToken)
             ?? throw new AurixNotFoundException("Satış bulunamadı.");
-        SubeYetkisiniDogrula(mevcut.SubeId);
+        AktifSubeYazmaKurallari.YazmaSubesiniDogrula(ctx, KullaniciAl(), mevcut.SubeId);
 
         try
         {
@@ -185,7 +185,7 @@ public sealed class SatisYonetimServisi : ISatisYonetimServisi
         var ctx = BaglamAl();
         var mevcut = await _satisRepository.GetirAsync(ctx.FirmaId, id, iptalToken)
             ?? throw new AurixNotFoundException("Satış bulunamadı.");
-        SubeYetkisiniDogrula(mevcut.SubeId);
+        AktifSubeYazmaKurallari.YazmaSubesiniDogrula(ctx, KullaniciAl(), mevcut.SubeId);
 
         try
         {
@@ -221,12 +221,19 @@ public sealed class SatisYonetimServisi : ISatisYonetimServisi
             throw new AurixValidationException("Satışta en az bir kalem olmalıdır.");
         }
 
+        var urunIds = kalemDto.Select(k => k.UrunId).Where(i => i > 0).Distinct().ToArray();
+        var urunler = (await _urunRepository.GetirByIdsAsync(firmaId, urunIds, ct))
+            .ToDictionary(u => u.Id);
+
         var liste = new List<SatisKalem>();
         var sira = 1;
         foreach (var k in kalemDto)
         {
-            var urun = await _urunRepository.GetirAsync(firmaId, k.UrunId, ct)
-                ?? throw new AurixValidationException($"Ürün bulunamadı (Id={k.UrunId}).");
+            if (!urunler.TryGetValue(k.UrunId, out var urun))
+            {
+                throw new AurixValidationException($"Ürün bulunamadı (Id={k.UrunId}).");
+            }
+
             if (!urun.AktifMi)
             {
                 throw new AurixValidationException($"Pasif ürün satılamaz: {urun.UrunNo}");
@@ -246,25 +253,36 @@ public sealed class SatisYonetimServisi : ISatisYonetimServisi
         string paraBirimi,
         List<SatisOdemeOlusturDto> odemeDto,
         bool tamamlaIcin,
+        int? cariId,
         CancellationToken ct)
     {
         odemeDto ??= [];
-        if (tamamlaIcin && odemeDto.Count == 0)
+        if (tamamlaIcin && odemeDto.Count == 0 && cariId is not > 0)
         {
             throw new AurixValidationException("Tamamlanan satışta en az bir ödeme olmalıdır.");
         }
 
+        // Belge şubesi tek kez yetkilendirilir; kasalar aynı SubeId'ye bağlanır.
+        SubeYetkisiniDogrula(subeId);
+
+        var kasaIds = odemeDto.Select(o => o.KasaId).Where(i => i > 0).Distinct().ToArray();
+        var kasalar = kasaIds.Length == 0
+            ? new Dictionary<int, Kasa>()
+            : (await _kasaRepository.GetirByIdsAsync(firmaId, kasaIds, ct)).ToDictionary(k => k.Id);
+
         var liste = new List<SatisOdeme>();
         foreach (var o in odemeDto)
         {
-            var kasa = await _kasaRepository.GetirEntityAsync(firmaId, o.KasaId, ct)
-                ?? throw new AurixValidationException($"Kasa bulunamadı (Id={o.KasaId}).");
+            if (!kasalar.TryGetValue(o.KasaId, out var kasa))
+            {
+                throw new AurixValidationException($"Kasa bulunamadı (Id={o.KasaId}).");
+            }
+
             if (kasa.SubeId != subeId)
             {
                 throw new AurixValidationException("Kasa, satış şubesine ait olmalıdır.");
             }
 
-            SubeYetkisiniDogrula(kasa.SubeId);
             if (!string.Equals(kasa.ParaBirimi, paraBirimi, StringComparison.Ordinal))
             {
                 throw new AurixValidationException("Kasa para birimi satış para birimi ile aynı olmalıdır.");

@@ -4,7 +4,15 @@ import RaporCubukGrafik from '../../../components/rapor/RaporCubukGrafik'
 import RaporFiltrePanel from '../../../components/rapor/RaporFiltrePanel'
 import { Button, FormField, Select, StatCard, Table } from '../../../components/ui'
 import type { TableColumn } from '../../../components/ui'
-import { alan, paraFormat, tarihFormat, useRaporFiltre } from '../../../hooks/useRaporFiltre'
+import {
+  RAPOR_BOS_ACIKLAMA,
+  RAPOR_BOS_BASLIK,
+  alan,
+  paraFormat,
+  raporOzelTarihDogrula,
+  tarihFormat,
+  useRaporFiltre,
+} from '../../../hooks/useRaporFiltre'
 import {
   csvIndir,
   raporGetir,
@@ -54,6 +62,18 @@ function BelgeRaporSayfa({ baslik, aciklama, apiYol, csvAd }: Props) {
   useEffect(() => {
     let iptal = false
     async function yukle() {
+      const dogrulama = raporOzelTarihDogrula(f.donem, f.baslangicTarihi, f.bitisTarihi)
+      if (dogrulama) {
+        setHata(dogrulama)
+        setYukleniyor(false)
+        setListe([])
+        setToplamKayit(0)
+        setToplamSayfa(0)
+        setOzet(null)
+        setSeri([])
+        return
+      }
+
       setYukleniyor(true)
       setHata(null)
       try {
@@ -69,18 +89,25 @@ function BelgeRaporSayfa({ baslik, aciklama, apiYol, csvAd }: Props) {
         >
         setOzet(o)
         const sayfa = raporSayfaOku<Satir>(alan(ham, 'liste', 'Liste'))
-        setListe(sayfa.veriler)
+        setListe(Array.isArray(sayfa.veriler) ? sayfa.veriler : [])
         setToplamKayit(sayfa.toplamKayit)
         setToplamSayfa(sayfa.toplamSayfa)
-        const gunluk = (alan<Record<string, unknown>[]>(ham, 'gunlukSeri', 'GunlukSeri') ?? []).map(
-          (s) => ({
-            etiket: tarihFormat(alan<string>(s, 'tarih', 'Tarih')),
-            deger: Number(alan(s, 'tutar', 'Tutar') ?? 0),
-          }),
-        )
+        const gunluk = (
+          alan<Record<string, unknown>[]>(ham, 'gunlukSeri', 'GunlukSeri') ?? []
+        ).map((s) => ({
+          etiket: tarihFormat(alan<string>(s, 'tarih', 'Tarih')),
+          deger: Number(alan(s, 'tutar', 'Tutar') ?? 0),
+        }))
         setSeri(gunluk)
       } catch (e) {
-        if (!iptal) setHata(e instanceof Error ? e.message : 'Rapor alınamadı.')
+        if (!iptal) {
+          setHata(e instanceof Error ? e.message : 'Rapor alınamadı.')
+          setListe([])
+          setToplamKayit(0)
+          setToplamSayfa(0)
+          setOzet(null)
+          setSeri([])
+        }
       } finally {
         if (!iptal) setYukleniyor(false)
       }
@@ -89,7 +116,7 @@ function BelgeRaporSayfa({ baslik, aciklama, apiYol, csvAd }: Props) {
     return () => {
       iptal = true
     }
-  }, [apiYol, f.filtre, f.tetik, durum, paraBirimi])
+  }, [apiYol, f.filtre, f.tetik, f.donem, f.baslangicTarihi, f.bitisTarihi, durum, paraBirimi])
 
   const kolonlar: TableColumn<Satir>[] = useMemo(
     () => [
@@ -168,7 +195,7 @@ function BelgeRaporSayfa({ baslik, aciklama, apiYol, csvAd }: Props) {
           <p>{aciklama}</p>
         </div>
         <div className="ax-urun-sayfa__aksiyonlar">
-          <Button variant="secondary" onClick={csvAktar} disabled={liste.length === 0}>
+          <Button variant="secondary" onClick={csvAktar} disabled={liste.length === 0 || yukleniyor}>
             CSV
           </Button>
           <Button variant="secondary" onClick={() => window.print()}>
@@ -248,11 +275,14 @@ function BelgeRaporSayfa({ baslik, aciklama, apiYol, csvAd }: Props) {
       </div>
 
       <div style={{ marginTop: '1rem' }}>
-        {yukleniyor && liste.length === 0 ? (
-          <p className="ax-text-muted">Yükleniyor…</p>
-        ) : (
-          <Table kolonlar={kolonlar} veriler={liste} anahtar={(r) => Number(alan(r, 'id', 'Id') ?? 0)} />
-        )}
+        <Table
+          kolonlar={kolonlar}
+          veriler={liste}
+          anahtar={(r) => Number(alan(r, 'id', 'Id') ?? 0)}
+          yukleniyorMu={yukleniyor}
+          bosBaslik={RAPOR_BOS_BASLIK}
+          bosAciklama={RAPOR_BOS_ACIKLAMA}
+        />
         {toplamKayit > 0 ? (
           <div className="ax-sayfalama">
             <div className="ax-sayfalama__ozet">

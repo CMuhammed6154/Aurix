@@ -1,4 +1,4 @@
-﻿using Aurix.Application.Authorization;
+using Aurix.Application.Authorization;
 using Aurix.Application.Helpers;
 using Npgsql;
 
@@ -74,6 +74,7 @@ public class FirmaSemaOlusturucu
                 "SifreHash" TEXT NOT NULL,
                 "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
                 "VarsayilanSubeId" INTEGER NULL,
+                "YetkiSurumu" INTEGER NOT NULL DEFAULT 1,
                 "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
                 "BasarisizGirisSayisi" INTEGER NOT NULL DEFAULT 0,
                 "SonBasarisizGirisTarihi" TIMESTAMP NULL,

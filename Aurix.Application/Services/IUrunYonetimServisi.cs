@@ -74,6 +74,13 @@ public interface IUrunYonetimServisi
         bool? aktifMi = true,
         CancellationToken iptalToken = default);
 
+    Task<UrunGrubuDto> GrupOlusturAsync(UrunGrubuOlusturDto dto, CancellationToken iptalToken = default);
+
+    Task<UrunGrubuDto> GrupGuncelleAsync(
+        int id,
+        UrunGrubuGuncelleDto dto,
+        CancellationToken iptalToken = default);
+
     Task<IReadOnlyList<MadenDto>> MadenleriListeleAsync(
         bool? aktifMi = true,
         CancellationToken iptalToken = default);
@@ -90,6 +97,10 @@ public interface IUrunYonetimServisi
     Task<IReadOnlyList<MarkaDto>> MarkalariListeleAsync(
         bool? aktifMi = true,
         CancellationToken iptalToken = default);
+
+    Task<MarkaDto> MarkaOlusturAsync(MarkaOlusturDto dto, CancellationToken iptalToken = default);
+
+    Task<MarkaDto> MarkaGuncelleAsync(int id, MarkaGuncelleDto dto, CancellationToken iptalToken = default);
 
     Task<IReadOnlyList<TasTanimDto>> TasTurleriniListeleAsync(
         bool? aktifMi = true,

@@ -17,7 +17,7 @@ public interface IFirmaYonetimServisi
 
     /// <summary>
     /// Merkez kaydını siler (lisans, şube vb.).
-    /// Firma PostgreSQL veritabanına dokunulmaz — manuel silinir.
+    /// Firma tenant veritabanına dokunulmaz — manuel silinir.
     /// </summary>
     Task<(bool Basarili, string? Hata)> SilAsync(int id);
 }

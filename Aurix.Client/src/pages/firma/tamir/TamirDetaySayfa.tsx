@@ -55,6 +55,7 @@ function TamirDetayIcerik({
       yetkiKontrol(YetkiKodlari.Tamir.Guncelle))
   const teslimGoster =
     !d.kapaliMi &&
+    (d.kayit.Durum === 'Tamamlandi' || d.kayit.Durum === 'TeslimeHazir') &&
     (yoneticiMi ||
       yetkiKontrol(YetkiKodlari.Tamir.TeslimEt) ||
       yetkiKontrol(YetkiKodlari.Tamir.Guncelle))

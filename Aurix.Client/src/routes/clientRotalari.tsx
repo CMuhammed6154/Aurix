@@ -23,6 +23,7 @@ import SatisDetaySayfa from '../pages/firma/satis/SatisDetaySayfa'
 import SatisFormSayfa from '../pages/firma/satis/SatisFormSayfa'
 import SatisListe from '../pages/firma/satis/SatisListe'
 import KurSayfa from '../pages/firma/kur/KurSayfa'
+import KurYonetimSayfa from '../pages/firma/kur/KurYonetimSayfa'
 import RaporAlisSayfa from '../pages/firma/raporlar/RaporAlisSayfa'
 import RaporCariSayfa from '../pages/firma/raporlar/RaporCariSayfa'
 import RaporGenelSayfa from '../pages/firma/raporlar/RaporGenelSayfa'
@@ -89,6 +90,7 @@ export function ClientRotalari() {
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KUR} />}>
             <Route path="kur" element={<KurSayfa />} />
+            <Route path="kur/yonetim" element={<KurYonetimSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.RAPOR} />}>
             <Route path="raporlar" element={<RaporGenelSayfa />} />

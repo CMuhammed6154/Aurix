@@ -141,9 +141,33 @@ public static class SatisKurallari
         return (ara, genel);
     }
 
-    public static void OdemeToplamiEslesmeli(decimal genelToplam, decimal odemeToplami)
+    public static void OdemeToplamiEslesmeli(decimal genelToplam, decimal odemeToplami) =>
+        OdemeToplamiDogrula(genelToplam, odemeToplami, cariId: null);
+
+    /// <summary>
+    /// Cari yoksa ödeme = genel toplam (peşin).
+    /// Cari varsa 0 ≤ ödeme ≤ genel (veresiye / kısmi / peşin); fazla ödeme yasak.
+    /// </summary>
+    public static void OdemeToplamiDogrula(decimal genelToplam, decimal odemeToplami, int? cariId)
     {
-        if (Yuvarla(odemeToplami) != Yuvarla(genelToplam))
+        var genel = Yuvarla(genelToplam);
+        var odeme = Yuvarla(odemeToplami);
+        if (odeme < 0)
+        {
+            throw new DomainDogrulamaException("Ödeme toplamı negatif olamaz.");
+        }
+
+        if (odeme > genel)
+        {
+            throw new DomainKuralIhlaliException("Ödeme toplamı genel toplamı aşamaz.");
+        }
+
+        if (cariId is > 0)
+        {
+            return;
+        }
+
+        if (odeme != genel)
         {
             throw new DomainKuralIhlaliException(
                 "Ödeme toplamı genel toplam ile eşit olmalıdır.");

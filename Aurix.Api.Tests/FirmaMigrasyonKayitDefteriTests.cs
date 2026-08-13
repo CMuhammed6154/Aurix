@@ -1,4 +1,4 @@
-﻿using Aurix.Application.DTOs;
+using Aurix.Application.DTOs;
 using Aurix.Infrastructure.FirmaDatabase.Migrasyon;
 
 namespace Aurix.Api.Tests;
@@ -18,7 +18,7 @@ public class FirmaMigrasyonKayitDefteriTests
     public void EksikleriBul_baseline_sonrasi_sonraki_migrationlar()
     {
         var eksikler = FirmaMigrasyonKayitDefteri.EksikleriBul(FirmaMigrasyonKayitDefteri.BaselineVersiyon);
-        Assert.Equal(14, eksikler.Count);
+        Assert.Equal(18, eksikler.Count);
         Assert.Equal(2, eksikler[0].Versiyon);
         Assert.Equal("002_RefreshTokenHash", eksikler[0].MigrationAdi);
         Assert.Equal(3, eksikler[1].Versiyon);
@@ -47,6 +47,14 @@ public class FirmaMigrasyonKayitDefteriTests
         Assert.Equal("070_Alis", eksikler[12].MigrationAdi);
         Assert.Equal(80, eksikler[13].Versiyon);
         Assert.Equal("080_Kur", eksikler[13].MigrationAdi);
+        Assert.Equal(81, eksikler[14].Versiyon);
+        Assert.Equal("081_KurUnique", eksikler[14].MigrationAdi);
+        Assert.Equal(82, eksikler[15].Versiyon);
+        Assert.Equal("082_KullaniciYetkiSurumu", eksikler[15].MigrationAdi);
+        Assert.Equal(83, eksikler[16].Versiyon);
+        Assert.Equal("083_CariGrubu", eksikler[16].MigrationAdi);
+        Assert.Equal(84, eksikler[17].Versiyon);
+        Assert.Equal("084_MarkaUrunGrubuUnique", eksikler[17].MigrationAdi);
     }
 
     [Fact]
@@ -60,7 +68,7 @@ public class FirmaMigrasyonKayitDefteriTests
     public void HedefVersiyon_en_az_baseline()
     {
         Assert.True(FirmaMigrasyonKayitDefteri.HedefVersiyon() >= FirmaMigrasyonKayitDefteri.BaselineVersiyon);
-        Assert.Equal(80, FirmaMigrasyonKayitDefteri.HedefVersiyon());
+        Assert.Equal(84, FirmaMigrasyonKayitDefteri.HedefVersiyon());
     }
 
     [Fact]
@@ -188,6 +196,7 @@ public class FirmaMigrasyonKayitDefteriTests
         Assert.Contains("CREATE TABLE IF NOT EXISTS \"AlisOdeme\"", h.Sql);
         Assert.Contains("\"AlisNo\"", h.Sql);
         Assert.Contains("\"GenelToplam\"", h.Sql);
+        Assert.Contains("'ALIS'", h.Sql);
     }
 
     [Fact]
@@ -200,6 +209,50 @@ public class FirmaMigrasyonKayitDefteriTests
         Assert.Contains("\"Satis\"", h.Sql);
         Assert.Contains("\"Kaynak\"", h.Sql);
         Assert.Contains("'KUR'", h.Sql);
+    }
+
+    [Fact]
+    public void Gomulu_081_KurUnique_index_icerir()
+    {
+        var h = FirmaMigrasyonKayitDefteri.Gomulu.Single(m => m.Versiyon == 81);
+        Assert.Equal("081_KurUnique", h.MigrationAdi);
+        Assert.Contains("UX_Kur_Firma_Tur_Kod_Tarih", h.Sql);
+        Assert.Contains("\"FirmaId\"", h.Sql);
+        Assert.Contains("\"KurTuru\"", h.Sql);
+        Assert.Contains("\"Kod\"", h.Sql);
+        Assert.Contains("\"Tarih\"", h.Sql);
+    }
+
+    [Fact]
+    public void Gomulu_082_KullaniciYetkiSurumu_icerir()
+    {
+        var h = FirmaMigrasyonKayitDefteri.Gomulu.Single(m => m.Versiyon == 82);
+        Assert.Equal("082_KullaniciYetkiSurumu", h.MigrationAdi);
+        Assert.Contains("YetkiSurumu", h.Sql);
+        Assert.Contains("ADD COLUMN IF NOT EXISTS", h.Sql);
+    }
+
+    [Fact]
+    public void Gomulu_083_CariGrubu_icerir()
+    {
+        var h = FirmaMigrasyonKayitDefteri.Gomulu.Single(m => m.Versiyon == 83);
+        Assert.Equal("083_CariGrubu", h.MigrationAdi);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS \"CariGrubu\"", h.Sql);
+        Assert.Contains("CariGrubuId", h.Sql);
+        Assert.Contains("UX_CariGrubu_FirmaId_Kod", h.Sql);
+        Assert.Contains("FK_Cari_CariGrubu", h.Sql);
+        Assert.Contains("ON DELETE SET NULL", h.Sql);
+    }
+
+    [Fact]
+    public void Gomulu_084_MarkaUrunGrubuUnique_icerir()
+    {
+        var h = FirmaMigrasyonKayitDefteri.Gomulu.Single(m => m.Versiyon == 84);
+        Assert.Equal("084_MarkaUrunGrubuUnique", h.MigrationAdi);
+        Assert.Contains("UX_Marka_FirmaId_Kod", h.Sql);
+        Assert.Contains("UX_UrunGrubu_FirmaId_Kod", h.Sql);
+        Assert.Contains("LOWER(TRIM(\"Kod\"))", h.Sql);
+        Assert.Contains("WHERE TRIM(\"Kod\") <> ''", h.Sql);
     }
 }
 

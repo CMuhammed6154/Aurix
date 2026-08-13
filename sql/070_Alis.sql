@@ -99,3 +99,31 @@ CREATE INDEX IF NOT EXISTS "IX_AlisOdeme_AlisId"
     ON "AlisOdeme" ("AlisId");
 CREATE INDEX IF NOT EXISTS "IX_AlisOdeme_KasaId"
     ON "AlisOdeme" ("KasaId");
+
+INSERT INTO "Sayfa" ("SayfaKodu", "SayfaAdi", "SiraNo", "AktifMi")
+SELECT 'ALIS', 'Alış', 45, TRUE
+WHERE NOT EXISTS (
+    SELECT 1 FROM "Sayfa" WHERE "SayfaKodu" = 'ALIS'
+);
+
+INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
+SELECT r."Id", s."Id", TRUE, TRUE
+FROM "Rol" r
+CROSS JOIN "Sayfa" s
+WHERE r."RolAdi" IN ('Admin', 'FirmaYonetici', 'DepoPersoneli')
+  AND s."SayfaKodu" = 'ALIS'
+  AND NOT EXISTS (
+    SELECT 1 FROM "RolSayfaYetki" rsy
+    WHERE rsy."RolId" = r."Id" AND rsy."SayfaId" = s."Id"
+  );
+
+INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
+SELECT r."Id", s."Id", TRUE, FALSE
+FROM "Rol" r
+CROSS JOIN "Sayfa" s
+WHERE r."RolAdi" = 'Muhasebe'
+  AND s."SayfaKodu" = 'ALIS'
+  AND NOT EXISTS (
+    SELECT 1 FROM "RolSayfaYetki" rsy
+    WHERE rsy."RolId" = r."Id" AND rsy."SayfaId" = s."Id"
+  );

@@ -228,8 +228,8 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
         try
         {
             StokHareketKurallari.TransferSubeleriDogrula(dto.KaynakSubeId, dto.HedefSubeId);
-            SubeYetkisiniDogrula(dto.KaynakSubeId);
-            SubeYetkisiniDogrula(dto.HedefSubeId);
+            AktifSubeYazmaKurallari.TransferKaynakAktifHedefYetkiliOlmali(
+                ctx, KullaniciAl(), dto.KaynakSubeId, dto.HedefSubeId);
 
             if (!await _stokRepository.SubeVarMiAsync(dto.KaynakSubeId, iptalToken) ||
                 !await _stokRepository.SubeVarMiAsync(dto.HedefSubeId, iptalToken))
@@ -311,7 +311,7 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
         CancellationToken iptalToken = default)
     {
         var ctx = BaglamAl();
-        SubeYetkisiniDogrula(subeId);
+        AktifSubeYazmaKurallari.YazmaSubesiniDogrula(ctx, KullaniciAl(), subeId);
 
         try
         {
@@ -372,11 +372,11 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
     {
         ArgumentNullException.ThrowIfNull(dto);
         var ctx = BaglamAl();
-        SubeYetkisiniDogrula(dto.SubeId);
+        var subeId = AktifSubeYazmaKurallari.OlusturmaSubeIdCoz(ctx, KullaniciAl(), dto.SubeId);
 
         try
         {
-            if (!await _stokRepository.SubeVarMiAsync(dto.SubeId, iptalToken))
+            if (!await _stokRepository.SubeVarMiAsync(subeId, iptalToken))
             {
                 throw new AurixValidationException("Şube bulunamadı.");
             }
@@ -386,7 +386,7 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
 
             var hareket = StokHareket.Olustur(
                 ctx.FirmaId,
-                dto.SubeId,
+                subeId,
                 dto.UrunId,
                 hareketTipi,
                 dto.Miktar,

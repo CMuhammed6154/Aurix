@@ -1,7 +1,9 @@
 using Aurix.Application.DTOs;
 using Aurix.Application.Interfaces;
 using Aurix.Domain.Entities;
+using Aurix.Domain.Exceptions;
 using Aurix.Infrastructure.FirmaDatabase.Transaction;
+using Npgsql;
 
 namespace Aurix.Infrastructure.Data;
 
@@ -160,31 +162,65 @@ public sealed class KurRepository : FirmaDbRepositoryTemeli, IKurRepository
         return (liste.ToList(), toplam);
     }
 
+    public async Task<bool> AyniBusinessKeyVarMiAsync(
+        int firmaId,
+        string kurTuru,
+        string kod,
+        DateTime tarih,
+        CancellationToken ct = default)
+    {
+        FirmaIdDogrula(firmaId);
+        var tur = kurTuru.Trim();
+        var k = kod.Trim().ToUpperInvariant();
+        var gun = tarih.Date;
+
+        await using var oturum = await OturumAcAsync(ct);
+        return await oturum.SkalerAsync<bool>(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM "Kur"
+                WHERE "FirmaId" = @firmaId
+                  AND "KurTuru" = @tur
+                  AND "Kod" = @k
+                  AND "Tarih" = @gun
+            )
+            """,
+            new { firmaId, tur, k, gun },
+            ct);
+    }
+
     public async Task<int> OlusturAsync(Kur kayit, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(kayit);
         FirmaIdDogrula(kayit.FirmaId);
-        return await CalistirIslemAsync(
-            IslemKurEkle,
-            async (kapsam, iptal) =>
-            {
-                kayit.Id = await kapsam.SkalerAsync<int>(
-                    """
-                    INSERT INTO "Kur"
-                    ("FirmaId", "KurTuru", "Kod", "Ad", "Alis", "Satis", "ParaBirimi",
-                     "Tarih", "Kaynak", "AyarId", "AktifMi",
-                     "OlusturanKullaniciId", "OlusturmaTarihi")
-                    VALUES
-                    (@FirmaId, @KurTuru, @Kod, @Ad, @Alis, @Satis, @ParaBirimi,
-                     @Tarih, @Kaynak, @AyarId, @AktifMi,
-                     @OlusturanKullaniciId, @OlusturmaTarihi)
-                    RETURNING "Id"
-                    """,
-                    kayit,
-                    iptal);
-                return kayit.Id;
-            },
-            iptalToken: ct);
+        try
+        {
+            return await CalistirIslemAsync(
+                IslemKurEkle,
+                async (kapsam, iptal) =>
+                {
+                    kayit.Id = await kapsam.SkalerAsync<int>(
+                        """
+                        INSERT INTO "Kur"
+                        ("FirmaId", "KurTuru", "Kod", "Ad", "Alis", "Satis", "ParaBirimi",
+                         "Tarih", "Kaynak", "AyarId", "AktifMi",
+                         "OlusturanKullaniciId", "OlusturmaTarihi")
+                        VALUES
+                        (@FirmaId, @KurTuru, @Kod, @Ad, @Alis, @Satis, @ParaBirimi,
+                         @Tarih, @Kaynak, @AyarId, @AktifMi,
+                         @OlusturanKullaniciId, @OlusturmaTarihi)
+                        RETURNING "Id"
+                        """,
+                        kayit,
+                        iptal);
+                    return kayit.Id;
+                },
+                iptalToken: ct);
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            throw new DomainKuralIhlaliException("Bu tarih için aynı kur zaten kayıtlı.");
+        }
     }
 
     public Task PasifeAlAsync(Kur kayit, CancellationToken ct = default)

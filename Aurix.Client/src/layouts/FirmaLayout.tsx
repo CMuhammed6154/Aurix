@@ -1,13 +1,19 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import {
   AppShell,
+  IkonAlis,
   IkonAyar,
   IkonBildirim,
   IkonCari,
   IkonCikis,
   IkonDashboard,
+  IkonKasa,
+  IkonKur,
+  IkonRapor,
+  IkonSatis,
+  IkonStok,
   IkonTamir,
   IkonUrun,
   type SidebarMenuOgesi,
@@ -31,7 +37,8 @@ const sayfaBasliklari: Record<string, string> = {
   '/firma/alis': 'Alış',
   '/firma/satis': 'Satış',
   '/firma/kasa': 'Kasa',
-  '/firma/kur': 'Kurlar',
+  '/firma/kur': 'Canlı Kurlar',
+  '/firma/kur/yonetim': 'Firma Kur Yönetimi',
   '/firma/raporlar': 'Raporlar — Genel Bakış',
   '/firma/raporlar/genel': 'Raporlar — Genel Bakış',
   '/firma/raporlar/satis': 'Satış Raporu',
@@ -92,12 +99,16 @@ function FirmaLayout() {
 
   const menu = useMemo(() => {
     const yetkiler = oturum?.Yetkiler
-    const erpSayfalar: { yol: string; etiket: string; kod: string }[] = [
-      { yol: '/firma/stok', etiket: 'Stok', kod: SayfaKodlari.STOK },
-      { yol: '/firma/alis', etiket: 'Alış', kod: SayfaKodlari.ALIS },
-      { yol: '/firma/satis', etiket: 'Satış', kod: SayfaKodlari.SATIS },
-      { yol: '/firma/kasa', etiket: 'Kasa', kod: SayfaKodlari.KASA },
-      { yol: '/firma/kur', etiket: 'Kurlar', kod: SayfaKodlari.KUR },
+    const erpSayfalar: {
+      yol: string
+      etiket: string
+      kod: string
+      ikon: ReactNode
+    }[] = [
+      { yol: '/firma/stok', etiket: 'Stok', kod: SayfaKodlari.STOK, ikon: <IkonStok /> },
+      { yol: '/firma/alis', etiket: 'Alış', kod: SayfaKodlari.ALIS, ikon: <IkonAlis /> },
+      { yol: '/firma/satis', etiket: 'Satış', kod: SayfaKodlari.SATIS, ikon: <IkonSatis /> },
+      { yol: '/firma/kasa', etiket: 'Kasa', kod: SayfaKodlari.KASA, ikon: <IkonKasa /> },
     ]
 
     const ogeler: SidebarMenuOgesi[] = [
@@ -108,6 +119,15 @@ function FirmaLayout() {
         ikon: <IkonDashboard />,
       },
     ]
+
+    if (yoneticiMi || sayfaGorebilirMi(yetkiler, SayfaKodlari.KUR)) {
+      ogeler.push({
+        yol: '/firma/kur',
+        etiket: 'Kurlar',
+        ikon: <IkonKur />,
+        aktifOnEk: '/firma/kur',
+      })
+    }
 
     if (yoneticiMi || sayfaGorebilirMi(yetkiler, SayfaKodlari.CARI)) {
       ogeler.push({
@@ -150,7 +170,7 @@ function FirmaLayout() {
 
     for (const s of erpSayfalar) {
       if (yoneticiMi || sayfaGorebilirMi(yetkiler, s.kod)) {
-        ogeler.push({ yol: s.yol, etiket: s.etiket })
+        ogeler.push({ yol: s.yol, etiket: s.etiket, ikon: s.ikon })
       }
     }
 
@@ -158,6 +178,7 @@ function FirmaLayout() {
       ogeler.push({
         yol: '/firma/raporlar',
         etiket: 'Raporlar',
+        ikon: <IkonRapor />,
         aktifOnEk: '/firma/raporlar',
         altMenuler: [
           { yol: '/firma/raporlar', etiket: 'Genel Bakış', tamEslesme: true },

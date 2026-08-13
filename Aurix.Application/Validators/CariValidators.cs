@@ -43,7 +43,7 @@ public sealed class CariOlusturDtoValidator : AbstractValidator<CariOlusturDto>
         RuleFor(x => x.EntegrasyonDurumu)
             .Must(d => string.IsNullOrWhiteSpace(d) || CariEntegrasyonDurumlari.GecerliMi(d))
             .WithMessage("Entegrasyon durumu geçersiz. Geçerli: Eslesmedi, Eslesti, Hata.");
-        RuleFor(x => x.CariGrubu).MaximumLength(100);
+        RuleFor(x => x.CariGrubuId).GreaterThan(0).When(x => x.CariGrubuId.HasValue);
         RuleFor(x => x.OzelKod1).MaximumLength(50);
         RuleFor(x => x.OzelKod2).MaximumLength(50);
         RuleFor(x => x.RiskLimiti).GreaterThanOrEqualTo(0)
@@ -93,7 +93,7 @@ public sealed class CariGuncelleDtoValidator : AbstractValidator<CariGuncelleDto
         RuleFor(x => x.EntegrasyonDurumu)
             .Must(d => string.IsNullOrWhiteSpace(d) || CariEntegrasyonDurumlari.GecerliMi(d))
             .WithMessage("Entegrasyon durumu geçersiz. Geçerli: Eslesmedi, Eslesti, Hata.");
-        RuleFor(x => x.CariGrubu).MaximumLength(100);
+        RuleFor(x => x.CariGrubuId).GreaterThan(0).When(x => x.CariGrubuId.HasValue);
         RuleFor(x => x.OzelKod1).MaximumLength(50);
         RuleFor(x => x.OzelKod2).MaximumLength(50);
         RuleFor(x => x.RiskLimiti).GreaterThanOrEqualTo(0)
@@ -171,5 +171,23 @@ public sealed class CariHareketOlusturDtoValidator : AbstractValidator<CariHarek
             .WithMessage("Borç veya alacak tutarından en az biri sıfırdan büyük olmalıdır.")
             .WithName("Borc");
         RuleFor(x => x.Aciklama).MaximumLength(500);
+    }
+}
+
+public sealed class CariGrubuOlusturDtoValidator : AbstractValidator<CariGrubuOlusturDto>
+{
+    public CariGrubuOlusturDtoValidator()
+    {
+        RuleFor(x => x.Ad).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.Kod).MaximumLength(50);
+    }
+}
+
+public sealed class CariGrubuGuncelleDtoValidator : AbstractValidator<CariGrubuGuncelleDto>
+{
+    public CariGrubuGuncelleDtoValidator()
+    {
+        RuleFor(x => x.Ad).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.Kod).MaximumLength(50);
     }
 }

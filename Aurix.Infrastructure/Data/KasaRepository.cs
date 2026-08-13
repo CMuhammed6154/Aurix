@@ -104,6 +104,37 @@ public sealed class KasaRepository : FirmaDbRepositoryTemeli, IKasaRepository
             iptalToken);
     }
 
+    public async Task<IReadOnlyList<Kasa>> GetirByIdsAsync(
+        int firmaId,
+        IReadOnlyList<int> ids,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (ids is null || ids.Count == 0)
+        {
+            return Array.Empty<Kasa>();
+        }
+
+        var benzersiz = ids.Where(i => i > 0).Distinct().ToArray();
+        if (benzersiz.Length == 0)
+        {
+            return Array.Empty<Kasa>();
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SorgulaAsync<Kasa>(
+            """
+            SELECT "Id", "FirmaId", "SubeId", "KasaAdi", "KasaKodu", "ParaBirimi",
+                   "Aciklama", "Bakiye", "AktifMi",
+                   "OlusturanKullaniciId", "OlusturmaTarihi",
+                   "GuncelleyenKullaniciId", "GuncellemeTarihi"
+            FROM "Kasa"
+            WHERE "FirmaId" = @firmaId AND "Id" = ANY(@ids)
+            """,
+            new { firmaId, ids = benzersiz },
+            iptalToken);
+    }
+
     public Task<int> OlusturAsync(Kasa kasa, CancellationToken iptalToken = default)
     {
         ArgumentNullException.ThrowIfNull(kasa);

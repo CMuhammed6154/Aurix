@@ -48,15 +48,24 @@ public interface ICariRepository : IFirmaDbRepository<Cari>
 
     /// <summary>
     /// Cari kartını siler (adres/yetkili CASCADE).
-    /// Çağıran taraf hareket kontrolünü yapmalıdır.
+    /// Çağıran taraf <see cref="KullanimVarMiAsync"/> ile kullanım kontrolünü yapmalıdır.
     /// </summary>
     Task<bool> SilAsync(
         int firmaId,
         int id,
         CancellationToken iptalToken = default);
 
-    /// <summary>Firmadaki cariye ait herhangi bir şubede hareket var mı?</summary>
+    /// <summary>Firmadaki cariye ait herhangi bir şubede CariHareket var mı?</summary>
     Task<bool> HareketVarMiAsync(
+        int firmaId,
+        int cariId,
+        CancellationToken iptalToken = default);
+
+    /// <summary>
+    /// CariHareket, Satış, Alış, Tamir veya KasaHareket (CariId) kaydı var mı?
+    /// Tüm şubeler dahil; adres/yetkili kart alt kayıtları sayılmaz.
+    /// </summary>
+    Task<bool> KullanimVarMiAsync(
         int firmaId,
         int cariId,
         CancellationToken iptalToken = default);

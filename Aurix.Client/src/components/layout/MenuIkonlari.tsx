@@ -109,6 +109,79 @@ export function IkonTamir(p: IkonProps) {
   )
 }
 
+/** Stok — katmanlı raflar */
+export function IkonStok(p: IkonProps) {
+  return (
+    <Svg {...p}>
+      <path d="M3 7h18" />
+      <path d="M3 12h18" />
+      <path d="M3 17h18" />
+      <path d="M6 7v10" />
+      <path d="M12 7v10" />
+      <path d="M18 7v10" />
+    </Svg>
+  )
+}
+
+/** Alış — aşağı ok / giriş */
+export function IkonAlis(p: IkonProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 3v12" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M5 21h14" />
+    </Svg>
+  )
+}
+
+/** Satış — sepet / çıkış */
+export function IkonSatis(p: IkonProps) {
+  return (
+    <Svg {...p}>
+      <circle cx="9" cy="20" r="1.5" />
+      <circle cx="18" cy="20" r="1.5" />
+      <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.5L21 8H7" />
+    </Svg>
+  )
+}
+
+/** Kasa — kasa / çekmece */
+export function IkonKasa(p: IkonProps) {
+  return (
+    <Svg {...p}>
+      <rect x="3" y="6" width="18" height="14" rx="2" />
+      <path d="M3 11h18" />
+      <path d="M12 14v2" />
+      <path d="M8 6V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1" />
+    </Svg>
+  )
+}
+
+/** Kurlar — döviz / altın */
+export function IkonKur(p: IkonProps) {
+  return (
+    <Svg {...p}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 6v12" />
+      <path d="M15.5 9.5c0-1.5-1.5-2.5-3.5-2.5S8.5 8 8.5 9.5 10 11.5 12 12s3.5 1 3.5 2.5S14 17 12 17s-3.5-1-3.5-2.5" />
+    </Svg>
+  )
+}
+
+/** Raporlar — grafik */
+export function IkonRapor(p: IkonProps) {
+  return (
+    <Svg {...p}>
+      <path d="M4 19V5" />
+      <path d="M4 19h16" />
+      <path d="M8 16v-5" />
+      <path d="M12 16V8" />
+      <path d="M16 16v-8" />
+      <path d="M20 16v-3" />
+    </Svg>
+  )
+}
+
 export function IkonGuncelleme(p: IkonProps) {
   return (
     <Svg {...p}>

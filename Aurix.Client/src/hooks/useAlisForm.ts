@@ -288,8 +288,15 @@ export function useAlisForm(alisId?: number) {
     })
 
     const aktifOdemeler = form.Odemeler.filter((o) => o.KasaId !== '' || o.Tutar.trim())
-    if (tamamla && aktifOdemeler.length === 0) {
-      hatalar.Odemeler = 'Tamamlama için en az bir ödeme girin.'
+    const cariVar = form.CariId !== '' && Number(form.CariId) > 0
+    if (tamamla && aktifOdemeler.length === 0 && !cariVar) {
+      hatalar.Odemeler = 'Tamamlama için en az bir ödeme girin (veya cari seçerek veresiye bırakın).'
+    }
+    if (tamamla && cariVar && odemeToplam > genelToplam + 0.0001) {
+      hatalar.Odemeler = 'Ödeme toplamı genel toplamı aşamaz.'
+    }
+    if (tamamla && !cariVar && aktifOdemeler.length > 0 && Math.abs(odemeToplam - genelToplam) > 0.009) {
+      hatalar.Odemeler = 'Cari seçilmeden ödeme toplamı genel toplam ile eşit olmalıdır.'
     }
 
     form.Odemeler.forEach((o, i) => {

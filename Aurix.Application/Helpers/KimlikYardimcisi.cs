@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Aurix.Application.Authorization;
 
 namespace Aurix.Application.Helpers;
@@ -51,6 +51,18 @@ public static class KimlikYardimcisi
 
         var deger = kullanici.FindFirstValue("KullaniciId");
         return int.TryParse(deger, out var id) ? id : null;
+    }
+
+    /// <summary>JWT YetkiSurumu claim (yoksa null — eski token).</summary>
+    public static int? YetkiSurumuAl(ClaimsPrincipal? kullanici)
+    {
+        if (kullanici is null)
+        {
+            return null;
+        }
+
+        var deger = kullanici.FindFirstValue(FirmaJwtGuvenlikKurallari.YetkiSurumuClaim);
+        return int.TryParse(deger, out var surum) ? surum : null;
     }
 
     /// <summary>JWT içindeki tüm yetkili şube Id'leri (aktif şube değil).</summary>

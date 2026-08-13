@@ -1,5 +1,6 @@
 using Aurix.Application.Authorization;
 using Aurix.Application.DTOs;
+using Aurix.Application.Interfaces;
 using Aurix.Application.Services;
 using Aurix.Api.Filters;
 using Microsoft.AspNetCore.Authorization;
@@ -15,10 +16,31 @@ namespace Aurix.Api.Controllers;
 public sealed class KurController : ControllerBase
 {
     private readonly IKurYonetimServisi _servis;
+    private readonly IKurCanliServisi _canli;
 
-    public KurController(IKurYonetimServisi servis)
+    public KurController(IKurYonetimServisi servis, IKurCanliServisi canli)
     {
         _servis = servis;
+        _canli = canli;
+    }
+
+    /// <summary>TCMB canlı kur paneli (DB'ye yazılmaz).</summary>
+    [HttpGet("canli")]
+    [FirmaYetkiGerekli(YetkiKodlari.Kur.Goruntule)]
+    [ProducesResponseType(typeof(KurCanliSonucDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status502BadGateway)]
+    public async Task<ActionResult<KurCanliSonucDto>> CanliGetir(CancellationToken iptalToken = default)
+    {
+        try
+        {
+            return Ok(await _canli.CanliGetirAsync(iptalToken));
+        }
+        catch (Exception)
+        {
+            return StatusCode(
+                StatusCodes.Status502BadGateway,
+                new { mesaj = "Merkez Bankası kurları şu an alınamadı. Lütfen tekrar deneyin." });
+        }
     }
 
     [HttpGet("guncel")]
