@@ -109,4 +109,42 @@ public class CorsProductionConfigTests
         var admin = File.ReadAllText(Path.Combine(kok, "Aurix.Admin", ".env.development"));
         Assert.Contains("VITE_API_URL=http://localhost:5159", admin);
     }
+
+    [Fact]
+    public void Vite_production_build_localhost_engeli_var()
+    {
+        var kok = Path.GetFullPath(Path.Combine(ApiKok, ".."));
+        foreach (var rel in new[]
+                 {
+                     Path.Combine("Aurix.Client", "vite.config.ts"),
+                     Path.Combine("Aurix.Admin", "vite.config.ts")
+                 })
+        {
+            var kaynak = File.ReadAllText(Path.Combine(kok, rel));
+            Assert.Contains("localhost", kaynak);
+            Assert.Contains("production", kaynak);
+            Assert.Contains("VITE_API_URL", kaynak);
+            Assert.Contains("https://", kaynak);
+        }
+    }
+
+    [Fact]
+    public void ApiAyarlari_production_dev_fallback_import_meta_dev_korumali()
+    {
+        var kok = Path.GetFullPath(Path.Combine(ApiKok, ".."));
+        foreach (var rel in new[]
+                 {
+                     Path.Combine("Aurix.Client", "src", "services", "apiAyarlari.ts"),
+                     Path.Combine("Aurix.Admin", "src", "services", "apiAyarlari.ts")
+                 })
+        {
+            var kaynak = File.ReadAllText(Path.Combine(kok, rel));
+            Assert.Contains("import.meta.env.DEV", kaynak);
+            Assert.Contains("VITE_API_URL", kaynak);
+            // Production dalında boş dönüş; localhost yalnızca DEV içinde
+            var prodSonrasi = kaynak.IndexOf("import.meta.env.DEV", StringComparison.Ordinal);
+            Assert.True(prodSonrasi > 0);
+            Assert.Contains("return ''", kaynak);
+        }
+    }
 }

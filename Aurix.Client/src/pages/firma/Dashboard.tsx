@@ -201,8 +201,15 @@ function Dashboard() {
           />
         </section>
       ) : (
-        !raporYukleniyor && fallbackKartlar
+        !raporYukleniyor && !raporHata && fallbackKartlar
       )}
+
+      {raporGorebilir && !raporYukleniyor && raporHata ? (
+        <EmptyState
+          baslik="Özet yüklenemedi"
+          aciklama="Bu durum boş veri değil; sunucu veya yetki hatası olabilir. Sayfayı yenileyin."
+        />
+      ) : null}
 
       <section className="ax-dash-grid--3">
         <Card>

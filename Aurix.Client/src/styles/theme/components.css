@@ -1998,7 +1998,7 @@
 
 .ax-sube-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--ax-space-4);
 }
 
@@ -2060,7 +2060,7 @@
   .ax-dash-grid,
   .ax-dash-grid--3 {
     grid-template-columns: 1fr;
-  }
+}
 
   .ax-sube-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

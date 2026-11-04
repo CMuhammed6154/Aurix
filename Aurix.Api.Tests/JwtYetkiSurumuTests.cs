@@ -148,6 +148,76 @@ public class JwtYetkiSurumuTests
         Assert.True(FirmaJwtGuvenlikKurallari.AccessTokenGecerliMi(dbSurum, true, dbSurum));
     }
 
+    [Fact]
+    public void Access_token_suresi_30_dakika_config()
+    {
+        var yol = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..", "Aurix.Api", "appsettings.json"));
+        Assert.True(File.Exists(yol));
+        Assert.Contains("\"AccessTokenSuresiDakika\": \"30\"", File.ReadAllText(yol));
+    }
+
+    [Fact]
+    public void FirmaBearer_OnTokenValidated_yetki_surumu_dogrular()
+    {
+        var yol = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..", "Aurix.Api", "Authorization", "JwtYetkiOlaylari.cs"));
+        var kaynak = File.ReadAllText(yol);
+        Assert.Contains("YapilandirFirma", kaynak);
+        Assert.Contains("AccessTokenGecerliMi", kaynak);
+        Assert.Contains("YetkiSurumu", kaynak);
+        Assert.Contains("OnTokenValidated", kaynak);
+    }
+
+    [Fact]
+    public void Program_tenant_middleware_jwt_validation_oncesinde()
+    {
+        // Tenant Host/X-AltAlanAdi ile çözülür; JWT tenant çözmez.
+        var yol = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..", "Aurix.Api", "Program.cs"));
+        var kaynak = File.ReadAllText(yol);
+        var tenantIx = kaynak.IndexOf("UseMiddleware<TenantMiddleware>", StringComparison.Ordinal);
+        var authIx = kaynak.IndexOf("UseAuthentication()", StringComparison.Ordinal);
+        Assert.True(tenantIx > 0 && authIx > tenantIx,
+            "TenantMiddleware, UseAuthentication'dan önce olmalıdır.");
+        Assert.Contains("YapilandirFirma", kaynak);
+    }
+
+    [Fact]
+    public void FirmaToken_claim_yetki_surumu_ve_firma_id_icerir_tenant_degil()
+    {
+        var yol = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..",
+            "Aurix.Infrastructure", "Services", "FirmaTokenServisi.cs"));
+        var kaynak = File.ReadAllText(yol);
+        Assert.Contains("YetkiSurumuClaim", kaynak);
+        Assert.Contains("FirmaId", kaynak);
+        Assert.Contains("SubeId", kaynak);
+        Assert.Contains("Tenant çözümleme subdomain", kaynak);
+        Assert.Contains("AccessTokenSuresiDakika", kaynak);
+    }
+
+    [Fact]
+    public void Kullanici_guncelle_sifre_pasif_yetki_surumu_artirir()
+    {
+        var yol = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..",
+            "Aurix.Infrastructure", "Services", "FirmaKullaniciYonetimServisi.cs"));
+        var kaynak = File.ReadAllText(yol);
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(kaynak, "YetkiSurumuArtirAsync").Count);
+    }
+
+    [Fact]
+    public void Rol_yetki_guncelleme_rol_icin_surum_artirir()
+    {
+        var yol = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..",
+            "Aurix.Infrastructure", "Services", "FirmaRolYonetimServisi.cs"));
+        var kaynak = File.ReadAllText(yol);
+        Assert.Contains("YetkiSurumuArtirRolIcinAsync", kaynak);
+        Assert.True(System.Text.RegularExpressions.Regex.Matches(kaynak, "YetkiSurumuArtirRolIcinAsync").Count >= 2);
+    }
+
     private static ClaimsPrincipal Principal(
         int firmaId = 1,
         int kullaniciId = 7,

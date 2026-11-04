@@ -5,6 +5,11 @@ import type { RaporFiltre } from '../services/RaporService'
 export const RAPOR_BOS_BASLIK = 'Bu tarih aralığında kayıt bulunamadı.'
 export const RAPOR_BOS_ACIKLAMA = 'Filtreleri değiştirip yeniden sorgulayın.'
 
+/** Hata varken boş tablo — “veri yok” ile karışmasın. */
+export const RAPOR_HATA_TABLO_BASLIK = 'Rapor yüklenemedi'
+export const RAPOR_HATA_TABLO_ACIKLAMA =
+  'Bu bir boş sonuç değil. Yukarıdaki hata mesajını kontrol edip yeniden deneyin.'
+
 /**
  * Özel dönem tarih doğrulaması (RaporKurallari.OzelAralik ile aynı mesajlar).
  * Geçerliyse null döner.

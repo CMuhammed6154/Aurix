@@ -55,4 +55,11 @@ public interface IStokYonetimServisi
         int kaynakId,
         string hareketTipi,
         CancellationToken iptalToken = default);
+
+    /// <summary>Kaynak hareket miktar/gram (Tamir iadesi simetrisi).</summary>
+    Task<StokHareketDto?> KaynakHareketGetirAsync(
+        string kaynakTipi,
+        int kaynakId,
+        string hareketTipi,
+        CancellationToken iptalToken = default);
 }

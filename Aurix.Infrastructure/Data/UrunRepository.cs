@@ -1293,6 +1293,28 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
             iptalToken);
     }
 
+    public async Task<bool> UrunGrubuKullaniliyorMuAsync(
+        int firmaId,
+        int urunGrubuId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (urunGrubuId <= 0)
+        {
+            return false;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        var adet = await oturum.SkalerAsync<int>(
+            """
+            SELECT COUNT(*)::int FROM "Urun"
+            WHERE "FirmaId" = @firmaId AND "UrunGrubuId" = @urunGrubuId
+            """,
+            new { firmaId, urunGrubuId },
+            iptalToken);
+        return adet > 0;
+    }
+
     public async Task<bool> UrunGrubuKodVarMiAsync(
         int firmaId,
         string kod,
@@ -1480,6 +1502,28 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
             """,
             new { firmaId, id },
             iptalToken);
+    }
+
+    public async Task<bool> MarkaKullaniliyorMuAsync(
+        int firmaId,
+        int markaId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (markaId <= 0)
+        {
+            return false;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        var adet = await oturum.SkalerAsync<int>(
+            """
+            SELECT COUNT(*)::int FROM "Urun"
+            WHERE "FirmaId" = @firmaId AND "MarkaId" = @markaId
+            """,
+            new { firmaId, markaId },
+            iptalToken);
+        return adet > 0;
     }
 
     public async Task<bool> MarkaKodVarMiAsync(

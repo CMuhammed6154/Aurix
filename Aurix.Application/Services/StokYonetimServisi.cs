@@ -365,6 +365,18 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
             ctx.FirmaId, kaynakTipi, kaynakId, hareketTipi, iptalToken);
     }
 
+    public async Task<StokHareketDto?> KaynakHareketGetirAsync(
+        string kaynakTipi,
+        int kaynakId,
+        string hareketTipi,
+        CancellationToken iptalToken = default)
+    {
+        var ctx = BaglamAl();
+        var kayit = await _stokRepository.KaynakHareketGetirAsync(
+            ctx.FirmaId, kaynakTipi, kaynakId, hareketTipi, iptalToken);
+        return kayit is null ? null : HareketDetayDtoMap(kayit);
+    }
+
     private async Task<StokHareketDto> ManuelHareketAsync(
         StokHareketManuelDto dto,
         string hareketTipi,

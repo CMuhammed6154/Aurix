@@ -465,6 +465,44 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
         return adet > 0;
     }
 
+    public async Task<StokHareketDetaySatir?> KaynakHareketGetirAsync(
+        int firmaId,
+        string kaynakTipi,
+        int kaynakId,
+        string hareketTipi,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (kaynakId <= 0 || string.IsNullOrWhiteSpace(kaynakTipi) || string.IsNullOrWhiteSpace(hareketTipi))
+        {
+            return null;
+        }
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.TekVeyaVarsayilanAsync<StokHareketDetaySatir>(
+            """
+            SELECT h."Id", h."FirmaId", h."SubeId", sub."SubeAdi",
+                   h."UrunId", u."UrunNo", u."UrunAdi",
+                   h."HareketTipi", h."Miktar", h."Gram", h."HasGram",
+                   h."AyarId", ay."Ad" AS "AyarAdi",
+                   h."OncekiStok", h."SonrakiStok", h."IlgiliHareketId",
+                   h."HareketTarihi", h."Aciklama", h."KaynakTipi", h."KaynakId",
+                   h."OlusturanKullaniciId", h."OlusturmaTarihi"
+            FROM "StokHareket" h
+            INNER JOIN "Urun" u ON u."Id" = h."UrunId" AND u."FirmaId" = h."FirmaId"
+            LEFT JOIN "Subeler" sub ON sub."Id" = h."SubeId"
+            LEFT JOIN "Ayar" ay ON ay."Id" = h."AyarId"
+            WHERE h."FirmaId" = @firmaId
+              AND h."KaynakTipi" = @kaynakTipi
+              AND h."KaynakId" = @kaynakId
+              AND h."HareketTipi" = @hareketTipi
+            ORDER BY h."Id"
+            LIMIT 1
+            """,
+            new { firmaId, kaynakTipi, kaynakId, hareketTipi },
+            iptalToken);
+    }
+
     public async Task<IReadOnlyList<StokListeSatir>> UrunSubeBakiyeleriAsync(
         int firmaId,
         IReadOnlyList<int> yetkiliSubeIdleri,

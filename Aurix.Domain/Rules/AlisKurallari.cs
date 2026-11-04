@@ -212,6 +212,11 @@ public static class AlisKurallari
             throw new DomainDogrulamaException("Has gram negatif olamaz.");
         }
 
+        if (hasGram.HasValue && !gram.HasValue)
+        {
+            throw new DomainDogrulamaException("Has gram girildiğinde gram zorunludur.");
+        }
+
         if (gram.HasValue && hasGram.HasValue && hasGram.Value > gram.Value)
         {
             throw new DomainDogrulamaException("Has gram, gram değerinden büyük olamaz.");

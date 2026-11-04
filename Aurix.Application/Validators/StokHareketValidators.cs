@@ -15,6 +15,9 @@ public sealed class StokHareketManuelDtoValidator : AbstractValidator<StokHareke
         RuleFor(x => x.HasGram).GreaterThanOrEqualTo(0).When(x => x.HasGram.HasValue)
             .WithMessage("Has gram negatif olamaz.");
         RuleFor(x => x)
+            .Must(x => !x.HasGram.HasValue || x.Gram.HasValue)
+            .WithMessage("Has gram girildiğinde gram zorunludur.");
+        RuleFor(x => x)
             .Must(x => !x.Gram.HasValue || !x.HasGram.HasValue || x.HasGram.Value <= x.Gram.Value)
             .WithMessage("Has gram, gram değerinden büyük olamaz.");
         RuleFor(x => x.HareketTarihi).NotEmpty().WithMessage("Hareket tarihi zorunludur.");
@@ -36,6 +39,9 @@ public sealed class StokTransferDtoValidator : AbstractValidator<StokTransferDto
             .WithMessage("Gram negatif olamaz.");
         RuleFor(x => x.HasGram).GreaterThanOrEqualTo(0).When(x => x.HasGram.HasValue)
             .WithMessage("Has gram negatif olamaz.");
+        RuleFor(x => x)
+            .Must(x => !x.HasGram.HasValue || x.Gram.HasValue)
+            .WithMessage("Has gram girildiğinde gram zorunludur.");
         RuleFor(x => x)
             .Must(x => !x.Gram.HasValue || !x.HasGram.HasValue || x.HasGram.Value <= x.Gram.Value)
             .WithMessage("Has gram, gram değerinden büyük olamaz.");

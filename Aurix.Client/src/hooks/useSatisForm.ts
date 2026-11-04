@@ -282,6 +282,18 @@ export function useSatisForm(satisId?: number) {
       if (k.IndirimTutari && (indirim == null || indirim < 0)) {
         hatalar[`Kalem_${i}_IndirimTutari`] = 'İndirim geçersiz.'
       }
+      const gram = sayiOku(k.Gram)
+      const hasGram = sayiOku(k.HasGram)
+      if (k.Gram && (gram == null || gram < 0)) hatalar[`Kalem_${i}_Gram`] = 'Gram geçersiz.'
+      if (k.HasGram && (hasGram == null || hasGram < 0)) {
+        hatalar[`Kalem_${i}_HasGram`] = 'Has gram geçersiz.'
+      }
+      if (k.HasGram && !k.Gram) {
+        hatalar[`Kalem_${i}_Gram`] = 'Has gram girildiğinde gram zorunludur.'
+      }
+      if (gram != null && hasGram != null && hasGram > gram) {
+        hatalar[`Kalem_${i}_HasGram`] = 'Has gram, gram değerinden büyük olamaz.'
+      }
     })
 
     const aktifOdemeler = form.Odemeler.filter((o) => o.KasaId !== '' || o.Tutar.trim())

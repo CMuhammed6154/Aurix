@@ -7,6 +7,8 @@ import type { TableColumn } from '../../../components/ui'
 import {
   RAPOR_BOS_ACIKLAMA,
   RAPOR_BOS_BASLIK,
+  RAPOR_HATA_TABLO_ACIKLAMA,
+  RAPOR_HATA_TABLO_BASLIK,
   alan,
   paraFormat,
   raporOzelTarihDogrula,
@@ -150,8 +152,8 @@ function RaporUrunSayfa() {
           veriler={liste}
           anahtar={(r) => Number(alan(r, 'urunId', 'UrunId') ?? 0)}
           yukleniyorMu={yukleniyor}
-          bosBaslik={RAPOR_BOS_BASLIK}
-          bosAciklama={RAPOR_BOS_ACIKLAMA}
+          bosBaslik={hata ? RAPOR_HATA_TABLO_BASLIK : RAPOR_BOS_BASLIK}
+          bosAciklama={hata ? RAPOR_HATA_TABLO_ACIKLAMA : RAPOR_BOS_ACIKLAMA}
         />
         {toplamKayit > 0 ? (
           <div className="ax-sayfalama">

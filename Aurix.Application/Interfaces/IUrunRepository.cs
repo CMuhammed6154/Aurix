@@ -224,6 +224,9 @@ public interface IUrunRepository : IFirmaDbRepository<Urun>
 
     Task<bool> UrunGrubuGuncelleAsync(UrunGrubu kayit, CancellationToken iptalToken = default);
 
+    /// <summary>Firma içinde bu gruba bağlı ürün var mı (fiziksel silme engeli).</summary>
+    Task<bool> UrunGrubuKullaniliyorMuAsync(int firmaId, int urunGrubuId, CancellationToken iptalToken = default);
+
     Task<IReadOnlyList<Maden>> MadenleriGetirAsync(
         int firmaId,
         bool? aktifMi = true,
@@ -246,6 +249,9 @@ public interface IUrunRepository : IFirmaDbRepository<Urun>
         CancellationToken iptalToken = default);
 
     Task<Marka?> MarkaGetirAsync(int firmaId, int id, CancellationToken iptalToken = default);
+
+    /// <summary>Firma içinde bu markaya bağlı ürün var mı (fiziksel silme engeli).</summary>
+    Task<bool> MarkaKullaniliyorMuAsync(int firmaId, int markaId, CancellationToken iptalToken = default);
 
     Task<bool> MarkaKodVarMiAsync(
         int firmaId,

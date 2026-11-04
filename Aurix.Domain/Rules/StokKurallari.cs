@@ -40,6 +40,11 @@ public static class StokKurallari
             throw new DomainDogrulamaException("Stok has gram değeri negatif olamaz.");
         }
 
+        if (hasGram.HasValue && !gram.HasValue)
+        {
+            throw new DomainDogrulamaException("Has gram girildiğinde gram zorunludur.");
+        }
+
         if (gram.HasValue && hasGram.HasValue && hasGram.Value > gram.Value)
         {
             throw new DomainDogrulamaException("Has gram, gram değerinden büyük olamaz.");

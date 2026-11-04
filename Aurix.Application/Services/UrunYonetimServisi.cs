@@ -103,6 +103,8 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
                 dto.MadenId,
                 dto.AyarId,
                 dto.Taslar,
+                mevcutUrunGrubuId: null,
+                mevcutMarkaId: null,
                 iptalToken);
 
             var urunNo = await _urunRepository.SonrakiUrunNoUretAsync(ctx.FirmaId, iptalToken);
@@ -182,6 +184,8 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
                 dto.MadenId,
                 dto.AyarId,
                 dto.Taslar,
+                mevcutUrunGrubuId: urun.UrunGrubuId,
+                mevcutMarkaId: urun.MarkaId,
                 iptalToken);
 
             urun.BilgileriGuncelle(
@@ -388,6 +392,8 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
                 madenId: null,
                 ayarId: null,
                 taslar,
+                mevcutUrunGrubuId: null,
+                mevcutMarkaId: null,
                 iptalToken);
             await TaslariYazAsync(ctx.FirmaId, urunId, urun.UrunTipi, taslar, iptalToken);
             var adlar = await TanimAdlariYukleAsync(ctx.FirmaId, iptalToken);
@@ -840,7 +846,8 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
     }
 
     /// <summary>
-    /// Tanım FK'lerini doğrular; ayarın maden kimliğini döner (Domain uyumu için).
+    /// Tanım FK'lerini doğrular (tenant = firmaId); ayarın maden kimliğini döner.
+    /// Marka / ÜrünGrubu: yoksa red; pasif yalnızca mevcut bağlantı korunurken kabul.
     /// </summary>
     private async Task<int?> IliskileriDogrulaAsync(
         int firmaId,
@@ -851,26 +858,36 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
         int? madenId,
         int? ayarId,
         IReadOnlyList<UrunTasOlusturDto>? taslar,
+        int? mevcutUrunGrubuId,
+        int? mevcutMarkaId,
         CancellationToken iptalToken)
     {
         var tip = UrunTipi.Olustur(urunTipi);
 
         if (urunGrubuId is > 0)
         {
-            var gruplar = await _urunRepository.UrunGruplariniGetirAsync(firmaId, aktifMi: null, iptalToken);
-            if (gruplar.All(g => g.Id != urunGrubuId.Value))
+            var grup = await _urunRepository.UrunGrubuGetirAsync(firmaId, urunGrubuId.Value, iptalToken);
+            if (grup is null)
             {
                 throw new AurixValidationException("Seçilen ürün grubu bulunamadı.");
             }
+
+            var yeniSecim = mevcutUrunGrubuId is null or <= 0
+                || mevcutUrunGrubuId.Value != urunGrubuId.Value;
+            UrunGrubuKurallari.SecimIcinUygunOlmali(grup.AktifMi, yeniSecim);
         }
 
         if (markaId is > 0)
         {
-            var markalar = await _urunRepository.MarkalariGetirAsync(firmaId, aktifMi: null, iptalToken);
-            if (markalar.All(m => m.Id != markaId.Value))
+            var marka = await _urunRepository.MarkaGetirAsync(firmaId, markaId.Value, iptalToken);
+            if (marka is null)
             {
                 throw new AurixValidationException("Seçilen marka bulunamadı.");
             }
+
+            var yeniSecim = mevcutMarkaId is null or <= 0
+                || mevcutMarkaId.Value != markaId.Value;
+            MarkaKurallari.SecimIcinUygunOlmali(marka.AktifMi, yeniSecim);
         }
 
         if (birimId is > 0)
@@ -1034,6 +1051,12 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
                 ex.Message == UrunGrubuKurallari.KodTekrarMesaji ||
                 ex.Message == UrunKurallari.BarkodTekrarMesaji
                 => new AurixConflictException(ex.Message),
+            DomainKuralIhlaliException when
+                ex.Message == MarkaKurallari.PasifSecimMesaji ||
+                ex.Message == UrunGrubuKurallari.PasifSecimMesaji ||
+                ex.Message == MarkaKurallari.FizikselSilmeMesaji ||
+                ex.Message == UrunGrubuKurallari.FizikselSilmeMesaji
+                => new AurixValidationException(ex.Message),
             DomainKuralIhlaliException => new AurixBusinessException(ex.Message, HataKodlari.Business),
             _ => new AurixBusinessException(ex.Message)
         };

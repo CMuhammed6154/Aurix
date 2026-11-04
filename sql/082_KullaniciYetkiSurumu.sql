@@ -1,12 +1,19 @@
 -- =============================================================================
--- Aurix V1 — Düzeltme 14: Kullanici.YetkiSurumu (JWT stale yetki/şube engeli)
--- Bu dosyayı MANUEL çalıştırın. Agent SQL/migration ÇALIŞTIRMAZ.
+-- Aurix V1 — Kullanici.YetkiSurumu (JWT stale yetki/şube engeli)
+-- Düzeltme 31 / Düzeltme 39 — Bu dosyayı MANUEL çalıştırın.
+-- Agent SQL/migration ÇALIŞTIRMAZ.
 -- Firma DB (tenant). Gomulu eşdeğeri: 082_KullaniciYetkiSurumu
 -- =============================================================================
 -- Amaç: Access token içindeki YetkiSurumu claim ile DB sürümü karşılaştırılır.
 -- Rol / şube / yetki / pasif / şifre / logout değişince sürüm artar; eski JWT 401 olur.
 -- Refresh token'lar da iptal edilir (YetkiSurumuArtir / CikisYap).
+-- JWT tenant çözmez; Tenant Host / X-AltAlanAdi → Merkez DB ile kalır.
 -- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- Çalışma sırası: her Firma (tenant) DB'sinde ayrı ayrı çalıştırın.
+-- Risk: Düşük (idempotent ADD COLUMN). Mevcut satırlar DEFAULT 1 alır.
+-- -----------------------------------------------------------------------------
 
 -- -----------------------------------------------------------------------------
 -- A) KOLON KONTROLÜ (salt okuma)

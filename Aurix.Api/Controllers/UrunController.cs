@@ -267,7 +267,7 @@ public sealed class UrunController : ControllerBase
     [FirmaYetkiGerekli(YetkiKodlari.Urun.Goruntule)]
     [ProducesResponseType(typeof(IReadOnlyList<UrunGrubuDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<UrunGrubuDto>>> GruplariListele(
-        [FromQuery] bool? aktifMi = true,
+        [FromQuery] bool? aktifMi = null,
         CancellationToken iptalToken = default)
     {
         return Ok(await _servis.GruplariListeleAsync(aktifMi, iptalToken));
@@ -333,7 +333,7 @@ public sealed class UrunController : ControllerBase
     [FirmaYetkiGerekli(YetkiKodlari.Urun.Goruntule)]
     [ProducesResponseType(typeof(IReadOnlyList<MarkaDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<MarkaDto>>> MarkalariListele(
-        [FromQuery] bool? aktifMi = true,
+        [FromQuery] bool? aktifMi = null,
         CancellationToken iptalToken = default)
     {
         return Ok(await _servis.MarkalariListeleAsync(aktifMi, iptalToken));

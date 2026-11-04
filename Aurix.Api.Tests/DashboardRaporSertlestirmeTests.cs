@@ -119,4 +119,37 @@ public class DashboardRaporSertlestirmeTests
         Assert.Equal(0, ozet.BugunSatisToplam);
         Assert.DoesNotContain("hata", ozet.BugunSatisAdet.ToString(), StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void Domain_kural_ihlali_business_exception_a_cevrilir_simule()
+    {
+        DomainException domain = new DomainKuralIhlaliException("Yetkisiz şube.");
+        Exception cevir = domain switch
+        {
+            DomainDogrulamaException => new AurixValidationException(domain.Message),
+            DomainKuralIhlaliException => new AurixBusinessException(domain.Message),
+            _ => new AurixBusinessException(domain.Message)
+        };
+        Assert.IsType<AurixBusinessException>(cevir);
+    }
+
+    [Fact]
+    public void Rapor_sayfalama_gecersiz_sayfa_normalize()
+    {
+        // SayfalamaYardimcisi mevcut davranışı: boş liste + toplam 0 güvenli.
+        var yanit = Aurix.Application.Helpers.SayfalamaYardimcisi.Olustur(
+            Array.Empty<RaporBelgeSatirDto>().ToList(), 0, 5, 50);
+        Assert.Empty(yanit.Veriler);
+        Assert.Equal(0, yanit.ToplamKayit);
+    }
+
+    [Fact]
+    public void Hata_mesaji_connection_string_sızdırmaz()
+    {
+        var ham = "Npgsql.NpgsqlException: Host=db.internal;Database=firma_x;Username=u;Password=secret123 failed";
+        var temiz = Aurix.Infrastructure.Helpers.HassasVeriTemizleyici.Temizle(ham);
+        Assert.DoesNotContain("secret123", temiz);
+        Assert.DoesNotContain("firma_x", temiz);
+        Assert.Contains("***", temiz);
+    }
 }

@@ -321,6 +321,8 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                 foreach (var kalem in kalemler)
                 {
                     urunler.TryGetValue(kalem.UrunId, out var urun);
+                    var (gram, hasGram) = StokHareketKurallari.HareketAgirliklariniCoz(
+                        kalem.Miktar, kalem.Gram, kalem.HasGram, urun?.Gram, urun?.HasGram);
                     var hareket = StokHareket.Olustur(
                         firmaId,
                         alis.SubeId,
@@ -329,8 +331,8 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                         kalem.Miktar,
                         DateTime.UtcNow,
                         kullaniciId,
-                        kalem.Gram,
-                        kalem.HasGram,
+                        gram,
+                        hasGram,
                         $"Alış iptal {alis.AlisNo}",
                         StokHareketKaynakTipleri.Alis,
                         alis.Id,
@@ -556,6 +558,8 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                 throw new InvalidOperationException($"Ürün bulunamadı (Id={kalem.UrunId}).");
             }
 
+            var (gram, hasGram) = StokHareketKurallari.HareketAgirliklariniCoz(
+                kalem.Miktar, kalem.Gram, kalem.HasGram, urun.Gram, urun.HasGram);
             var hareket = StokHareket.Olustur(
                 alis.FirmaId,
                 alis.SubeId,
@@ -564,8 +568,8 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                 kalem.Miktar,
                 alis.AlisTarihi,
                 kullaniciId,
-                kalem.Gram,
-                kalem.HasGram,
+                gram,
+                hasGram,
                 $"Alış {alis.AlisNo}",
                 StokHareketKaynakTipleri.Alis,
                 alis.Id,
@@ -656,6 +660,8 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
         public int Id { get; set; }
         public int? AyarId { get; set; }
         public bool AktifMi { get; set; }
+        public decimal? Gram { get; set; }
+        public decimal? HasGram { get; set; }
     }
 
     private static async Task<Dictionary<int, UrunOzet>> UrunOzetleriniYukleAsync(
@@ -671,7 +677,7 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
 
         var liste = await kapsam.SorgulaAsync<UrunOzet>(
             """
-            SELECT "Id", "AyarId", "AktifMi"
+            SELECT "Id", "AyarId", "AktifMi", "Gram", "HasGram"
             FROM "Urun"
             WHERE "FirmaId" = @firmaId AND "Id" = ANY(@urunIds)
             """,

@@ -80,6 +80,14 @@ public interface IStokRepository : IFirmaDbRepository<Stok>
         string hareketTipi,
         CancellationToken iptalToken = default);
 
+    /// <summary>Kaynak + tip ile tek hareket (Tamir iadesi miktar/gram simetrisi).</summary>
+    Task<StokHareketDetaySatir?> KaynakHareketGetirAsync(
+        int firmaId,
+        string kaynakTipi,
+        int kaynakId,
+        string hareketTipi,
+        CancellationToken iptalToken = default);
+
     Task<IReadOnlyList<StokListeSatir>> UrunSubeBakiyeleriAsync(
         int firmaId,
         IReadOnlyList<int> yetkiliSubeIdleri,

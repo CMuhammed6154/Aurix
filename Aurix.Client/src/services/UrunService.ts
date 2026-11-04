@@ -483,9 +483,10 @@ async function tanimListeGetir<TApi, TUi>(
   return (liste ?? []).map(cevir)
 }
 
-export function urunGruplariniGetir(aktifMi = true) {
+export function urunGruplariniGetir(aktifMi: boolean | null = true) {
+  const q = aktifMi == null ? '' : `?aktifMi=${aktifMi}`
   return tanimListeGetir<{ id: number; ustGrupId?: number | null; kod: string; ad: string; siraNo: number; aktifMi: boolean }, UrunGrubu>(
-    `/api/urun/tanimlar/gruplar?aktifMi=${aktifMi}`,
+    `/api/urun/tanimlar/gruplar${q}`,
     (a) => ({
       Id: a.id,
       UstGrupId: a.ustGrupId,
@@ -527,9 +528,10 @@ export function birimleriGetir(aktifMi = true) {
   )
 }
 
-export function markalariGetir(aktifMi = true) {
+export function markalariGetir(aktifMi: boolean | null = true) {
+  const q = aktifMi == null ? '' : `?aktifMi=${aktifMi}`
   return tanimListeGetir<{ id: number; kod: string; ad: string; aktifMi: boolean }, Marka>(
-    `/api/urun/tanimlar/markalar?aktifMi=${aktifMi}`,
+    `/api/urun/tanimlar/markalar${q}`,
     (a) => ({ Id: a.id, Kod: a.kod, Ad: a.ad, AktifMi: a.aktifMi }),
   )
 }

@@ -34,10 +34,48 @@ public static class StokHareketKurallari
             throw new DomainDogrulamaException("Hareket has gram değeri negatif olamaz.");
         }
 
+        if (hasGram.HasValue && !gram.HasValue)
+        {
+            throw new DomainDogrulamaException("Has gram girildiğinde gram zorunludur.");
+        }
+
         if (gram.HasValue && hasGram.HasValue && hasGram.Value > gram.Value)
         {
             throw new DomainDogrulamaException("Has gram, gram değerinden büyük olamaz.");
         }
+    }
+
+    /// <summary>
+    /// Belge kaleminde gram yoksa, ürün kartındaki birim gram × miktar ile tamamlanır.
+    /// Adet-only (kartta gram yok) ürünlerde null kalır — mevcut model korunur.
+    /// </summary>
+    public static (decimal? Gram, decimal? HasGram) HareketAgirliklariniCoz(
+        decimal miktar,
+        decimal? kalemGram,
+        decimal? kalemHasGram,
+        decimal? urunKartGram,
+        decimal? urunKartHasGram)
+    {
+        if (miktar <= 0)
+        {
+            throw new DomainDogrulamaException("Hareket miktarı sıfırdan büyük olmalıdır.");
+        }
+
+        var gram = kalemGram;
+        var has = kalemHasGram;
+
+        if (!gram.HasValue && urunKartGram is > 0)
+        {
+            gram = decimal.Round(urunKartGram.Value * miktar, 4, MidpointRounding.AwayFromZero);
+        }
+
+        if (!has.HasValue && urunKartHasGram is > 0 && gram.HasValue)
+        {
+            has = decimal.Round(urunKartHasGram.Value * miktar, 4, MidpointRounding.AwayFromZero);
+        }
+
+        HareketMiktarlariniDogrula(miktar, gram, has);
+        return (gram, has);
     }
 
     public static void AciklamaDogrula(string? aciklama)

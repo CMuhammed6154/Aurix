@@ -6,6 +6,8 @@ import type { TableColumn } from '../../../components/ui'
 import {
   RAPOR_BOS_ACIKLAMA,
   RAPOR_BOS_BASLIK,
+  RAPOR_HATA_TABLO_ACIKLAMA,
+  RAPOR_HATA_TABLO_BASLIK,
   alan,
   paraFormat,
   raporOzelTarihDogrula,
@@ -263,9 +265,13 @@ function RaporStokSayfa() {
           }
           yukleniyorMu={yukleniyor}
           bosBaslik={
-            sekme === 'durum' ? 'Stok kaydı bulunamadı' : RAPOR_BOS_BASLIK
+            hata
+              ? RAPOR_HATA_TABLO_BASLIK
+              : sekme === 'durum'
+                ? 'Stok kaydı bulunamadı'
+                : RAPOR_BOS_BASLIK
           }
-          bosAciklama={RAPOR_BOS_ACIKLAMA}
+          bosAciklama={hata ? RAPOR_HATA_TABLO_ACIKLAMA : RAPOR_BOS_ACIKLAMA}
         />
         {toplamKayit > 0 ? (
           <div className="ax-sayfalama">

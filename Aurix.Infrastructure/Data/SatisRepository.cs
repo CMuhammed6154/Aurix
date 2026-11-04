@@ -321,6 +321,8 @@ public sealed class SatisRepository : FirmaDbRepositoryTemeli, ISatisRepository
                 foreach (var kalem in kalemler)
                 {
                     urunler.TryGetValue(kalem.UrunId, out var urun);
+                    var (gram, hasGram) = StokHareketKurallari.HareketAgirliklariniCoz(
+                        kalem.Miktar, kalem.Gram, kalem.HasGram, urun?.Gram, urun?.HasGram);
                     var hareket = StokHareket.Olustur(
                         firmaId,
                         satis.SubeId,
@@ -329,8 +331,8 @@ public sealed class SatisRepository : FirmaDbRepositoryTemeli, ISatisRepository
                         kalem.Miktar,
                         DateTime.UtcNow,
                         kullaniciId,
-                        kalem.Gram,
-                        kalem.HasGram,
+                        gram,
+                        hasGram,
                         $"Satış iptal {satis.SatisNo}",
                         StokHareketKaynakTipleri.Satis,
                         satis.Id,
@@ -556,6 +558,8 @@ public sealed class SatisRepository : FirmaDbRepositoryTemeli, ISatisRepository
                 throw new InvalidOperationException($"Ürün bulunamadı (Id={kalem.UrunId}).");
             }
 
+            var (gram, hasGram) = StokHareketKurallari.HareketAgirliklariniCoz(
+                kalem.Miktar, kalem.Gram, kalem.HasGram, urun.Gram, urun.HasGram);
             var hareket = StokHareket.Olustur(
                 satis.FirmaId,
                 satis.SubeId,
@@ -564,8 +568,8 @@ public sealed class SatisRepository : FirmaDbRepositoryTemeli, ISatisRepository
                 kalem.Miktar,
                 satis.SatisTarihi,
                 kullaniciId,
-                kalem.Gram,
-                kalem.HasGram,
+                gram,
+                hasGram,
                 $"Satış {satis.SatisNo}",
                 StokHareketKaynakTipleri.Satis,
                 satis.Id,
@@ -657,6 +661,8 @@ public sealed class SatisRepository : FirmaDbRepositoryTemeli, ISatisRepository
         public int Id { get; set; }
         public int? AyarId { get; set; }
         public bool AktifMi { get; set; }
+        public decimal? Gram { get; set; }
+        public decimal? HasGram { get; set; }
     }
 
     private static async Task<Dictionary<int, UrunOzet>> UrunOzetleriniYukleAsync(
@@ -672,7 +678,7 @@ public sealed class SatisRepository : FirmaDbRepositoryTemeli, ISatisRepository
 
         var liste = await kapsam.SorgulaAsync<UrunOzet>(
             """
-            SELECT "Id", "AyarId", "AktifMi"
+            SELECT "Id", "AyarId", "AktifMi", "Gram", "HasGram"
             FROM "Urun"
             WHERE "FirmaId" = @firmaId AND "Id" = ANY(@urunIds)
             """,

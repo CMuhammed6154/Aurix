@@ -147,6 +147,15 @@ export function useStokHareketForm(
     }
 
     if (
+      form.HasGram.trim() &&
+      hasGram != null &&
+      !Number.isNaN(hasGram) &&
+      (!form.Gram.trim() || gram === null)
+    ) {
+      hatalar.Gram = 'Has gram girildiğinde gram zorunludur.'
+    }
+
+    if (
       gram != null &&
       !Number.isNaN(gram) &&
       hasGram != null &&

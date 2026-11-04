@@ -84,10 +84,10 @@ export function useUrunForm(urunId?: number) {
     void (async () => {
       try {
         const [g, m, b, mk, t] = await Promise.all([
-          urunGruplariniGetir(true),
+          urunGruplariniGetir(null),
           madenleriGetir(true),
           birimleriGetir(true),
-          markalariGetir(true),
+          markalariGetir(null),
           tasTurleriniGetir(true),
         ])
         setGruplar(g)

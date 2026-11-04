@@ -103,7 +103,9 @@ function UrunFormKart({
   }))
   const grupSecenekleri: SelectOption[] = [
     { value: '', label: 'Seçiniz' },
-    ...gruplar.map((g) => ({ value: String(g.Id), label: g.Ad })),
+    ...gruplar
+      .filter((g) => g.AktifMi || g.Id === form.UrunGrubuId)
+      .map((g) => ({ value: String(g.Id), label: g.Ad })),
   ]
   const madenSecenekleri: SelectOption[] = [
     { value: '', label: 'Seçiniz' },
@@ -119,7 +121,9 @@ function UrunFormKart({
   ]
   const markaSecenekleri: SelectOption[] = [
     { value: '', label: 'Seçiniz' },
-    ...markalar.map((m) => ({ value: String(m.Id), label: m.Ad })),
+    ...markalar
+      .filter((m) => m.AktifMi || m.Id === form.MarkaId)
+      .map((m) => ({ value: String(m.Id), label: m.Ad })),
   ]
   const entegrasyonSecenekleri: SelectOption[] = URUN_ENTEGRASYON_DURUMLARI.map((d) => ({
     value: d.deger,

@@ -282,12 +282,12 @@ public sealed class TamirYonetimServisi : ITamirYonetimServisi
     /// </summary>
     private async Task TamirStokGirisUygulaAsync(Tamir kayit, CancellationToken iptalToken)
     {
-        var cikisVar = await _stokServisi.KaynakHareketVarMiAsync(
+        var cikis = await _stokServisi.KaynakHareketGetirAsync(
             StokHareketKaynakTipleri.Tamir,
             kayit.Id,
             StokHareketTipleri.TamirCikisi,
             iptalToken);
-        if (!cikisVar)
+        if (cikis is null)
         {
             return;
         }
@@ -302,17 +302,17 @@ public sealed class TamirYonetimServisi : ITamirYonetimServisi
             return;
         }
 
-        var urun = await _urunRepository.GetirAsync(kayit.FirmaId, kayit.UrunId, iptalToken);
+        // İade: çıkıştaki miktar/gram/has — ürün kartı değişmiş olsa bile simetri korunur.
         await _stokServisi.KaynakliHareketUygulaAsync(
             kayit.SubeId,
             kayit.UrunId,
             StokHareketTipleri.TamirGirisi,
             StokHareketKaynakTipleri.Tamir,
             kayit.Id,
-            miktar: 1,
+            miktar: cikis.Miktar,
             hareketTarihi: DateTime.UtcNow,
-            gram: urun?.Gram,
-            hasGram: urun?.HasGram,
+            gram: cikis.Gram,
+            hasGram: cikis.HasGram,
             aciklama: $"Tamir {kayit.TamirNo} stok iadesi",
             iptalToken);
     }
