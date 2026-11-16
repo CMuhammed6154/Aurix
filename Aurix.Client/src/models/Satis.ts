@@ -35,8 +35,12 @@ export type SatisKalem = {
   BirimFiyat: number
   IndirimTutari: number
   KdvOrani?: number | null
+  IscilikTutari: number
   SatirToplami: number
   SiraNo: number
+  /** Satılan malın maliyeti (COGS, TRY, C-18) — tamamlanmamış satışlarda null. */
+  Maliyet?: number | null
+  BrutKar?: number | null
 }
 
 export type SatisOdeme = {
@@ -46,6 +50,12 @@ export type SatisOdeme = {
   KasaAdi?: string | null
   Tutar: number
   ParaBirimi: string
+  /** Tahsilatın yansıdığı kasanın para birimi. */
+  KasaParaBirimi: string
+  /** Kasaya yansıyan tutar (KasaParaBirimi cinsinden). Dönüşüm yoksa Tutar ile aynıdır. */
+  KasaTutari: number
+  /** Dönüşümde kullanılan kur; para birimleri aynıysa null. */
+  KurDegeri?: number | null
   Aciklama: string
 }
 
@@ -79,6 +89,8 @@ export type SatisKalemOlustur = {
   BirimFiyat: number
   IndirimTutari: number
   KdvOrani?: number | null
+  /** Verilmezse ürün kartındaki işçilik tutarı kullanılır. */
+  IscilikTutari?: number | null
 }
 
 export type SatisOdemeOlustur = {
@@ -121,11 +133,12 @@ export function satisTamamlandiMi(durum: string): boolean {
   return durum === 'Tamamlandi'
 }
 
-/** Satır tutarı (görüntüleme) — miktar × birim fiyat − satır indirimi. */
+/** Satır tutarı (görüntüleme) — miktar × (birim fiyat + işçilik) − satır indirimi. */
 export function satisKalemSatirToplami(
   miktar: number,
   birimFiyat: number,
   indirimTutari: number,
+  iscilikTutari = 0,
 ): number {
-  return Math.max(0, miktar * birimFiyat - indirimTutari)
+  return Math.max(0, miktar * (birimFiyat + iscilikTutari) - indirimTutari)
 }

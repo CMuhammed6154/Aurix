@@ -7,6 +7,7 @@ import Dashboard from '../pages/firma/Dashboard'
 import Duyurular from '../pages/firma/Duyurular'
 import StokSayfa from '../pages/firma/stok/StokSayfa'
 import KasaSayfa from '../pages/firma/kasa/KasaSayfa'
+import BankaSayfa from '../pages/firma/banka/BankaSayfa'
 import CariDetay from '../pages/firma/cari/CariDetay'
 import CariForm from '../pages/firma/cari/CariForm'
 import CariListe from '../pages/firma/cari/CariListe'
@@ -32,7 +33,9 @@ import RaporSatisSayfa from '../pages/firma/raporlar/RaporSatisSayfa'
 import RaporStokSayfa from '../pages/firma/raporlar/RaporStokSayfa'
 import RaporTamirSayfa from '../pages/firma/raporlar/RaporTamirSayfa'
 import RaporUrunSayfa from '../pages/firma/raporlar/RaporUrunSayfa'
+import GorunumTercihi from '../pages/firma/profil/GorunumTercihi'
 import FirmaAyarlari from '../pages/firma/ayarlar/FirmaAyarlari'
+import MuhasebeEntegrasyonu from '../pages/firma/ayarlar/MuhasebeEntegrasyonu'
 import Kullanicilar from '../pages/firma/ayarlar/Kullanicilar'
 import Roller from '../pages/firma/ayarlar/Roller'
 import RolYetkileri from '../pages/firma/ayarlar/RolYetkileri'
@@ -51,6 +54,7 @@ export function ClientRotalari() {
         <Route path="/firma" element={<FirmaLayout />}>
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="yetkisiz" element={<Yetkisiz />} />
+          <Route path="profil/gorunum" element={<GorunumTercihi />} />
 
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.CARI} />}>
             <Route path="cari" element={<CariListe />} />
@@ -88,6 +92,9 @@ export function ClientRotalari() {
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KASA} />}>
             <Route path="kasa" element={<KasaSayfa />} />
           </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.BANKA} />}>
+            <Route path="banka" element={<BankaSayfa />} />
+          </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KUR} />}>
             <Route path="kur" element={<KurSayfa />} />
             <Route path="kur/yonetim" element={<KurYonetimSayfa />} />
@@ -112,6 +119,7 @@ export function ClientRotalari() {
             <Route path="duyurular" element={<Duyurular />} />
             <Route path="ayarlar" element={<Navigate to="/firma/ayarlar/firma" replace />} />
             <Route path="ayarlar/firma" element={<FirmaAyarlari />} />
+            <Route path="ayarlar/muhasebe" element={<MuhasebeEntegrasyonu />} />
             <Route path="ayarlar/kullanicilar" element={<Kullanicilar />} />
             <Route path="ayarlar/roller" element={<Roller />} />
             <Route path="ayarlar/roller/:id/yetkiler" element={<RolYetkileri />} />

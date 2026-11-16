@@ -276,7 +276,7 @@ function UrunSertifikaPaneli({
             </FormField>
           </div>
           <div className="ax-islem-grup ax-urun-tas__aksiyon">
-            <Button type="button" variant="outline" size="sm" onClick={() => setFormAcik(false)}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setFormAcik(false)}>
               Vazgeç
             </Button>
             <Button type="submit" variant="primary" size="sm">

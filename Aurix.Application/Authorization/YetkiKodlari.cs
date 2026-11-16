@@ -92,6 +92,20 @@ public static class YetkiKodlari
         public const string Transfer = "Kasa.Transfer";
     }
 
+    public static class Banka
+    {
+        public const string Goruntule = "Banka.Goruntule";
+        public const string Ekle = "Banka.Ekle";
+        public const string Guncelle = "Banka.Guncelle";
+        public const string Sil = "Banka.Sil";
+        /// <summary>Banka hesabı hareket geçmişi görüntüleme.</summary>
+        public const string HareketGoruntule = "Banka.HareketGoruntule";
+        /// <summary>Gelen/giden havale, tahsilat, ödeme, açılış, düzeltme hareketi.</summary>
+        public const string Hareket = "Banka.Hareket";
+        /// <summary>Banka hesapları arası transfer.</summary>
+        public const string Transfer = "Banka.Transfer";
+    }
+
     public static class Kur
     {
         public const string Goruntule = "Kur.Goruntule";
@@ -130,7 +144,7 @@ public static class YetkiKodlari
     /// <summary>V1 ERP modül adları (Yetki + Lisans eşlemesi).</summary>
     public static readonly string[] ErpModuller =
     [
-        "Cari", "Stok", "Alis", "Satis", "Kasa", "Kur", "Rapor", "Urun", "Tamir", "Dashboard", "Ayarlar"
+        "Cari", "Stok", "Alis", "Satis", "Kasa", "Banka", "Kur", "Rapor", "Urun", "Tamir", "Dashboard", "Ayarlar"
     ];
 
     /// <summary>Temel ERP yetki kataloğu (dokümantasyon / test / seed doğrulama).</summary>
@@ -145,6 +159,8 @@ public static class YetkiKodlari
         Satis.Goruntule, Satis.Ekle, Satis.Guncelle, Satis.Sil, Satis.Olustur, Satis.Iptal,
         Kasa.Goruntule, Kasa.Ekle, Kasa.Guncelle, Kasa.Sil,
         Kasa.HareketGoruntule, Kasa.Hareket, Kasa.Transfer,
+        Banka.Goruntule, Banka.Ekle, Banka.Guncelle, Banka.Sil,
+        Banka.HareketGoruntule, Banka.Hareket, Banka.Transfer,
         Kur.Goruntule, Kur.Ekle, Kur.Guncelle, Kur.Sil, Kur.GecmisGoruntule,
         Rapor.Goruntule, Rapor.Satis, Rapor.Alis, Rapor.Kasa, Rapor.Stok, Rapor.Cari, Rapor.Urun, Rapor.Tamir
     ];
@@ -167,6 +183,11 @@ public static class YetkiKodlari
             if (sayfa == "KASA")
             {
                 yield return Kasa.HareketGoruntule;
+            }
+
+            if (sayfa == "BANKA")
+            {
+                yield return Banka.HareketGoruntule;
             }
 
             if (sayfa == "KUR")
@@ -205,6 +226,12 @@ public static class YetkiKodlari
             {
                 yield return Kasa.Hareket;
                 yield return Kasa.Transfer;
+            }
+
+            if (sayfa == "BANKA")
+            {
+                yield return Banka.Hareket;
+                yield return Banka.Transfer;
             }
 
             if (sayfa == "CARI")
@@ -308,6 +335,18 @@ public static class YetkiKodlari
                     }
                 }
 
+                if (modul.Equals("Banka", StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return Banka.Hareket;
+                    yield return Banka.Transfer;
+                    yield return Banka.HareketGoruntule;
+                    if (aksiyon.Equals("HareketGoruntule", StringComparison.OrdinalIgnoreCase))
+                    {
+                        yield return Banka.Goruntule;
+                        yield return $"{sayfa}_GORUNTULE";
+                    }
+                }
+
                 if (modul.Equals("Kur", StringComparison.OrdinalIgnoreCase))
                 {
                     yield return Kur.GecmisGoruntule;
@@ -371,6 +410,11 @@ public static class YetkiKodlari
                 yield return Kur.GecmisGoruntule;
             }
 
+            if (sayfa.Equals("BANKA", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return Banka.HareketGoruntule;
+            }
+
             if (sayfa.Equals("RAPOR", StringComparison.OrdinalIgnoreCase))
             {
                 yield return Rapor.Satis;
@@ -399,6 +443,13 @@ public static class YetkiKodlari
                 yield return Kasa.Hareket;
                 yield return Kasa.Transfer;
                 yield return Kasa.HareketGoruntule;
+            }
+
+            if (sayfa.Equals("BANKA", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return Banka.Hareket;
+                yield return Banka.Transfer;
+                yield return Banka.HareketGoruntule;
             }
 
             if (sayfa.Equals("KUR", StringComparison.OrdinalIgnoreCase))
@@ -468,6 +519,7 @@ public static class YetkiKodlari
             "SATIS" => "Satis",
             "ALIS" => "Alis",
             "KASA" => "Kasa",
+            "BANKA" => "Banka",
             "KUR" => "Kur",
             "RAPOR" => "Rapor",
             "DASHBOARD" => "Dashboard",
@@ -487,6 +539,7 @@ public static class YetkiKodlari
             "SATIS" => "SATIS",
             "ALIS" => "ALIS",
             "KASA" => "KASA",
+            "BANKA" => "BANKA",
             "KUR" => "KUR",
             "RAPOR" => "RAPOR",
             "DASHBOARD" => "DASHBOARD",

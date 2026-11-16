@@ -95,6 +95,9 @@ public sealed class AlisKalemSatir
     public decimal BirimFiyat { get; set; }
     public decimal IndirimTutari { get; set; }
     public decimal? KdvOrani { get; set; }
+    public decimal IscilikTutari { get; set; }
+    public decimal TasMaliyeti { get; set; }
+    public decimal DigerMaliyet { get; set; }
     public decimal SatirToplami { get; set; }
     public int SiraNo { get; set; }
 }
@@ -103,6 +106,9 @@ public sealed class AlisOdemeSatir
 {
     public int Id { get; set; }
     public string OdemeTipi { get; set; } = string.Empty;
+    public string KasaParaBirimi { get; set; } = string.Empty;
+    public decimal KasaTutari { get; set; }
+    public decimal? KurDegeri { get; set; }
     public int KasaId { get; set; }
     public string? KasaAdi { get; set; }
     public decimal Tutar { get; set; }

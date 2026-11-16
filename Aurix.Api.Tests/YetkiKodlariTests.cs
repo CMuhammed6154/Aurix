@@ -27,7 +27,42 @@ public class YetkiKodlariTests
         Assert.Contains(YetkiKodlari.Kasa.Goruntule, YetkiKodlari.ErpYetkiKatalogu);
         Assert.Contains(YetkiKodlari.Kasa.Hareket, YetkiKodlari.ErpYetkiKatalogu);
         Assert.Contains(YetkiKodlari.Kasa.Transfer, YetkiKodlari.ErpYetkiKatalogu);
+        Assert.Contains(YetkiKodlari.Banka.Goruntule, YetkiKodlari.ErpYetkiKatalogu);
+        Assert.Contains(YetkiKodlari.Banka.Hareket, YetkiKodlari.ErpYetkiKatalogu);
+        Assert.Contains(YetkiKodlari.Banka.Transfer, YetkiKodlari.ErpYetkiKatalogu);
         Assert.Contains(YetkiKodlari.Rapor.Goruntule, YetkiKodlari.ErpYetkiKatalogu);
+    }
+
+    [Fact]
+    public void ErpModuller_banka_icerir()
+    {
+        Assert.Contains("Banka", YetkiKodlari.ErpModuller);
+    }
+
+    [Fact]
+    public void SayfadanUret_banka_hareket_ve_transfer_ekler()
+    {
+        var kodlar = YetkiKodlari.SayfadanUret("BANKA", gorebilirMi: true, degistirebilirMi: true).ToList();
+        Assert.Contains(YetkiKodlari.Banka.Goruntule, kodlar);
+        Assert.Contains(YetkiKodlari.Banka.HareketGoruntule, kodlar);
+        Assert.Contains(YetkiKodlari.Banka.Hareket, kodlar);
+        Assert.Contains(YetkiKodlari.Banka.Transfer, kodlar);
+        Assert.Contains("BANKA_DUZENLE", kodlar);
+    }
+
+    [Fact]
+    public void Esdegerler_banka_hareket_goruntule()
+    {
+        var es = YetkiKodlari.Esdegerler(YetkiKodlari.Banka.HareketGoruntule).ToList();
+        Assert.Contains(YetkiKodlari.Banka.Goruntule, es);
+        Assert.Contains("BANKA_GORUNTULE", es);
+    }
+
+    [Fact]
+    public void ModulAdiAl_banka()
+    {
+        Assert.Equal("Banka", YetkiKodlari.ModulAdiAl(YetkiKodlari.Banka.Ekle));
+        Assert.Equal("Banka", YetkiKodlari.ModulAdiAl("BANKA_DUZENLE"));
     }
 
     [Fact]
@@ -106,5 +141,15 @@ public class LisansModulYardimcisiTests
         Assert.True(LisansModulYardimcisi.ModulAktifMi(liste, "Cari"));
         Assert.True(LisansModulYardimcisi.YetkiIcinModulAktifMi(liste, YetkiKodlari.Satis.Olustur));
         Assert.False(LisansModulYardimcisi.ModulAktifMi(liste, "Stok"));
+    }
+
+    [Fact]
+    public void Banka_varsayilan_modullerde_ve_lisansla_kisitlanabilir()
+    {
+        Assert.Contains("Banka", LisansModulYardimcisi.VarsayilanModuller);
+
+        var liste = new[] { "Cari", "Kasa" };
+        Assert.False(LisansModulYardimcisi.ModulAktifMi(liste, "Banka"));
+        Assert.True(LisansModulYardimcisi.YetkiIcinModulAktifMi([.. liste, "Banka"], YetkiKodlari.Banka.Hareket));
     }
 }

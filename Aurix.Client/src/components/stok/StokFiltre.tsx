@@ -1,5 +1,6 @@
-import { DatePicker, Input, Select } from '../ui'
+import { AramaKutusu, DatePicker, Select } from '../ui'
 import type { SelectOption } from '../ui'
+import { sinifBirlestir } from '../../utils/sinifBirlestir'
 import type { FirmaSubeOzet } from '../../models/FirmaOturum'
 import type { UrunListe } from '../../models/Urun'
 import { STOK_HAREKET_TIPLERI } from '../../models/Stok'
@@ -57,28 +58,32 @@ function StokFiltre({
 
   return (
     <div className="ax-filtre-satir ax-stok-filtre">
-      <div className="ax-stok-filtre__sekmeler" role="tablist" aria-label="Stok görünümü">
+      <div className="ax-tabs ax-tabs--gömülü" role="tablist" aria-label="Stok görünümü">
         <button
           type="button"
-          className={sekme === 'bakiye' ? 'ax-btn ax-btn--primary' : 'ax-btn ax-btn--secondary'}
+          role="tab"
+          aria-selected={sekme === 'bakiye'}
+          className={sinifBirlestir('ax-tabs__btn', sekme === 'bakiye' && 'ax-tabs__btn--active')}
           onClick={() => onSekme('bakiye')}
         >
           Stok durumu
         </button>
         <button
           type="button"
-          className={sekme === 'hareket' ? 'ax-btn ax-btn--primary' : 'ax-btn ax-btn--secondary'}
+          role="tab"
+          aria-selected={sekme === 'hareket'}
+          className={sinifBirlestir('ax-tabs__btn', sekme === 'hareket' && 'ax-tabs__btn--active')}
           onClick={() => onSekme('hareket')}
         >
           Hareketler
         </button>
       </div>
       {sekme === 'bakiye' ? (
-        <Input
+        <AramaKutusu
           className="ax-stok-filtre__arama"
           placeholder="Ürün no veya adı…"
           value={arama}
-          onChange={(e) => onArama(e.target.value)}
+          onChange={onArama}
           aria-label="Stok ara"
         />
       ) : (

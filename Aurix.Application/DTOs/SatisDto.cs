@@ -50,8 +50,11 @@ public sealed class SatisKalemDto
     public decimal BirimFiyat { get; set; }
     public decimal IndirimTutari { get; set; }
     public decimal? KdvOrani { get; set; }
+    public decimal IscilikTutari { get; set; }
     public decimal SatirToplami { get; set; }
     public int SiraNo { get; set; }
+    public decimal? Maliyet { get; set; }
+    public decimal? BrutKar { get; set; }
 }
 
 public sealed class SatisOdemeDto
@@ -62,6 +65,12 @@ public sealed class SatisOdemeDto
     public string? KasaAdi { get; set; }
     public decimal Tutar { get; set; }
     public string ParaBirimi { get; set; } = string.Empty;
+    /// <summary>Tahsilatın yansıdığı kasanın para birimi.</summary>
+    public string KasaParaBirimi { get; set; } = string.Empty;
+    /// <summary>Kasaya yansıyan tutar (KasaParaBirimi cinsinden).</summary>
+    public decimal KasaTutari { get; set; }
+    /// <summary>Dönüşümde kullanılan kur; para birimleri aynıysa null.</summary>
+    public decimal? KurDegeri { get; set; }
     public string Aciklama { get; set; } = string.Empty;
 }
 
@@ -87,6 +96,8 @@ public sealed class SatisKalemOlusturDto
     public decimal BirimFiyat { get; set; }
     public decimal IndirimTutari { get; set; }
     public decimal? KdvOrani { get; set; }
+    /// <summary>Verilmezse ürün kartındaki işçilik tutarı kullanılır (kaleme sabitlenir).</summary>
+    public decimal? IscilikTutari { get; set; }
 }
 
 public sealed class SatisOdemeOlusturDto

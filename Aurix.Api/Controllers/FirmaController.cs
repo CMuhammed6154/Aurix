@@ -66,17 +66,6 @@ public class FirmaController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<FirmaDto>> Olustur([FromBody] FirmaOlusturDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.FirmaAdi) ||
-            string.IsNullOrWhiteSpace(dto.AltAlanAdi) ||
-            string.IsNullOrWhiteSpace(dto.IlkSubeAdi) ||
-            string.IsNullOrWhiteSpace(dto.YoneticiAdSoyad) ||
-            string.IsNullOrWhiteSpace(dto.YoneticiEmail) ||
-            string.IsNullOrWhiteSpace(dto.YoneticiSifre) ||
-            dto.LisansPaketiId == Guid.Empty)
-        {
-            return BadRequest("FirmaAdi, AltAlanAdi, LisansPaketiId, IlkSubeAdi ve ilk yönetici (AdSoyad, Email, Sifre) zorunludur.");
-        }
-
         var (firma, hata) = await _firmaOlusturmaServisi.OlusturAsync(dto);
         if (hata is not null)
         {
@@ -95,13 +84,6 @@ public class FirmaController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult<FirmaDto>> Guncelle(int id, [FromBody] FirmaGuncelleDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.FirmaAdi) ||
-            string.IsNullOrWhiteSpace(dto.AltAlanAdi) ||
-            string.IsNullOrWhiteSpace(dto.VeritabaniAdi))
-        {
-            return BadRequest("FirmaAdi, AltAlanAdi ve VeritabaniAdi zorunludur.");
-        }
-
         var firma = await _firmaYonetimServisi.GuncelleAsync(id, dto);
         if (firma is null)
         {

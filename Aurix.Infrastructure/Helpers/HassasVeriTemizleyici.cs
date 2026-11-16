@@ -8,7 +8,7 @@ namespace Aurix.Infrastructure.Helpers;
 public static class HassasVeriTemizleyici
 {
     private static readonly Regex AnahtarDegerDeseni = new(
-        @"\b(password|pwd|sifre|şifre|secret|secretkey|token|refreshtoken|accesstoken|authorization|bearer|apikey|api_key|connectionstring|baglantidizesi|pgpassword|adminsecret|firmasecret)\b\s*[=:]\s*([^\s;,""']+)",
+        @"[""']?\b(password|pwd|sifre|şifre|secret|secretkey|token|refreshtoken|accesstoken|authorization|bearer|apikey|api_key|connectionstring|baglantidizesi|pgpassword|adminsecret|firmasecret)\b[""']?\s*[=:]\s*[""']?([^\s;,""']+)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex ConnectionParcaDeseni = new(
@@ -30,6 +30,63 @@ public static class HassasVeriTemizleyici
     private static readonly Regex UnixYolDeseni = new(
         @"/(?:home|var|etc|opt|usr|Users)/[^\s""']+",
         RegexOptions.Compiled);
+
+    /// <summary>
+    /// Query string'te değeri maskelenmesi gereken parametre adları (normalize edilmiş hal: küçük
+    /// harf, "_" ve "-" olmadan). Örn. "Access_Token", "ACCESS-TOKEN" ve "accessToken" hepsi
+    /// "accesstoken" anahtarına normalize olur.
+    /// </summary>
+    private static readonly HashSet<string> HassasSorguAnahtarlari = new(StringComparer.Ordinal)
+    {
+        "token", "accesstoken", "refreshtoken", "idtoken",
+        "password", "pwd", "sifre", "şifre",
+        "secret", "secretkey", "clientsecret",
+        "apikey", "authorization", "bearer", "code",
+    };
+
+    private static string SorguAnahtariNormalize(string anahtar) =>
+        anahtar.Replace("_", string.Empty).Replace("-", string.Empty).ToLowerInvariant();
+
+    /// <summary>
+    /// URL yolu + query string'ini loglamaya hazırlar: hassas query parametrelerinin DEĞERİNİ
+    /// "***" ile maskeler; anahtar adını ve hassas olmayan parametreleri olduğu gibi bırakır.
+    /// Orijinal request nesnesini değiştirmez — yalnızca loglama için ayrı bir metin üretir.
+    /// </summary>
+    public static string UrlTemizle(string? yolVeSorgu)
+    {
+        if (string.IsNullOrEmpty(yolVeSorgu))
+        {
+            return string.Empty;
+        }
+
+        var soruIndex = yolVeSorgu.IndexOf('?');
+        if (soruIndex < 0 || soruIndex == yolVeSorgu.Length - 1)
+        {
+            return yolVeSorgu;
+        }
+
+        var yol = yolVeSorgu[..soruIndex];
+        var sorgu = yolVeSorgu[(soruIndex + 1)..];
+
+        var parcalar = sorgu.Split('&');
+        for (var i = 0; i < parcalar.Length; i++)
+        {
+            var parca = parcalar[i];
+            var esIndex = parca.IndexOf('=');
+            if (esIndex < 0)
+            {
+                continue;
+            }
+
+            var anahtar = parca[..esIndex];
+            if (HassasSorguAnahtarlari.Contains(SorguAnahtariNormalize(anahtar)))
+            {
+                parcalar[i] = $"{anahtar}=***";
+            }
+        }
+
+        return $"{yol}?{string.Join('&', parcalar)}";
+    }
 
     public static string Temizle(string? metin)
     {

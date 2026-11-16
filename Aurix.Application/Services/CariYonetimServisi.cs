@@ -123,9 +123,6 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
                 dto.Telefon2,
                 dto.Email,
                 dto.WebSitesi,
-                dto.MuhasebeKodu,
-                dto.DisSistemId,
-                dto.EntegrasyonDurumu,
                 dto.CariGrubuId,
                 dto.OzelKod1,
                 dto.OzelKod2,
@@ -175,9 +172,6 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
                 dto.Telefon2,
                 dto.Email,
                 dto.WebSitesi,
-                dto.MuhasebeKodu,
-                dto.DisSistemId,
-                dto.EntegrasyonDurumu,
                 dto.CariGrubuId,
                 dto.OzelKod1,
                 dto.OzelKod2,
@@ -613,7 +607,6 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         VergiNumarasi = c.VergiNumarasi,
         CariGrubuId = c.CariGrubuId,
         CariGrubuAdi = GrupAdiAl(grupAdlari, c.CariGrubuId),
-        EntegrasyonDurumu = c.EntegrasyonDurumu,
         AktifMi = c.AktifMi
     };
 
@@ -640,9 +633,6 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         Telefon2 = c.Telefon2,
         Email = c.Email,
         WebSitesi = c.WebSitesi,
-        MuhasebeKodu = c.MuhasebeKodu,
-        DisSistemId = c.DisSistemId,
-        EntegrasyonDurumu = c.EntegrasyonDurumu,
         CariGrubuId = c.CariGrubuId,
         CariGrubuAdi = GrupAdiAl(grupAdlari, c.CariGrubuId),
         OzelKod1 = c.OzelKod1,

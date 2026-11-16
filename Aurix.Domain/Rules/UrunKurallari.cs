@@ -67,6 +67,20 @@ public static class UrunKurallari
     public static void UrunTipiDogrula(string? urunTipi) =>
         _ = UrunTipi.Olustur(urunTipi);
 
+    /// <summary>
+    /// HasGram'ı sunucu tarafında üretir — istemciden gelen değer asla kullanılmaz.
+    /// Gram veya milyem yoksa (metal bilgisi uygulanmıyor / ayar seçilmemiş) null döner.
+    /// </summary>
+    public static decimal? HasGramHesapla(decimal? gram, decimal? milyem)
+    {
+        if (!gram.HasValue || !milyem.HasValue)
+        {
+            return null;
+        }
+
+        return KurKurallari.HasHesapla(gram.Value, milyem.Value);
+    }
+
     public static void GramHasIscilikDogrula(
         decimal? gram,
         decimal? hasGram,

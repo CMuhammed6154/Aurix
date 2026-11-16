@@ -44,8 +44,10 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                 ? KimlikYardimcisi.KullaniciIdAl(user)
                 : KimlikYardimcisi.SistemYoneticisiIdAl(user);
 
+            // Önce hassas query parametreleri maskelenir, ardından kırpılır — aksi halde kırpma
+            // bir token'ı yarıda kesip maskelemeden önce sızdırabilir.
             var requestUrl = HassasVeriTemizleyici.Truncate(
-                $"{httpContext.Request.Path}{httpContext.Request.QueryString}",
+                HassasVeriTemizleyici.UrlTemizle($"{httpContext.Request.Path}{httpContext.Request.QueryString}"),
                 500);
 
             await hataLogService.KaydetAsync(new HataLog
@@ -147,7 +149,10 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
     private static string KullaniciMesaji(int status, string mesaj)
     {
-        if (status >= 500)
+        // Yalnızca gerçek/sınıflandırılamayan 500 (System fallback) genel mesaja düşürülür.
+        // Diğer 5xx'ler (örn. 502 dış servis hatası) zaten AurixException ile yazar tarafından
+        // güvenli şekilde yazılmış mesajlar taşır — stack trace/SQL/bağlantı bilgisi içermez.
+        if (status == StatusCodes.Status500InternalServerError)
         {
             return "Beklenmeyen bir hata oluştu.";
         }

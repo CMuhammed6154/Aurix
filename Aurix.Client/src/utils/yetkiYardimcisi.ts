@@ -7,6 +7,7 @@ export const SayfaKodlari = {
   ALIS: 'ALIS',
   SATIS: 'SATIS',
   KASA: 'KASA',
+  BANKA: 'BANKA',
   KUR: 'KUR',
   RAPOR: 'RAPOR',
   AYARLAR: 'AYARLAR',
@@ -102,6 +103,15 @@ export function yetkiEsdegerleri(kod: string): string[] {
           sonuc.add(`${sayfa}_GORUNTULE`)
         }
       }
+      if (modul === 'Banka') {
+        sonuc.add('Banka.Hareket')
+        sonuc.add('Banka.Transfer')
+        sonuc.add('Banka.HareketGoruntule')
+        if (aksiyon === 'HareketGoruntule') {
+          sonuc.add('Banka.Goruntule')
+          sonuc.add(`${sayfa}_GORUNTULE`)
+        }
+      }
       if (modul === 'Kur') {
         sonuc.add('Kur.GecmisGoruntule')
         if (aksiyon === 'GecmisGoruntule') {
@@ -168,6 +178,11 @@ export function yetkiEsdegerleri(kod: string): string[] {
       sonuc.add('Kasa.Transfer')
       sonuc.add('Kasa.HareketGoruntule')
     }
+    if (sayfa === 'BANKA') {
+      sonuc.add('Banka.Hareket')
+      sonuc.add('Banka.Transfer')
+      sonuc.add('Banka.HareketGoruntule')
+    }
     if (sayfa === 'KUR') {
       sonuc.add('Kur.GecmisGoruntule')
     }
@@ -219,6 +234,38 @@ export function sayfaDegistirebilirMi(
   )
 }
 
+/**
+ * Firmanın lisans paketi bu sayfanın modülünü kapsıyor mu? (C-14)
+ * Boş/tanımsız modül listesi = kısıt yok (backend LisansModulYardimcisi.ModulAktifMi ile aynı kural).
+ * Gerçek erişim denetimi backend'de yapılır; bu yalnızca menü/ekran görünürlüğü içindir.
+ */
+export function modulLisansliMi(
+  moduller: string[] | undefined | null,
+  sayfaKodu: string,
+): boolean {
+  if (!moduller || moduller.length === 0) {
+    return true
+  }
+  const modul = sayfaModulAdi(sayfaKodu)
+  return moduller.some((m) => m.trim().toLowerCase() === modul.toLowerCase())
+}
+
+/**
+ * Rol yetkisi VE firma lisans modülü — ikisi de bağımsız sağlanmalı (C-14, madde 6).
+ * yoneticiMi rol kontrolünü atlatabilir ama lisans modül kontrolünü ASLA atlatmaz.
+ */
+export function sayfaErisilebilirMi(
+  yetkiler: string[] | undefined | null,
+  moduller: string[] | undefined | null,
+  sayfaKodu: string,
+  yoneticiMi = false,
+): boolean {
+  if (!modulLisansliMi(moduller, sayfaKodu)) {
+    return false
+  }
+  return yoneticiMi || sayfaGorebilirMi(yetkiler, sayfaKodu)
+}
+
 export function yetkiVarMi(yetkiler: string[] | undefined | null, kod: string): boolean {
   if (!yetkiler || yetkiler.length === 0) {
     return false
@@ -237,6 +284,7 @@ function sayfaModulAdi(sayfaKodu: string): string {
     SATIS: 'Satis',
     ALIS: 'Alis',
     KASA: 'Kasa',
+    BANKA: 'Banka',
     KUR: 'Kur',
     RAPOR: 'Rapor',
     DASHBOARD: 'Dashboard',
@@ -306,6 +354,15 @@ export const YetkiKodlari = {
     HareketGoruntule: 'Kasa.HareketGoruntule',
     Hareket: 'Kasa.Hareket',
     Transfer: 'Kasa.Transfer',
+  },
+  Banka: {
+    Goruntule: 'Banka.Goruntule',
+    Ekle: 'Banka.Ekle',
+    Guncelle: 'Banka.Guncelle',
+    Sil: 'Banka.Sil',
+    HareketGoruntule: 'Banka.HareketGoruntule',
+    Hareket: 'Banka.Hareket',
+    Transfer: 'Banka.Transfer',
   },
   Kur: {
     Goruntule: 'Kur.Goruntule',

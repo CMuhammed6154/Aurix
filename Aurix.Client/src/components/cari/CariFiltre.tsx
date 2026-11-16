@@ -1,4 +1,4 @@
-import { Input, Select } from '../ui'
+import { AramaKutusu, Select } from '../ui'
 import type { SelectOption } from '../ui'
 import { CARI_TIPLERI } from '../../models/Cari'
 import type { CariDurumFiltresi, CariTipFiltresi } from '../../hooks/useCariler'
@@ -33,11 +33,11 @@ function CariFiltre({
 }: Props) {
   return (
     <div className="ax-filtre-satir ax-cari-filtre">
-      <Input
+      <AramaKutusu
         className="ax-cari-filtre__arama"
         placeholder="Cari no, ad, firma, vergi no, telefon…"
         value={arama}
-        onChange={(e) => onArama(e.target.value)}
+        onChange={onArama}
         aria-label="Cari ara"
       />
       <Select

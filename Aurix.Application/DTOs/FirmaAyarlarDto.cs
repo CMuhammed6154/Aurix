@@ -66,15 +66,6 @@ public class FirmaRolGuncelleDto
     public bool AktifMi { get; set; } = true;
 }
 
-public class FirmaYetkiDto
-{
-    public int Id { get; set; }
-    public string SayfaKodu { get; set; } = string.Empty;
-    public string SayfaAdi { get; set; } = string.Empty;
-    public int SiraNo { get; set; }
-    public bool AktifMi { get; set; }
-}
-
 public class FirmaRolSayfaYetkiDto
 {
     public int SayfaId { get; set; }

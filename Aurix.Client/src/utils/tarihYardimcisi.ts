@@ -15,5 +15,6 @@ export function tarihSaatGoster(deger?: string | null): string {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'Europe/Istanbul',
   }).format(tarih)
 }

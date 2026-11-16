@@ -60,7 +60,10 @@ public class HataLogService : IHataLogService
     {
         kayit.HataMesaji = HassasVeriTemizleyici.Temizle(kayit.HataMesaji);
         kayit.StackTrace = HassasVeriTemizleyici.Temizle(kayit.StackTrace);
-        kayit.RequestUrl = HassasVeriTemizleyici.Truncate(kayit.RequestUrl, 500);
+        // Çağıran taraf zaten maskelemiş olabilir (idempotent); burada son güvenlik katmanı olarak
+        // tekrar uygulanır — kayıt DB'ye yazılmadan önceki son nokta.
+        kayit.RequestUrl = HassasVeriTemizleyici.Truncate(
+            HassasVeriTemizleyici.UrlTemizle(kayit.RequestUrl), 500);
         kayit.HttpMethod = HassasVeriTemizleyici.Truncate(kayit.HttpMethod, 20);
         kayit.IpAdresi = HassasVeriTemizleyici.Truncate(kayit.IpAdresi, 100);
         kayit.HataKodu = HassasVeriTemizleyici.Truncate(kayit.HataKodu, 50);

@@ -87,7 +87,7 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
             $"""
             SELECT s."Id", s."UrunId", u."UrunNo", u."UrunAdi",
                    s."SubeId", sub."SubeAdi",
-                   s."Miktar", s."Gram", s."HasGram"
+                   s."Miktar", s."Gram", s."HasGram", s."BirimMaliyet"
             FROM "Stok" s
             INNER JOIN "Urun" u ON u."Id" = s."UrunId" AND u."FirmaId" = s."FirmaId"
             LEFT JOIN "Subeler" sub ON sub."Id" = s."SubeId"
@@ -117,7 +117,7 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
             """
             SELECT s."Id", s."FirmaId", s."SubeId", sub."SubeAdi",
                    s."UrunId", u."UrunNo", u."UrunAdi", u."AktifMi" AS "UrunAktifMi",
-                   s."Miktar", s."Gram", s."HasGram", s."AktifMi",
+                   s."Miktar", s."Gram", s."HasGram", s."BirimMaliyet", s."AktifMi",
                    s."OlusturmaTarihi", s."GuncellemeTarihi"
             FROM "Stok" s
             INNER JOIN "Urun" u ON u."Id" = s."UrunId" AND u."FirmaId" = s."FirmaId"
@@ -143,7 +143,7 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
         return await oturum.TekVeyaVarsayilanAsync<Stok>(
             """
             SELECT "Id", "FirmaId", "SubeId", "UrunId",
-                   "Miktar", "Gram", "HasGram", "AktifMi",
+                   "Miktar", "Gram", "HasGram", "BirimMaliyet", "AktifMi",
                    "OlusturanKullaniciId", "OlusturmaTarihi",
                    "GuncelleyenKullaniciId", "GuncellemeTarihi"
             FROM "Stok"
@@ -169,7 +169,7 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
         return await oturum.TekVeyaVarsayilanAsync<Stok>(
             """
             SELECT "Id", "FirmaId", "SubeId", "UrunId",
-                   "Miktar", "Gram", "HasGram", "AktifMi",
+                   "Miktar", "Gram", "HasGram", "BirimMaliyet", "AktifMi",
                    "OlusturanKullaniciId", "OlusturmaTarihi",
                    "GuncelleyenKullaniciId", "GuncellemeTarihi"
             FROM "Stok"
@@ -197,13 +197,13 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
                     INSERT INTO "Stok"
                     (
                         "FirmaId", "SubeId", "UrunId",
-                        "Miktar", "Gram", "HasGram",
+                        "Miktar", "Gram", "HasGram", "BirimMaliyet",
                         "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi"
                     )
                     VALUES
                     (
                         @FirmaId, @SubeId, @UrunId,
-                        @Miktar, @Gram, @HasGram,
+                        @Miktar, @Gram, @HasGram, @BirimMaliyet,
                         @AktifMi, @OlusturanKullaniciId, @OlusturmaTarihi
                     )
                     RETURNING "Id"
@@ -235,6 +235,7 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
                         "Miktar" = @Miktar,
                         "Gram" = @Gram,
                         "HasGram" = @HasGram,
+                        "BirimMaliyet" = @BirimMaliyet,
                         "AktifMi" = @AktifMi,
                         "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
                         "GuncellemeTarihi" = @GuncellemeTarihi
@@ -332,7 +333,9 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
                    h."AyarId", ay."Ad" AS "AyarAdi",
                    h."OncekiStok", h."SonrakiStok", h."IlgiliHareketId",
                    h."HareketTarihi", h."KaynakTipi", h."KaynakId", h."Aciklama",
-                   h."OlusturanKullaniciId"
+                   h."OlusturanKullaniciId",
+                   h."BirimMaliyet", h."ToplamMaliyet", h."HasMaliyeti", h."IscilikMaliyeti",
+                   h."TasMaliyeti", h."DigerMaliyet", h."KurDegeri"
             FROM "StokHareket" h
             INNER JOIN "Urun" u ON u."Id" = h."UrunId" AND u."FirmaId" = h."FirmaId"
             LEFT JOIN "Subeler" sub ON sub."Id" = h."SubeId"
@@ -367,7 +370,9 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
                    h."AyarId", ay."Ad" AS "AyarAdi",
                    h."OncekiStok", h."SonrakiStok", h."IlgiliHareketId",
                    h."HareketTarihi", h."Aciklama", h."KaynakTipi", h."KaynakId",
-                   h."OlusturanKullaniciId", h."OlusturmaTarihi"
+                   h."OlusturanKullaniciId", h."OlusturmaTarihi",
+                   h."BirimMaliyet", h."ToplamMaliyet", h."HasMaliyeti", h."IscilikMaliyeti",
+                   h."TasMaliyeti", h."DigerMaliyet", h."KurDegeri"
             FROM "StokHareket" h
             INNER JOIN "Urun" u ON u."Id" = h."UrunId" AND u."FirmaId" = h."FirmaId"
             LEFT JOIN "Subeler" sub ON sub."Id" = h."SubeId"
@@ -487,7 +492,9 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
                    h."AyarId", ay."Ad" AS "AyarAdi",
                    h."OncekiStok", h."SonrakiStok", h."IlgiliHareketId",
                    h."HareketTarihi", h."Aciklama", h."KaynakTipi", h."KaynakId",
-                   h."OlusturanKullaniciId", h."OlusturmaTarihi"
+                   h."OlusturanKullaniciId", h."OlusturmaTarihi",
+                   h."BirimMaliyet", h."ToplamMaliyet", h."HasMaliyeti", h."IscilikMaliyeti",
+                   h."TasMaliyeti", h."DigerMaliyet", h."KurDegeri"
             FROM "StokHareket" h
             INNER JOIN "Urun" u ON u."Id" = h."UrunId" AND u."FirmaId" = h."FirmaId"
             LEFT JOIN "Subeler" sub ON sub."Id" = h."SubeId"
@@ -526,7 +533,7 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
             """
             SELECT s."Id", s."UrunId", u."UrunNo", u."UrunAdi",
                    s."SubeId", sub."SubeAdi",
-                   s."Miktar", s."Gram", s."HasGram"
+                   s."Miktar", s."Gram", s."HasGram", s."BirimMaliyet"
             FROM "Stok" s
             INNER JOIN "Urun" u ON u."Id" = s."UrunId" AND u."FirmaId" = s."FirmaId"
             LEFT JOIN "Subeler" sub ON sub."Id" = s."SubeId"
@@ -565,7 +572,7 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
         var stok = await kapsam.TekVeyaVarsayilanAsync<Stok>(
             """
             SELECT "Id", "FirmaId", "SubeId", "UrunId",
-                   "Miktar", "Gram", "HasGram", "AktifMi",
+                   "Miktar", "Gram", "HasGram", "BirimMaliyet", "AktifMi",
                    "OlusturanKullaniciId", "OlusturmaTarihi",
                    "GuncelleyenKullaniciId", "GuncellemeTarihi"
             FROM "Stok"
@@ -581,6 +588,7 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
             ct);
 
         decimal onceki;
+        decimal? uygulananBirimMaliyet;
         if (stok is null)
         {
             if (StokHareketTipleri.BakiyeAzaltirMi(hareket.HareketTipi))
@@ -600,11 +608,12 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
                 hasGram: null,
                 urunAktifMi: true);
 
-            stok.HareketUygula(
+            uygulananBirimMaliyet = stok.MaliyetliHareketUygula(
                 hareket.HareketTipi,
                 hareket.Miktar,
                 hareket.Gram,
                 hareket.HasGram,
+                hareket.BirimMaliyet,
                 hareket.OlusturanKullaniciId);
 
             var yeniId = await kapsam.SkalerAsync<int>(
@@ -612,14 +621,14 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
                 INSERT INTO "Stok"
                 (
                     "FirmaId", "SubeId", "UrunId",
-                    "Miktar", "Gram", "HasGram",
+                    "Miktar", "Gram", "HasGram", "BirimMaliyet",
                     "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi",
                     "GuncelleyenKullaniciId", "GuncellemeTarihi"
                 )
                 VALUES
                 (
                     @FirmaId, @SubeId, @UrunId,
-                    @Miktar, @Gram, @HasGram,
+                    @Miktar, @Gram, @HasGram, @BirimMaliyet,
                     @AktifMi, @OlusturanKullaniciId, @OlusturmaTarihi,
                     @GuncelleyenKullaniciId, @GuncellemeTarihi
                 )
@@ -632,11 +641,12 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
         else
         {
             onceki = stok.Miktar;
-            stok.HareketUygula(
+            uygulananBirimMaliyet = stok.MaliyetliHareketUygula(
                 hareket.HareketTipi,
                 hareket.Miktar,
                 hareket.Gram,
                 hareket.HasGram,
+                hareket.BirimMaliyet,
                 hareket.OlusturanKullaniciId);
 
             await kapsam.YurutAsync(
@@ -645,6 +655,7 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
                     "Miktar" = @Miktar,
                     "Gram" = @Gram,
                     "HasGram" = @HasGram,
+                    "BirimMaliyet" = @BirimMaliyet,
                     "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
                     "GuncellemeTarihi" = @GuncellemeTarihi
                 WHERE "Id" = @Id AND "FirmaId" = @FirmaId
@@ -654,6 +665,7 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
         }
 
         hareket.BakiyeAnliklariniAta(onceki, stok.Miktar);
+        hareket.MaliyetSonucunuAta(uygulananBirimMaliyet);
 
         var hareketId = await kapsam.SkalerAsync<int>(
             """
@@ -663,7 +675,9 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
                 "Miktar", "Gram", "HasGram", "AyarId",
                 "OncekiStok", "SonrakiStok", "IlgiliHareketId",
                 "HareketTarihi", "Aciklama", "KaynakTipi", "KaynakId",
-                "OlusturanKullaniciId", "OlusturmaTarihi"
+                "OlusturanKullaniciId", "OlusturmaTarihi",
+                "BirimMaliyet", "ToplamMaliyet", "HasMaliyeti", "IscilikMaliyeti",
+                "TasMaliyeti", "DigerMaliyet", "KurDegeri"
             )
             VALUES
             (
@@ -671,7 +685,9 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
                 @Miktar, @Gram, @HasGram, @AyarId,
                 @OncekiStok, @SonrakiStok, @IlgiliHareketId,
                 @HareketTarihi, @Aciklama, @KaynakTipi, @KaynakId,
-                @OlusturanKullaniciId, @OlusturmaTarihi
+                @OlusturanKullaniciId, @OlusturmaTarihi,
+                @BirimMaliyet, @ToplamMaliyet, @HasMaliyeti, @IscilikMaliyeti,
+                @TasMaliyeti, @DigerMaliyet, @KurDegeri
             )
             RETURNING "Id"
             """,
@@ -682,28 +698,4 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
         return hareketId;
     }
 
-    private static void FirmaIdDogrula(int firmaId)
-    {
-        if (firmaId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(firmaId));
-        }
-    }
-
-    private static (int Limit, int Offset) LimitOffsetNormalize(int limit, int offset)
-    {
-        var lim = limit <= 0 ? 50 : Math.Min(limit, 200);
-        var off = offset < 0 ? 0 : offset;
-        return (lim, off);
-    }
-
-    private static string? NormalizeArama(string? arama)
-    {
-        if (string.IsNullOrWhiteSpace(arama))
-        {
-            return null;
-        }
-
-        return $"%{arama.Trim()}%";
-    }
 }

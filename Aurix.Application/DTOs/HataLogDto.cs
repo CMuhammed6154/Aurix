@@ -16,6 +16,8 @@ public static class HataKategorileri
     public const string NotFound = "Not Found Error";
     public const string Business = "Business Error";
     public const string System = "System Error";
+    /// <summary>Dış servis erişim hatası (örn. TCMB kur bülteni alınamadı).</summary>
+    public const string DisServis = "External Service Error";
 }
 
 public static class HataKodlari
@@ -38,6 +40,10 @@ public static class HataKodlari
     public const string TenantPasif = "ERR_TENANT_PASIF";
     /// <summary>Tenant firma DB bağlantısı yok veya çözülemedi.</summary>
     public const string TenantBaglanti = "ERR_TENANT_BAGLANTI";
+    /// <summary>Firma lisansı yok, süresi dolmuş veya pasif.</summary>
+    public const string LisansGecersiz = "ERR_LISANS_GECERSIZ";
+    /// <summary>İstenen modül firmanın lisans paketinde yok.</summary>
+    public const string LisansModulYok = "ERR_LISANS_MODUL_YOK";
     /// <summary>JWT FirmaId ile çözümlenen tenant uyuşmuyor.</summary>
     public const string TenantUyusmazlik = "ERR_TENANT_UYUSMAZLIK";
     public const string NotFound = "ERR_404";
@@ -46,6 +52,8 @@ public static class HataKodlari
     public const string RateLimit = "ERR_RATE_LIMIT";
     public const string Business = "ERR_BUSINESS";
     public const string System = "ERR_500";
+    /// <summary>Dış servis erişilemedi/geçersiz veri döndü (HTTP 502).</summary>
+    public const string DisServis = "ERR_DIS_SERVIS";
 }
 
 public class HataLogDto

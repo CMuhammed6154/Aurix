@@ -22,12 +22,6 @@ function sayi(n: number | null | undefined) {
   return n.toLocaleString('tr-TR', { maximumFractionDigits: 4 })
 }
 
-function entegrasyonEtiket(d: string) {
-  if (d === 'Eslesti') return 'Eşleşti'
-  if (d === 'Hata') return 'Hata'
-  return 'Eşleşmedi'
-}
-
 function UrunGenelBilgi({ urun }: Props) {
   return (
     <div className="ax-urun-detay-ozet">
@@ -74,19 +68,6 @@ function UrunGenelBilgi({ urun }: Props) {
       </div>
 
       <div className="ax-dash-grid" style={{ marginTop: '1rem' }}>
-        <Card>
-          <CardHeader>
-            <h2 className="ax-text-h3">Entegrasyon</h2>
-          </CardHeader>
-          <CardBody>
-            <div className="ax-info-grid">
-              {satir('Muhasebe Kodu', urun.MuhasebeKodu)}
-              {satir('Dış Sistem ID', urun.DisSistemId)}
-              {satir('Entegrasyon Durumu', entegrasyonEtiket(urun.EntegrasyonDurumu))}
-            </div>
-          </CardBody>
-        </Card>
-
         <Card>
           <CardHeader>
             <h2 className="ax-text-h3">Durum</h2>

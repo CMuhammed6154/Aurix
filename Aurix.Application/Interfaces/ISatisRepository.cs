@@ -95,14 +95,21 @@ public sealed class SatisKalemSatir
     public decimal BirimFiyat { get; set; }
     public decimal IndirimTutari { get; set; }
     public decimal? KdvOrani { get; set; }
+    public decimal IscilikTutari { get; set; }
     public decimal SatirToplami { get; set; }
     public int SiraNo { get; set; }
+    /// <summary>Satılan malın maliyeti (COGS, TRY, C-18) — tamamlanmamış satışlarda null.</summary>
+    public decimal? Maliyet { get; set; }
+    public decimal? BrutKar { get; set; }
 }
 
 public sealed class SatisOdemeSatir
 {
     public int Id { get; set; }
     public string OdemeTipi { get; set; } = string.Empty;
+    public string KasaParaBirimi { get; set; } = string.Empty;
+    public decimal KasaTutari { get; set; }
+    public decimal? KurDegeri { get; set; }
     public int KasaId { get; set; }
     public string? KasaAdi { get; set; }
     public decimal Tutar { get; set; }

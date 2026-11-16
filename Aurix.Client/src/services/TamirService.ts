@@ -8,7 +8,7 @@ import type {
 } from '../models/Tamir'
 import { apiIstek } from './apiIstemci'
 import { apiGovdeOku, apiHataOku } from './apiGovde'
-import { sayfalamaOku, sayfalamaQuery } from './sayfalama'
+import { sayfalamaOku, sayfalamaQuery, type SayfalamaYanit } from './sayfalama'
 
 type ListeApi = {
   id: number
@@ -141,8 +141,8 @@ export async function tamirleriGetir(filtre: {
     kabulBitis: filtre.kabulBitis,
   })
   const yanit = await apiIstek(`/api/tamir?${q}`)
-  if (!yanit.ok) throw new Error(await apiHataOku(yanit))
-  const govde = await apiGovdeOku(yanit)
+  if (!yanit.ok) throw new Error(await apiHataOku(yanit, 'Tamir listesi alınamadı.'))
+  const govde = await apiGovdeOku<SayfalamaYanit<ListeApi> | ListeApi[]>(yanit)
   const sayfa = sayfalamaOku<ListeApi>(govde)
   return {
     veriler: (sayfa.veriler ?? []).map(listeCevir),
@@ -154,7 +154,7 @@ export async function tamirleriGetir(filtre: {
 
 export async function tamirGetir(id: number): Promise<Tamir> {
   const yanit = await apiIstek(`/api/tamir/${id}`)
-  if (!yanit.ok) throw new Error(await apiHataOku(yanit))
+  if (!yanit.ok) throw new Error(await apiHataOku(yanit, 'Tamir kaydı alınamadı.'))
   const govde = await apiGovdeOku<TamirApi>(yanit)
   return tamirCevir(govde)
 }
@@ -175,7 +175,7 @@ export async function tamirOlustur(dto: TamirOlustur): Promise<Tamir> {
       aciklama: dto.Aciklama ?? '',
     }),
   })
-  if (!yanit.ok) throw new Error(await apiHataOku(yanit))
+  if (!yanit.ok) throw new Error(await apiHataOku(yanit, 'Tamir kaydı oluşturulamadı.'))
   const govde = await apiGovdeOku<TamirApi>(yanit)
   return tamirCevir(govde)
 }
@@ -193,7 +193,7 @@ export async function tamirGuncelle(id: number, dto: TamirGuncelle): Promise<Tam
       aciklama: dto.Aciklama ?? '',
     }),
   })
-  if (!yanit.ok) throw new Error(await apiHataOku(yanit))
+  if (!yanit.ok) throw new Error(await apiHataOku(yanit, 'Tamir kaydı güncellenemedi.'))
   const govde = await apiGovdeOku<TamirApi>(yanit)
   return tamirCevir(govde)
 }
@@ -206,7 +206,7 @@ export async function tamirDurumGuncelle(
     method: 'PATCH',
     body: JSON.stringify({ durum: dto.Durum }),
   })
-  if (!yanit.ok) throw new Error(await apiHataOku(yanit))
+  if (!yanit.ok) throw new Error(await apiHataOku(yanit, 'Tamir durumu güncellenemedi.'))
   const govde = await apiGovdeOku<TamirApi>(yanit)
   return tamirCevir(govde)
 }
@@ -219,14 +219,14 @@ export async function tamirTeslimEt(id: number, dto: TamirTeslim): Promise<Tamir
       teslimAciklamasi: dto.TeslimAciklamasi ?? '',
     }),
   })
-  if (!yanit.ok) throw new Error(await apiHataOku(yanit))
+  if (!yanit.ok) throw new Error(await apiHataOku(yanit, 'Tamir teslim edilemedi.'))
   const govde = await apiGovdeOku<TamirApi>(yanit)
   return tamirCevir(govde)
 }
 
 export async function tamirIptalEt(id: number): Promise<Tamir> {
   const yanit = await apiIstek(`/api/tamir/${id}/iptal`, { method: 'POST' })
-  if (!yanit.ok) throw new Error(await apiHataOku(yanit))
+  if (!yanit.ok) throw new Error(await apiHataOku(yanit, 'Tamir iptal edilemedi.'))
   const govde = await apiGovdeOku<TamirApi>(yanit)
   return tamirCevir(govde)
 }

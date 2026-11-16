@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../../auth/AuthContext'
 import RaporFiltrePanel from '../../../components/rapor/RaporFiltrePanel'
-import { Button, FormField, Select, Table } from '../../../components/ui'
+import { Button, FormField, Sayfalama, Select, Table } from '../../../components/ui'
 import type { TableColumn } from '../../../components/ui'
 import {
   RAPOR_BOS_ACIKLAMA,
@@ -14,6 +14,7 @@ import {
   tarihFormat,
   useRaporFiltre,
 } from '../../../hooks/useRaporFiltre'
+import RaporDisaAktarMenusu from '../../../components/rapor/RaporDisaAktarMenusu'
 import { csvIndir, raporGetir, raporSayfaOku } from '../../../services/RaporService'
 
 type Satir = Record<string, unknown>
@@ -98,6 +99,16 @@ function RaporStokSayfa() {
         hucre: (r) => paraFormat(Number(alan(r, 'hasGram', 'HasGram') ?? 0)),
       },
       { id: 'ayar', baslik: 'Ayar', hucre: (r) => String(alan(r, 'ayarAd', 'AyarAd') ?? '—') },
+      {
+        id: 'birimMaliyet',
+        baslik: 'Birim Maliyet',
+        hucre: (r) => paraFormat(Number(alan(r, 'birimMaliyet', 'BirimMaliyet') ?? 0)),
+      },
+      {
+        id: 'stokDegeri',
+        baslik: 'Stok Değeri',
+        hucre: (r) => paraFormat(Number(alan(r, 'stokDegeri', 'StokDegeri') ?? 0)),
+      },
     ],
     [],
   )
@@ -148,7 +159,7 @@ function RaporStokSayfa() {
     if (sekme === 'durum') {
       csvIndir(
         'stok-durum',
-        ['Ürün kodu', 'Ürün', 'Şube', 'Miktar', 'Gram', 'Has', 'Ayar'],
+        ['Ürün kodu', 'Ürün', 'Şube', 'Miktar', 'Gram', 'Has', 'Ayar', 'Birim Maliyet', 'Stok Değeri'],
         liste.map((r) => [
           String(alan(r, 'urunNo', 'UrunNo') ?? ''),
           String(alan(r, 'urunAdi', 'UrunAdi') ?? ''),
@@ -157,6 +168,8 @@ function RaporStokSayfa() {
           Number(alan(r, 'gram', 'Gram') ?? 0),
           Number(alan(r, 'hasGram', 'HasGram') ?? 0),
           String(alan(r, 'ayarAd', 'AyarAd') ?? ''),
+          Number(alan(r, 'birimMaliyet', 'BirimMaliyet') ?? 0),
+          Number(alan(r, 'stokDegeri', 'StokDegeri') ?? 0),
         ]),
       )
     } else {
@@ -206,6 +219,13 @@ function RaporStokSayfa() {
           <Button variant="secondary" onClick={csvAktar} disabled={liste.length === 0}>
             CSV
           </Button>
+          <RaporDisaAktarMenusu
+            yol={sekme === 'durum' ? 'stok/durum/export' : 'stok/hareket/export'}
+            filtre={{
+              ...f.filtre,
+              hareketTipi: sekme === 'hareket' && hareketTipi ? hareketTipi : undefined,
+            }}
+          />
         </div>
       </div>
 
@@ -273,32 +293,13 @@ function RaporStokSayfa() {
           }
           bosAciklama={hata ? RAPOR_HATA_TABLO_ACIKLAMA : RAPOR_BOS_ACIKLAMA}
         />
-        {toplamKayit > 0 ? (
-          <div className="ax-sayfalama">
-            <div className="ax-sayfalama__ozet">
-              Toplam {toplamKayit} kayıt · Sayfa {f.sayfa}
-              {toplamSayfa > 0 ? ` / ${toplamSayfa}` : ''}
-            </div>
-            <div className="ax-sayfalama__aksiyonlar">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={f.sayfa <= 1 || yukleniyor}
-                onClick={() => f.setSayfa(f.sayfa - 1)}
-              >
-                Önceki
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={f.sayfa >= toplamSayfa || yukleniyor}
-                onClick={() => f.setSayfa(f.sayfa + 1)}
-              >
-                Sonraki
-              </Button>
-            </div>
-          </div>
-        ) : null}
+        <Sayfalama
+          toplamKayit={toplamKayit}
+          sayfa={f.sayfa}
+          toplamSayfa={toplamSayfa}
+          yukleniyor={yukleniyor}
+          onSayfa={f.setSayfa}
+        />
       </div>
     </div>
   )

@@ -62,7 +62,7 @@ export function useStoklar() {
       setHareketler([])
       setToplamKayit(0)
       setToplamSayfa(0)
-      toast.error(mesaj)
+      toast.hata(mesaj)
     } finally {
       setYukleniyor(false)
     }

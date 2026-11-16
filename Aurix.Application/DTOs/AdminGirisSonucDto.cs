@@ -21,6 +21,12 @@ public sealed class AdminGirisSonucDto
         HataMesaji = "E-posta veya şifre hatalı."
     };
 
+    public static AdminGirisSonucDto Hata(string mesaj) => new()
+    {
+        Basarili = false,
+        HataMesaji = mesaj
+    };
+
     public static AdminGirisSonucDto Kilitli(DateTime kilitBitis, string mesaj) => new()
     {
         Basarili = false,

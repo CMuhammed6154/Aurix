@@ -376,7 +376,8 @@ public sealed class RaporRepository : FirmaDbRepositoryTemeli, IRaporRepository
         var liste = (await oturum.SorgulaAsync<RaporStokDurumSatirDto>(
             $"""
             SELECT s."UrunId", u."UrunNo", u."UrunAdi", s."SubeId", sb."SubeAdi",
-                   s."Miktar", s."Gram", s."HasGram", a."Ad" AS "AyarAd"
+                   s."Miktar", s."Gram", s."HasGram", a."Ad" AS "AyarAd",
+                   s."BirimMaliyet", (s."Miktar" * s."BirimMaliyet") AS "StokDegeri"
             FROM "Stok" s
             LEFT JOIN "Urun" u ON u."Id" = s."UrunId"
             LEFT JOIN "Subeler" sb ON sb."Id" = s."SubeId"
@@ -553,7 +554,9 @@ public sealed class RaporRepository : FirmaDbRepositoryTemeli, IRaporRepository
             SELECT k."UrunId", u."UrunNo", u."UrunAdi",
                    COALESCE(SUM(k."Miktar"), 0) AS "SatisMiktari",
                    COALESCE(SUM(k."SatirToplami"), 0) AS "SatisToplami",
-                   COUNT(DISTINCT s."Id")::int AS "SatisSayisi"
+                   COUNT(DISTINCT s."Id")::int AS "SatisSayisi",
+                   COALESCE(SUM(k."Maliyet"), 0) AS "ToplamMaliyet",
+                   COALESCE(SUM(k."BrutKar"), 0) AS "BrutKar"
             FROM "SatisKalem" k
             INNER JOIN "Satis" s ON s."Id" = k."SatisId"
             LEFT JOIN "Urun" u ON u."Id" = k."UrunId"
@@ -621,20 +624,8 @@ public sealed class RaporRepository : FirmaDbRepositoryTemeli, IRaporRepository
         return (ozet, liste, toplam);
     }
 
-    private static void FirmaIdDogrula(int firmaId)
-    {
-        if (firmaId <= 0) throw new ArgumentOutOfRangeException(nameof(firmaId));
-    }
-
     private static int[] YetkiliNormalize(IReadOnlyList<int> yetkili) =>
         yetkili?.Where(id => id > 0).Distinct().ToArray() ?? [];
-
-    private static (int Limit, int Offset) LimitOffsetNormalize(int limit, int offset)
-    {
-        var lim = limit <= 0 ? 50 : Math.Min(limit, 200);
-        var off = offset < 0 ? 0 : offset;
-        return (lim, off);
-    }
 
     private sealed class BelgeGunOzet
     {

@@ -231,7 +231,7 @@ function TamirForm({
       </section>
 
       <div className="ax-urun-form__aksiyonlar">
-        <Button type="button" variant="outline" onClick={onIptal} disabled={kaydediliyor}>
+        <Button type="button" variant="ghost" onClick={onIptal} disabled={kaydediliyor}>
           İptal
         </Button>
         <Button type="submit" variant="primary" disabled={kaydediliyor}>

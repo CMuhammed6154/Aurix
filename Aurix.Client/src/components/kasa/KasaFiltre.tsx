@@ -1,5 +1,6 @@
-import { DatePicker, Input, Select } from '../ui'
+import { AramaKutusu, DatePicker, Select } from '../ui'
 import type { SelectOption } from '../ui'
+import { sinifBirlestir } from '../../utils/sinifBirlestir'
 import type { FirmaSubeOzet } from '../../models/FirmaOturum'
 import { KASA_HAREKET_TIPLERI, KASA_PARA_BIRIMLERI, type KasaListe } from '../../models/Kasa'
 import type { KasaSekme } from '../../hooks/useKasalar'
@@ -55,28 +56,32 @@ function KasaFiltre(props: Props) {
 
   return (
     <div className="ax-filtre-satir ax-stok-filtre">
-      <div className="ax-stok-filtre__sekmeler" role="tablist" aria-label="Kasa görünümü">
+      <div className="ax-tabs ax-tabs--gömülü" role="tablist" aria-label="Kasa görünümü">
         <button
           type="button"
-          className={props.sekme === 'kasalar' ? 'ax-btn ax-btn--primary' : 'ax-btn ax-btn--secondary'}
+          role="tab"
+          aria-selected={props.sekme === 'kasalar'}
+          className={sinifBirlestir('ax-tabs__btn', props.sekme === 'kasalar' && 'ax-tabs__btn--active')}
           onClick={() => props.onSekme('kasalar')}
         >
           Kasalar
         </button>
         <button
           type="button"
-          className={props.sekme === 'hareket' ? 'ax-btn ax-btn--primary' : 'ax-btn ax-btn--secondary'}
+          role="tab"
+          aria-selected={props.sekme === 'hareket'}
+          className={sinifBirlestir('ax-tabs__btn', props.sekme === 'hareket' && 'ax-tabs__btn--active')}
           onClick={() => props.onSekme('hareket')}
         >
           Hareketler
         </button>
       </div>
       {props.sekme === 'kasalar' ? (
-        <Input
+        <AramaKutusu
           className="ax-stok-filtre__arama"
           placeholder="Kasa adı veya kodu…"
           value={props.arama}
-          onChange={(e) => props.onArama(e.target.value)}
+          onChange={props.onArama}
           aria-label="Kasa ara"
         />
       ) : (

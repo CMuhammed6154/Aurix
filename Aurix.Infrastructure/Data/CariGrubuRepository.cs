@@ -171,11 +171,4 @@ public sealed class CariGrubuRepository : FirmaDbRepositoryTemeli, ICariGrubuRep
         return adet > 0;
     }
 
-    private static void FirmaIdDogrula(int firmaId)
-    {
-        if (firmaId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(firmaId), "FirmaId geçersiz.");
-        }
-    }
 }

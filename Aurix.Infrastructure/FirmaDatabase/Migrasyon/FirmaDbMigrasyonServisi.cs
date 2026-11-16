@@ -2,6 +2,7 @@
 using Aurix.Application.DTOs;
 using Aurix.Application.Helpers;
 using Aurix.Domain.Entities;
+using Aurix.Infrastructure.FirmaDatabase;
 using Aurix.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -190,6 +191,11 @@ public sealed class FirmaDbMigrasyonServisi : IFirmaDbMigrasyonServisi
                 }
             }
 
+            // Şema (migrasyonlar) güncel; zorunlu sistem katalog verilerini (C-23) ayrı,
+            // idempotent bir adım olarak doğrula/uygula — migration SQL'inden bağımsızdır,
+            // işletme verisi oluşturmaz, mükerrer çağrıda ekstra kayıt üretmez.
+            await FirmaSemaOlusturucu.VarsayilanKatalogVerileriniEkleAsync(baglanti, firmaId);
+
             sonuc.Basarili = true;
             sonuc.DatabaseVersiyon = versiyon > 0 ? versiyon : null;
             if (string.IsNullOrEmpty(sonuc.SonMigration) && versiyon > 0)
@@ -265,6 +271,9 @@ public sealed class FirmaDbMigrasyonServisi : IFirmaDbMigrasyonServisi
             var sql = migration.Sql.Replace("__FIRMA_ID__", firmaId.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
             await using (var komut = new NpgsqlCommand(sql, baglanti, tx))
             {
+                // Merkez migration çalıştırıcısıyla aynı eşik: büyük tablo backfill'leri
+                // (örn. var olan kayıtları güncelleyen UPDATE'ler) varsayılan 30s'yi aşabilir.
+                komut.CommandTimeout = 120;
                 await komut.ExecuteNonQueryAsync();
             }
 

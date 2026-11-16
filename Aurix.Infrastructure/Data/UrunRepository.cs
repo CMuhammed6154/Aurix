@@ -39,7 +39,7 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
         "Id", "FirmaId", "UrunNo", "UrunAdi", "UrunTipi",
         "UrunGrubuId", "MarkaId", "BirimId", "MadenId", "AyarId",
         "Gram", "HasGram", "IscilikTuru", "IscilikTutari",
-        "Aciklama", "MuhasebeKodu", "DisSistemId", "EntegrasyonDurumu",
+        "Aciklama",
         "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi",
         "GuncelleyenKullaniciId", "GuncellemeTarihi"
         """;
@@ -49,7 +49,7 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
         u."Id", u."FirmaId", u."UrunNo", u."UrunAdi", u."UrunTipi",
         u."UrunGrubuId", u."MarkaId", u."BirimId", u."MadenId", u."AyarId",
         u."Gram", u."HasGram", u."IscilikTuru", u."IscilikTutari",
-        u."Aciklama", u."MuhasebeKodu", u."DisSistemId", u."EntegrasyonDurumu",
+        u."Aciklama",
         u."AktifMi", u."OlusturanKullaniciId", u."OlusturmaTarihi",
         u."GuncelleyenKullaniciId", u."GuncellemeTarihi"
         """;
@@ -78,7 +78,8 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
         CancellationToken iptalToken = default)
     {
         FirmaIdDogrula(firmaId);
-        var (lim, off) = LimitOffsetNormalize(limit, offset);
+        var (lim, off) = LimitOffsetNormalize(
+            limit, offset, SayfalamaYardimcisi.VarsayilanSayfaBoyutu, SayfalamaYardimcisi.MaksimumSayfaBoyutu);
         var aramaMetin = NormalizeArama(arama);
         var noMetin = NormalizeArama(urunNo);
         var adiMetin = NormalizeArama(urunAdi);
@@ -100,7 +101,6 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                     @arama IS NULL
                     OR u."UrunNo" ILIKE @arama
                     OR u."UrunAdi" ILIKE @arama
-                    OR u."MuhasebeKodu" ILIKE @arama
                     OR EXISTS (
                         SELECT 1 FROM "UrunBarkod" b
                         WHERE b."UrunId" = u."Id"
@@ -257,7 +257,7 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                         "FirmaId", "UrunNo", "UrunAdi", "UrunTipi",
                         "UrunGrubuId", "MarkaId", "BirimId", "MadenId", "AyarId",
                         "Gram", "HasGram", "IscilikTuru", "IscilikTutari",
-                        "Aciklama", "MuhasebeKodu", "DisSistemId", "EntegrasyonDurumu",
+                        "Aciklama",
                         "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi"
                     )
                     VALUES
@@ -265,7 +265,7 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                         @FirmaId, @UrunNo, @UrunAdi, @UrunTipi,
                         @UrunGrubuId, @MarkaId, @BirimId, @MadenId, @AyarId,
                         @Gram, @HasGram, @IscilikTuru, @IscilikTutari,
-                        @Aciklama, @MuhasebeKodu, @DisSistemId, @EntegrasyonDurumu,
+                        @Aciklama,
                         @AktifMi, @OlusturanKullaniciId, COALESCE(@OlusturmaTarihi, NOW())
                     )
                     RETURNING "Id"
@@ -286,9 +286,6 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                         urun.IscilikTuru,
                         urun.IscilikTutari,
                         urun.Aciklama,
-                        urun.MuhasebeKodu,
-                        urun.DisSistemId,
-                        urun.EntegrasyonDurumu,
                         urun.AktifMi,
                         urun.OlusturanKullaniciId,
                         urun.OlusturmaTarihi
@@ -329,9 +326,6 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                         "IscilikTuru" = @IscilikTuru,
                         "IscilikTutari" = @IscilikTutari,
                         "Aciklama" = @Aciklama,
-                        "MuhasebeKodu" = @MuhasebeKodu,
-                        "DisSistemId" = @DisSistemId,
-                        "EntegrasyonDurumu" = @EntegrasyonDurumu,
                         "AktifMi" = @AktifMi,
                         "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
                         "GuncellemeTarihi" = COALESCE(@GuncellemeTarihi, NOW())
@@ -353,9 +347,6 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                         urun.IscilikTuru,
                         urun.IscilikTutari,
                         urun.Aciklama,
-                        urun.MuhasebeKodu,
-                        urun.DisSistemId,
-                        urun.EntegrasyonDurumu,
                         urun.AktifMi,
                         urun.GuncelleyenKullaniciId,
                         urun.GuncellemeTarihi
@@ -1651,14 +1642,6 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
         }
     }
 
-    private static void FirmaIdDogrula(int firmaId)
-    {
-        if (firmaId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(firmaId), "FirmaId geçersiz.");
-        }
-    }
-
     private static void UrunIdDogrula(int urunId)
     {
         if (urunId <= 0)
@@ -1667,22 +1650,4 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
         }
     }
 
-    private static (int Limit, int Offset) LimitOffsetNormalize(int limit, int offset)
-    {
-        var lim = limit < 1
-            ? SayfalamaYardimcisi.VarsayilanSayfaBoyutu
-            : Math.Min(limit, SayfalamaYardimcisi.MaksimumSayfaBoyutu);
-        var off = offset < 0 ? 0 : offset;
-        return (lim, off);
-    }
-
-    private static string? NormalizeArama(string? arama)
-    {
-        if (string.IsNullOrWhiteSpace(arama))
-        {
-            return null;
-        }
-
-        return $"%{arama.Trim()}%";
-    }
 }

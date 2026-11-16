@@ -5,6 +5,7 @@ using Aurix.Application.Authorization;
 using Aurix.Infrastructure.Data;
 using Aurix.Application.DTOs;
 using Aurix.Api.Filters;
+using Aurix.Api.Json;
 using Aurix.Infrastructure.FirmaDatabase;
 using Aurix.Infrastructure.FirmaDatabase.Migrasyon;
 using Aurix.Infrastructure.FirmaDatabase.Transaction;
@@ -42,6 +43,7 @@ builder.Services.AddControllers(options =>
     {
         options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
+        options.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
     });
 
 builder.Services.AddFluentValidationAutoValidation();
@@ -158,6 +160,17 @@ builder.Services.AddHttpClient("KurCanli", (sp, client) =>
 });
 builder.Services.AddScoped<Aurix.Application.Interfaces.IKurCanliServisi, Aurix.Infrastructure.DisServisler.TcmbKurCanliServisi>();
 
+builder.Services.AddHttpClient("MuhasebeEntegrasyonu", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("AurixERP/1.0 (+muhasebe-entegrasyonu)");
+});
+builder.Services.AddSingleton<Aurix.Infrastructure.Muhasebe.IMuhasebeSaglayiciAdaptoru, Aurix.Infrastructure.Muhasebe.LogoSaglayiciAdaptoru>();
+builder.Services.AddSingleton<Aurix.Infrastructure.Muhasebe.IMuhasebeSaglayiciAdaptoru, Aurix.Infrastructure.Muhasebe.MikroSaglayiciAdaptoru>();
+builder.Services.AddSingleton<Aurix.Infrastructure.Muhasebe.IMuhasebeSaglayiciAdaptoru, Aurix.Infrastructure.Muhasebe.ParasutSaglayiciAdaptoru>();
+builder.Services.AddSingleton<Aurix.Infrastructure.Muhasebe.IMuhasebeSaglayiciAdaptoruFabrikasi, Aurix.Infrastructure.Muhasebe.MuhasebeSaglayiciAdaptoruFabrikasi>();
+builder.Services.AddScoped<Aurix.Infrastructure.Services.IMuhasebeEntegrasyonYonetimServisi, Aurix.Infrastructure.Services.MuhasebeEntegrasyonYonetimServisi>();
+
 // Hassas değerler: önce AURIX_* ortam değişkeni, yoksa User Secrets / config; appsettings'te tutulmaz.
 BaglantiSifrelemeYardimcisi.Yapilandir(builder.Configuration);
 
@@ -257,6 +270,7 @@ builder.Services.AddScoped<ILisansPaketiYonetimServisi, LisansPaketiYonetimServi
 builder.Services.AddScoped<ISistemYoneticisiRepository, SistemYoneticisiRepository>();
 builder.Services.AddScoped<ISistemYoneticisiYonetimServisi, SistemYoneticisiYonetimServisi>();
 builder.Services.AddScoped<IDashboardYonetimServisi, DashboardYonetimServisi>();
+builder.Services.AddScoped<ISistemYoneticisiRefreshTokenServisi, SistemYoneticisiRefreshTokenServisi>();
 builder.Services.AddScoped<IKimlikDogrulamaServisi, KimlikDogrulamaServisi>();
 builder.Services.AddScoped<IFirmaBulmaServisi, FirmaBulmaServisi>();
 builder.Services.AddScoped<IFirmaDatabaseBaglantiServisi, FirmaDatabaseBaglantiServisi>();
@@ -277,6 +291,7 @@ builder.Services.AddScoped<IFirmaSubeSenkronServisi, FirmaSubeSenkronServisi>();
 builder.Services.AddScoped<IFirmaSubeYonetimServisi, FirmaSubeYonetimServisi>();
 builder.Services.AddScoped<IFirmaOturumBaglantiServisi, FirmaOturumBaglantiServisi>();
 builder.Services.AddScoped<IFirmaKullaniciRepository, FirmaKullaniciRepository>();
+builder.Services.AddScoped<IKullaniciTercihiRepository, KullaniciTercihiRepository>();
 builder.Services.AddScoped<IFirmaRolRepository, FirmaRolRepository>();
 builder.Services.AddScoped<ICariRepository, CariRepository>();
 builder.Services.AddScoped<ICariGrubuRepository, CariGrubuRepository>();
@@ -284,16 +299,19 @@ builder.Services.AddScoped<IUrunRepository, UrunRepository>();
 builder.Services.AddScoped<ITamirRepository, TamirRepository>();
 builder.Services.AddScoped<IStokRepository, StokRepository>();
 builder.Services.AddScoped<IKasaRepository, KasaRepository>();
+builder.Services.AddScoped<IBankaHesapRepository, BankaHesapRepository>();
 builder.Services.AddScoped<ISatisRepository, SatisRepository>();
 builder.Services.AddScoped<IAlisRepository, AlisRepository>();
 builder.Services.AddScoped<IKurRepository, KurRepository>();
 builder.Services.AddScoped<IRaporRepository, RaporRepository>();
+builder.Services.AddScoped<IRaporDisaAktarmaServisi, Aurix.Infrastructure.Export.RaporDisaAktarmaServisi>();
 builder.Services.AddScoped<ICariYonetimServisi, CariYonetimServisi>();
 builder.Services.AddScoped<ICariGrubuYonetimServisi, CariGrubuYonetimServisi>();
 builder.Services.AddScoped<IUrunYonetimServisi, UrunYonetimServisi>();
 builder.Services.AddScoped<ITamirYonetimServisi, TamirYonetimServisi>();
 builder.Services.AddScoped<IStokYonetimServisi, StokYonetimServisi>();
 builder.Services.AddScoped<IKasaYonetimServisi, KasaYonetimServisi>();
+builder.Services.AddScoped<IBankaYonetimServisi, BankaYonetimServisi>();
 builder.Services.AddScoped<ISatisYonetimServisi, SatisYonetimServisi>();
 builder.Services.AddScoped<IAlisYonetimServisi, AlisYonetimServisi>();
 builder.Services.AddScoped<IKurYonetimServisi, KurYonetimServisi>();
@@ -318,6 +336,7 @@ builder.Services.AddScoped<IYedeklemeService, YedeklemeService>();
 builder.Services.AddScoped<IYedeklemeAyarRepository, YedeklemeAyarRepository>();
 builder.Services.AddScoped<IYedeklemeAyarService, YedeklemeAyarService>();
 builder.Services.AddHostedService<YedeklemeZamanlayiciServisi>();
+builder.Services.AddHostedService<Aurix.Infrastructure.Muhasebe.MuhasebeGonderimArkaPlanServisi>();
 builder.Services.AddExceptionHandler<Aurix.Api.Middleware.GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 

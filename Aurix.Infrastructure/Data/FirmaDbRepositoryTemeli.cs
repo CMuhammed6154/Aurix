@@ -56,6 +56,40 @@ public abstract class FirmaDbRepositoryTemeli : IFirmaDbRepositoryTemeli
         IsolationLevel isolationLevel = IsolationLevel.ReadCommitted,
         CancellationToken iptalToken = default) =>
         TransactionServisi.CalistirOturumAsync(kullanici, islemAdi, islem, isolationLevel, iptalToken);
+
+    /// <summary>FirmaId pozitif olmalı; tüm repository metotlarında tekrarlanan temel doğrulama.</summary>
+    protected static void FirmaIdDogrula(int firmaId)
+    {
+        if (firmaId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(firmaId));
+        }
+    }
+
+    /// <summary>
+    /// Sayfalama limit/offset normalize eder. Her repository kendi varsayılan/maksimum sayfa
+    /// boyutunu geçebilir (geçilmezse mevcut ERP repository'lerinin çoğunluğunda kullanılan
+    /// 50/200 değerleri uygulanır) — bu, hiçbir repository'nin mevcut sayfalama davranışını
+    /// değiştirmeden ortak clamp mantığını merkezileştirir.
+    /// </summary>
+    protected static (int Limit, int Offset) LimitOffsetNormalize(
+        int limit, int offset, int varsayilanLimit = 50, int maksimumLimit = 200)
+    {
+        var lim = limit <= 0 ? varsayilanLimit : Math.Min(limit, maksimumLimit);
+        var off = offset < 0 ? 0 : offset;
+        return (lim, off);
+    }
+
+    /// <summary>Arama metnini LIKE deseni için normalize eder (boş/whitespace ise null döner).</summary>
+    protected static string? NormalizeArama(string? arama)
+    {
+        if (string.IsNullOrWhiteSpace(arama))
+        {
+            return null;
+        }
+
+        return $"%{arama.Trim()}%";
+    }
 }
 
 /// <summary>IFirmaDbIslemKapsami üzerinde Dapper yardımcıları.</summary>

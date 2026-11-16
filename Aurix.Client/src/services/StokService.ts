@@ -8,7 +8,7 @@ import type {
 } from '../models/Stok'
 import { apiIstek } from './apiIstemci'
 import { apiGovdeOku, apiHataOku } from './apiGovde'
-import { sayfalamaOku, sayfalamaQuery } from './sayfalama'
+import { sayfalamaOku, sayfalamaQuery, type SayfalamaYanit } from './sayfalama'
 
 type ListeApi = {
   id: number
@@ -20,6 +20,7 @@ type ListeApi = {
   miktar: number
   gram?: number | null
   hasGram?: number | null
+  birimMaliyet: number
 }
 
 type StokApi = {
@@ -34,6 +35,7 @@ type StokApi = {
   miktar: number
   gram?: number | null
   hasGram?: number | null
+  birimMaliyet: number
   aktifMi: boolean
   olusturmaTarihi: string
   guncellemeTarihi?: string | null
@@ -60,6 +62,13 @@ type HareketListeApi = {
   kaynakId?: number | null
   aciklama: string
   olusturanKullaniciId: number
+  birimMaliyet?: number | null
+  toplamMaliyet?: number | null
+  hasMaliyeti?: number | null
+  iscilikMaliyeti?: number | null
+  tasMaliyeti?: number | null
+  digerMaliyet?: number | null
+  kurDegeri?: number | null
 }
 
 type HareketApi = {
@@ -85,6 +94,13 @@ type HareketApi = {
   kaynakId?: number | null
   olusturanKullaniciId: number
   olusturmaTarihi: string
+  birimMaliyet?: number | null
+  toplamMaliyet?: number | null
+  hasMaliyeti?: number | null
+  iscilikMaliyeti?: number | null
+  tasMaliyeti?: number | null
+  digerMaliyet?: number | null
+  kurDegeri?: number | null
 }
 
 function listeCevir(a: ListeApi): StokListe {
@@ -98,6 +114,7 @@ function listeCevir(a: ListeApi): StokListe {
     Miktar: a.miktar,
     Gram: a.gram,
     HasGram: a.hasGram,
+    BirimMaliyet: a.birimMaliyet,
   }
 }
 
@@ -114,6 +131,7 @@ function stokCevir(a: StokApi): Stok {
     Miktar: a.miktar,
     Gram: a.gram,
     HasGram: a.hasGram,
+    BirimMaliyet: a.birimMaliyet,
     AktifMi: a.aktifMi,
     OlusturmaTarihi: a.olusturmaTarihi,
     GuncellemeTarihi: a.guncellemeTarihi,
@@ -142,6 +160,13 @@ function hareketListeCevir(a: HareketListeApi): StokHareketListe {
     KaynakId: a.kaynakId,
     Aciklama: a.aciklama ?? '',
     OlusturanKullaniciId: a.olusturanKullaniciId,
+    BirimMaliyet: a.birimMaliyet,
+    ToplamMaliyet: a.toplamMaliyet,
+    HasMaliyeti: a.hasMaliyeti,
+    IscilikMaliyeti: a.iscilikMaliyeti,
+    TasMaliyeti: a.tasMaliyeti,
+    DigerMaliyet: a.digerMaliyet,
+    KurDegeri: a.kurDegeri,
   }
 }
 
@@ -169,6 +194,13 @@ function hareketCevir(a: HareketApi): StokHareket {
     KaynakId: a.kaynakId,
     OlusturanKullaniciId: a.olusturanKullaniciId,
     OlusturmaTarihi: a.olusturmaTarihi,
+    BirimMaliyet: a.birimMaliyet,
+    ToplamMaliyet: a.toplamMaliyet,
+    HasMaliyeti: a.hasMaliyeti,
+    IscilikMaliyeti: a.iscilikMaliyeti,
+    TasMaliyeti: a.tasMaliyeti,
+    DigerMaliyet: a.digerMaliyet,
+    KurDegeri: a.kurDegeri,
   }
 }
 
@@ -190,7 +222,7 @@ export async function stoklariGetir(filtre: {
   if (!yanit.ok) {
     throw new Error(await apiHataOku(yanit, 'Stok listesi alınamadı.'))
   }
-  const govde = await apiGovdeOku(yanit)
+  const govde = await apiGovdeOku<SayfalamaYanit<ListeApi> | ListeApi[]>(yanit)
   const sayfa = sayfalamaOku<ListeApi>(govde)
   return {
     ...sayfa,
@@ -234,7 +266,7 @@ export async function stokHareketleriGetir(filtre: {
   if (!yanit.ok) {
     throw new Error(await apiHataOku(yanit, 'Stok hareketleri alınamadı.'))
   }
-  const govde = await apiGovdeOku(yanit)
+  const govde = await apiGovdeOku<SayfalamaYanit<HareketListeApi> | HareketListeApi[]>(yanit)
   const sayfa = sayfalamaOku<HareketListeApi>(govde)
   return {
     ...sayfa,
@@ -251,6 +283,7 @@ function manuelGovde(dto: StokHareketManuel) {
     hasGram: dto.HasGram ?? null,
     hareketTarihi: dto.HareketTarihi,
     aciklama: dto.Aciklama?.trim() || null,
+    birimMaliyet: dto.BirimMaliyet ?? null,
   }
 }
 

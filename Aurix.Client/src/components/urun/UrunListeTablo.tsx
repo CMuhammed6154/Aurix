@@ -4,6 +4,7 @@ import {
   Dropdown,
   EmptyState,
   Loading,
+  Sayfalama,
   Table,
   type DropdownItem,
   type TableColumn,
@@ -195,32 +196,13 @@ function UrunListeTablo({
         />
       ) : null}
 
-      {toplamKayit > 0 ? (
-        <div className="ax-sayfalama">
-          <div className="ax-sayfalama__ozet">
-            Toplam {toplamKayit} kayıt · Sayfa {sayfa}
-            {toplamSayfa > 0 ? ` / ${toplamSayfa}` : ''}
-          </div>
-          <div className="ax-sayfalama__aksiyonlar">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={sayfa <= 1 || yukleniyor}
-              onClick={() => onSayfa(sayfa - 1)}
-            >
-              Önceki
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={yukleniyor || (toplamSayfa > 0 ? sayfa >= toplamSayfa : true)}
-              onClick={() => onSayfa(sayfa + 1)}
-            >
-              Sonraki
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      <Sayfalama
+        toplamKayit={toplamKayit}
+        sayfa={sayfa}
+        toplamSayfa={toplamSayfa}
+        yukleniyor={yukleniyor}
+        onSayfa={onSayfa}
+      />
     </div>
   )
 }

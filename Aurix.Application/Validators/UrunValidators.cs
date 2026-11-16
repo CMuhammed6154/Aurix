@@ -21,22 +21,11 @@ public sealed class UrunOlusturDtoValidator : AbstractValidator<UrunOlusturDto>
         RuleFor(x => x.Gram).GreaterThanOrEqualTo(0)
             .When(x => x.Gram.HasValue)
             .WithMessage("Gram negatif olamaz.");
-        RuleFor(x => x.HasGram).GreaterThanOrEqualTo(0)
-            .When(x => x.HasGram.HasValue)
-            .WithMessage("Has gram negatif olamaz.");
-        RuleFor(x => x)
-            .Must(x => !x.Gram.HasValue || !x.HasGram.HasValue || x.HasGram <= x.Gram)
-            .WithMessage("Has gram, gram değerinden büyük olamaz.");
 
         RuleFor(x => x.IscilikTutari).GreaterThanOrEqualTo(0)
             .When(x => x.IscilikTutari.HasValue)
             .WithMessage("İşçilik tutarı negatif olamaz.");
         RuleFor(x => x.IscilikTuru).MaximumLength(50);
-        RuleFor(x => x.MuhasebeKodu).MaximumLength(50);
-        RuleFor(x => x.DisSistemId).MaximumLength(100);
-        RuleFor(x => x.EntegrasyonDurumu)
-            .Must(d => string.IsNullOrWhiteSpace(d) || UrunEntegrasyonDurumlari.GecerliMi(d))
-            .WithMessage("Entegrasyon durumu geçersiz. Geçerli: Eslesmedi, Eslesti, Hata.");
         RuleFor(x => x.Aciklama).MaximumLength(2000);
 
         RuleFor(x => x.UrunGrubuId).GreaterThan(0).When(x => x.UrunGrubuId.HasValue);
@@ -88,22 +77,11 @@ public sealed class UrunGuncelleDtoValidator : AbstractValidator<UrunGuncelleDto
         RuleFor(x => x.Gram).GreaterThanOrEqualTo(0)
             .When(x => x.Gram.HasValue)
             .WithMessage("Gram negatif olamaz.");
-        RuleFor(x => x.HasGram).GreaterThanOrEqualTo(0)
-            .When(x => x.HasGram.HasValue)
-            .WithMessage("Has gram negatif olamaz.");
-        RuleFor(x => x)
-            .Must(x => !x.Gram.HasValue || !x.HasGram.HasValue || x.HasGram <= x.Gram)
-            .WithMessage("Has gram, gram değerinden büyük olamaz.");
 
         RuleFor(x => x.IscilikTutari).GreaterThanOrEqualTo(0)
             .When(x => x.IscilikTutari.HasValue)
             .WithMessage("İşçilik tutarı negatif olamaz.");
         RuleFor(x => x.IscilikTuru).MaximumLength(50);
-        RuleFor(x => x.MuhasebeKodu).MaximumLength(50);
-        RuleFor(x => x.DisSistemId).MaximumLength(100);
-        RuleFor(x => x.EntegrasyonDurumu)
-            .Must(d => string.IsNullOrWhiteSpace(d) || UrunEntegrasyonDurumlari.GecerliMi(d))
-            .WithMessage("Entegrasyon durumu geçersiz. Geçerli: Eslesmedi, Eslesti, Hata.");
         RuleFor(x => x.Aciklama).MaximumLength(2000);
 
         RuleFor(x => x.UrunGrubuId).GreaterThan(0).When(x => x.UrunGrubuId.HasValue);

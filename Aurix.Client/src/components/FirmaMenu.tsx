@@ -57,6 +57,7 @@ const menuOgeleri: MenuOgesi[] = [
     yonetimMi: true,
     altMenuler: [
       { yol: '/firma/ayarlar/firma', etiket: 'Firma Ayarları' },
+      { yol: '/firma/ayarlar/muhasebe', etiket: 'Muhasebe Entegrasyonu' },
       { yol: '/firma/ayarlar/kullanicilar', etiket: 'Kullanıcı Yönetimi' },
       { yol: '/firma/ayarlar/roller', etiket: 'Roller' },
     ],

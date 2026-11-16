@@ -94,7 +94,7 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
 
         try
         {
-            var ayarMadenId = await IliskileriDogrulaAsync(
+            var (ayarMadenId, ayarMilyem) = await IliskileriDogrulaAsync(
                 ctx.FirmaId,
                 dto.UrunTipi,
                 dto.UrunGrubuId,
@@ -108,6 +108,7 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
                 iptalToken);
 
             var urunNo = await _urunRepository.SonrakiUrunNoUretAsync(ctx.FirmaId, iptalToken);
+            var hasGram = UrunKurallari.HasGramHesapla(dto.Gram, ayarMilyem);
 
             var urun = Urun.Olustur(
                 ctx.FirmaId,
@@ -122,13 +123,10 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
                 dto.AyarId,
                 ayarMadenId,
                 dto.Gram,
-                dto.HasGram,
+                hasGram,
                 dto.IscilikTuru,
                 dto.IscilikTutari,
-                dto.Aciklama,
-                dto.MuhasebeKodu,
-                dto.DisSistemId,
-                dto.EntegrasyonDurumu);
+                dto.Aciklama);
 
             await _urunRepository.OlusturAsync(urun, iptalToken);
 
@@ -175,7 +173,7 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
         {
             UrunKurallari.IslemIcinAktifOlmali(urun);
 
-            var ayarMadenId = await IliskileriDogrulaAsync(
+            var (ayarMadenId, ayarMilyem) = await IliskileriDogrulaAsync(
                 ctx.FirmaId,
                 dto.UrunTipi,
                 dto.UrunGrubuId,
@@ -188,6 +186,8 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
                 mevcutMarkaId: urun.MarkaId,
                 iptalToken);
 
+            var hasGram = UrunKurallari.HasGramHesapla(dto.Gram, ayarMilyem);
+
             urun.BilgileriGuncelle(
                 dto.UrunAdi,
                 dto.UrunTipi,
@@ -199,13 +199,10 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
                 dto.AyarId,
                 ayarMadenId,
                 dto.Gram,
-                dto.HasGram,
+                hasGram,
                 dto.IscilikTuru,
                 dto.IscilikTutari,
-                dto.Aciklama,
-                dto.MuhasebeKodu,
-                dto.DisSistemId,
-                dto.EntegrasyonDurumu);
+                dto.Aciklama);
 
             var ok = await _urunRepository.GuncelleAsync(urun, iptalToken);
             if (!ok)
@@ -846,10 +843,10 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
     }
 
     /// <summary>
-    /// Tanım FK'lerini doğrular (tenant = firmaId); ayarın maden kimliğini döner.
+    /// Tanım FK'lerini doğrular (tenant = firmaId); ayarın maden kimliğini ve milyemini döner.
     /// Marka / ÜrünGrubu: yoksa red; pasif yalnızca mevcut bağlantı korunurken kabul.
     /// </summary>
-    private async Task<int?> IliskileriDogrulaAsync(
+    private async Task<(int? AyarMadenId, decimal? AyarMilyem)> IliskileriDogrulaAsync(
         int firmaId,
         string urunTipi,
         int? urunGrubuId,
@@ -909,6 +906,7 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
             }
         }
 
+        decimal? ayarMilyem = null;
         if (ayarId is > 0)
         {
             var ayarlar = await _urunRepository.AyarlariGetirAsync(firmaId, madenId: null, aktifMi: null, iptalToken);
@@ -919,6 +917,7 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
             }
 
             ayarMadenId = ayar.MadenId;
+            ayarMilyem = ayar.Milyem;
             if (madenId is > 0 && ayar.MadenId != madenId.Value)
             {
                 throw new AurixValidationException("Seçilen ayar bu maden için geçerli değil.");
@@ -938,7 +937,7 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
             }
         }
 
-        return ayarMadenId;
+        return (ayarMadenId, ayarMilyem);
     }
 
     private async Task BarkodlariYazAsync(
@@ -1074,6 +1073,7 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
         AyarId = u.AyarId,
         AyarAdi = AdAl(adlar.Ayarlar, u.AyarId),
         Gram = u.Gram,
+        IscilikTutari = u.IscilikTutari,
         AktifMi = u.AktifMi
     };
 
@@ -1099,9 +1099,6 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
         IscilikTuru = u.IscilikTuru,
         IscilikTutari = u.IscilikTutari,
         Aciklama = u.Aciklama,
-        MuhasebeKodu = u.MuhasebeKodu,
-        DisSistemId = u.DisSistemId,
-        EntegrasyonDurumu = u.EntegrasyonDurumu,
         AktifMi = u.AktifMi,
         OlusturanKullaniciId = u.OlusturanKullaniciId,
         OlusturmaTarihi = u.OlusturmaTarihi,

@@ -328,28 +328,4 @@ public sealed class TamirRepository : FirmaDbRepositoryTemeli, ITamirRepository
         return adet > 0;
     }
 
-    private static void FirmaIdDogrula(int firmaId)
-    {
-        if (firmaId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(firmaId));
-        }
-    }
-
-    private static (int Limit, int Offset) LimitOffsetNormalize(int limit, int offset)
-    {
-        var lim = limit <= 0 ? 50 : Math.Min(limit, 200);
-        var off = offset < 0 ? 0 : offset;
-        return (lim, off);
-    }
-
-    private static string? NormalizeArama(string? arama)
-    {
-        if (string.IsNullOrWhiteSpace(arama))
-        {
-            return null;
-        }
-
-        return $"%{arama.Trim()}%";
-    }
 }

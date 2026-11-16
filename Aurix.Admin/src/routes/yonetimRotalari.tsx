@@ -19,6 +19,7 @@ import HataLoglari from '../pages/HataLoglari'
 import SistemLoglari from '../pages/SistemLoglari'
 import Yedekleme from '../pages/Yedekleme'
 import Login from '../pages/Login'
+import NotFound from '../pages/NotFound'
 
 export function YonetimRotalari() {
   return (
@@ -50,8 +51,12 @@ export function YonetimRotalari() {
           <Route path="hata-loglari" element={<HataLoglari />} />
           <Route path="yedekleme" element={<Yedekleme />} />
           <Route path="ayarlar" element={<Ayarlar />} />
+          {/* /yonetim/* altındaki tanımsız rotalar — oturum zaten KorumaliRoute ile garanti. */}
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Route>
+      {/* Üst seviyedeki tüm diğer tanımsız rotalar (örn. /yonetim prefix'i olmayan adresler). */}
+      <Route path="*" element={<NotFound />} />
     </Routes>
   )
 }

@@ -6,17 +6,17 @@ public sealed record FirmaMigrasyonTanimi(
     string Sql);
 
 /// <summary>
-/// Firma DB migration kay�t defteri (API birincil kaynak).
-/// �ste�e ba�l� sql/firma-migrasyon klas�r� varsa DosyaOkuyucu onu okur; yoksa Gomulu.
-/// �ema referans�: sql/aurix_sema.sql
+/// Firma DB migration kayıt defteri (API birincil kaynak).
+/// İsteğe bağlı sql/firma-migrasyon klasörü varsa DosyaOkuyucu onu okur; yoksa Gomulu.
+/// Şema referansı: sql/aurix_sema.sql
 /// </summary>
 public static class FirmaMigrasyonKayitDefteri
 {
-    /// <summary>Yeni firma olu�turma sonras� baseline (SistemVersiyon tablosu �emada kurulur).</summary>
+    /// <summary>Yeni firma oluşturma sonrası baseline (SistemVersiyon tablosu şemada kurulur).</summary>
     public const int BaselineVersiyon = 1;
     public const string BaselineMigrationAdi = "001_SistemVersiyon";
 
-    /// <summary>API runtime migration'lar (001�003, 010�).</summary>
+    /// <summary>API runtime migration'lar (001-003, 010+).</summary>
     public static IReadOnlyList<FirmaMigrasyonTanimi> Gomulu { get; } =
     [
         new(
@@ -1301,10 +1301,295 @@ public static class FirmaMigrasyonKayitDefteri
                 ON "UrunGrubu" ("FirmaId", LOWER(TRIM("Kod")))
                 WHERE TRIM("Kod") <> '';
 
+            """),
+        new(
+            90,
+            "090_KullaniciTercihi",
+            """
+            CREATE TABLE IF NOT EXISTS "KullaniciTercihi"
+            (
+                "Id" SERIAL PRIMARY KEY,
+                "KullaniciId" INTEGER NOT NULL,
+                "Tema" VARCHAR(30) NOT NULL DEFAULT 'KlasikAltin',
+                "Yogunluk" VARCHAR(20) NOT NULL DEFAULT 'Normal',
+                "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+                "GuncellemeTarihi" TIMESTAMP NULL,
+                CONSTRAINT "FK_KullaniciTercihi_Kullanici" FOREIGN KEY ("KullaniciId")
+                    REFERENCES "Kullanici" ("Id") ON DELETE CASCADE,
+                CONSTRAINT "CK_KullaniciTercihi_Tema" CHECK ("Tema" IN ('KlasikAltin', 'SadeLacivert', 'YuksekKontrast')),
+                CONSTRAINT "CK_KullaniciTercihi_Yogunluk" CHECK ("Yogunluk" IN ('Normal', 'Kompakt'))
+            );
+
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_KullaniciTercihi_KullaniciId"
+                ON "KullaniciTercihi" ("KullaniciId");
+            """),
+        new(
+            91,
+            "091_SatisAlisKalemIscilik",
+            """
+            ALTER TABLE "SatisKalem"
+                ADD COLUMN IF NOT EXISTS "IscilikTutari" NUMERIC(18, 2) NOT NULL DEFAULT 0;
+            ALTER TABLE "AlisKalem"
+                ADD COLUMN IF NOT EXISTS "IscilikTutari" NUMERIC(18, 2) NOT NULL DEFAULT 0;
+            """),
+        new(
+            92,
+            "092_SatisAlisOdemeKurDonusumu",
+            """
+            ALTER TABLE "SatisOdeme"
+                ADD COLUMN IF NOT EXISTS "KasaParaBirimi" VARCHAR(3) NOT NULL DEFAULT 'TRY';
+            ALTER TABLE "SatisOdeme"
+                ADD COLUMN IF NOT EXISTS "KasaTutari" NUMERIC(18, 2) NOT NULL DEFAULT 0;
+            ALTER TABLE "SatisOdeme"
+                ADD COLUMN IF NOT EXISTS "KurDegeri" NUMERIC(18, 6) NULL;
+            UPDATE "SatisOdeme" SET "KasaParaBirimi" = "ParaBirimi", "KasaTutari" = "Tutar"
+                WHERE "KasaTutari" = 0;
+
+            ALTER TABLE "AlisOdeme"
+                ADD COLUMN IF NOT EXISTS "KasaParaBirimi" VARCHAR(3) NOT NULL DEFAULT 'TRY';
+            ALTER TABLE "AlisOdeme"
+                ADD COLUMN IF NOT EXISTS "KasaTutari" NUMERIC(18, 2) NOT NULL DEFAULT 0;
+            ALTER TABLE "AlisOdeme"
+                ADD COLUMN IF NOT EXISTS "KurDegeri" NUMERIC(18, 6) NULL;
+            UPDATE "AlisOdeme" SET "KasaParaBirimi" = "ParaBirimi", "KasaTutari" = "Tutar"
+                WHERE "KasaTutari" = 0;
+            """),
+        new(
+            93,
+            "093_MadenTasAdDuzeltme",
+            """
+            -- 020_Urun migrasyonunun seed verisinde bir encoding hatası nedeniyle "Ad" alanlarına
+            -- Türkçe karakterler bozuk yazılmıştı (ör. "Altın" yerine "Alt?n"). Bu, yalnızca o
+            -- satırların görünen metnini düzeltir; şema veya ilişkiler değişmez, veri kaybı yoktur.
+            UPDATE "Maden" SET "Ad" = 'Altın'
+                WHERE "FirmaId" = __FIRMA_ID__ AND "Kod" = 'AU' AND "Ad" <> 'Altın';
+            UPDATE "Maden" SET "Ad" = 'Gümüş'
+                WHERE "FirmaId" = __FIRMA_ID__ AND "Kod" = 'AG' AND "Ad" <> 'Gümüş';
+            UPDATE "Tas" SET "Ad" = 'Pırlanta'
+                WHERE "FirmaId" = __FIRMA_ID__ AND "Kod" = 'PRL' AND "Ad" <> 'Pırlanta';
+            UPDATE "Tas" SET "Ad" = 'Zümrüt'
+                WHERE "FirmaId" = __FIRMA_ID__ AND "Kod" = 'ZMR' AND "Ad" <> 'Zümrüt';
+            """),
+        new(
+            94,
+            "094_SatisAlisOdemeTipiGenislet",
+            """
+            -- 060_Satis/070_Alis'te OdemeTipi yalnızca 'Nakit' ile sınırlıydı (CK_*_OdemeTipi).
+            -- Havale/EFT, Kredi Kartı ve Diğer ödeme yöntemlerini desteklemek için kısıt genişletilir.
+            -- Mevcut 'Nakit' satırları etkilenmez; veri kaybı veya dönüşüm yoktur.
+            ALTER TABLE "SatisOdeme" DROP CONSTRAINT IF EXISTS "CK_SatisOdeme_OdemeTipi";
+            ALTER TABLE "SatisOdeme" ADD CONSTRAINT "CK_SatisOdeme_OdemeTipi"
+                CHECK ("OdemeTipi" IN ('Nakit', 'HavaleEft', 'KrediKarti', 'Diger'));
+
+            ALTER TABLE "AlisOdeme" DROP CONSTRAINT IF EXISTS "CK_AlisOdeme_OdemeTipi";
+            ALTER TABLE "AlisOdeme" ADD CONSTRAINT "CK_AlisOdeme_OdemeTipi"
+                CHECK ("OdemeTipi" IN ('Nakit', 'HavaleEft', 'KrediKarti', 'Diger'));
+            """),
+        new(
+            95,
+            "095_BankaHesap",
+            """
+            CREATE TABLE IF NOT EXISTS "BankaHesap"
+            (
+                "Id" SERIAL PRIMARY KEY,
+                "FirmaId" INTEGER NOT NULL,
+                "SubeId" INTEGER NOT NULL,
+                "BankaAdi" VARCHAR(150) NOT NULL,
+                "BankaSubeAdi" VARCHAR(100) NOT NULL DEFAULT '',
+                "BankaSubeKodu" VARCHAR(20) NOT NULL DEFAULT '',
+                "HesapAdi" VARCHAR(150) NOT NULL,
+                "Iban" VARCHAR(34) NOT NULL,
+                "HesapNo" VARCHAR(40) NOT NULL DEFAULT '',
+                "ParaBirimi" VARCHAR(3) NOT NULL DEFAULT 'TRY',
+                "Aciklama" TEXT NOT NULL DEFAULT '',
+                "Bakiye" NUMERIC(18, 2) NOT NULL DEFAULT 0,
+                "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+                "OlusturanKullaniciId" INTEGER NOT NULL,
+                "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+                "GuncelleyenKullaniciId" INTEGER NULL,
+                "GuncellemeTarihi" TIMESTAMP NULL,
+                CONSTRAINT "FK_BankaHesap_Sube" FOREIGN KEY ("SubeId")
+                    REFERENCES "Subeler" ("Id"),
+                CONSTRAINT "FK_BankaHesap_OlusturanKullanici" FOREIGN KEY ("OlusturanKullaniciId")
+                    REFERENCES "Kullanici" ("Id"),
+                CONSTRAINT "FK_BankaHesap_GuncelleyenKullanici" FOREIGN KEY ("GuncelleyenKullaniciId")
+                    REFERENCES "Kullanici" ("Id"),
+                CONSTRAINT "CK_BankaHesap_Bakiye" CHECK ("Bakiye" >= 0),
+                CONSTRAINT "CK_BankaHesap_ParaBirimi" CHECK ("ParaBirimi" IN ('TRY', 'USD', 'EUR'))
+            );
+
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_BankaHesap_FirmaId_Iban"
+                ON "BankaHesap" ("FirmaId", "Iban");
+            CREATE INDEX IF NOT EXISTS "IX_BankaHesap_FirmaId_SubeId"
+                ON "BankaHesap" ("FirmaId", "SubeId");
+            CREATE INDEX IF NOT EXISTS "IX_BankaHesap_FirmaId_AktifMi"
+                ON "BankaHesap" ("FirmaId", "AktifMi");
+            CREATE INDEX IF NOT EXISTS "IX_BankaHesap_ParaBirimi"
+                ON "BankaHesap" ("ParaBirimi");
+
+            CREATE TABLE IF NOT EXISTS "BankaHareket"
+            (
+                "Id" SERIAL PRIMARY KEY,
+                "FirmaId" INTEGER NOT NULL,
+                "SubeId" INTEGER NOT NULL,
+                "BankaHesapId" INTEGER NOT NULL,
+                "HareketTipi" VARCHAR(30) NOT NULL,
+                "Tutar" NUMERIC(18, 2) NOT NULL,
+                "ParaBirimi" VARCHAR(3) NOT NULL,
+                "OncekiBakiye" NUMERIC(18, 2) NOT NULL,
+                "SonrakiBakiye" NUMERIC(18, 2) NOT NULL,
+                "CariId" INTEGER NULL,
+                "KaynakTipi" VARCHAR(50) NOT NULL DEFAULT '',
+                "KaynakId" INTEGER NULL,
+                "IlgiliHareketId" INTEGER NULL,
+                "HareketTarihi" TIMESTAMP NOT NULL,
+                "Aciklama" TEXT NOT NULL DEFAULT '',
+                "OlusturanKullaniciId" INTEGER NOT NULL,
+                "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+                CONSTRAINT "FK_BankaHareket_Sube" FOREIGN KEY ("SubeId")
+                    REFERENCES "Subeler" ("Id"),
+                CONSTRAINT "FK_BankaHareket_BankaHesap" FOREIGN KEY ("BankaHesapId")
+                    REFERENCES "BankaHesap" ("Id"),
+                CONSTRAINT "FK_BankaHareket_Cari" FOREIGN KEY ("CariId")
+                    REFERENCES "Cari" ("Id"),
+                CONSTRAINT "FK_BankaHareket_OlusturanKullanici" FOREIGN KEY ("OlusturanKullaniciId")
+                    REFERENCES "Kullanici" ("Id"),
+                CONSTRAINT "CK_BankaHareket_Tutar" CHECK ("Tutar" > 0),
+                CONSTRAINT "CK_BankaHareket_ParaBirimi" CHECK ("ParaBirimi" IN ('TRY', 'USD', 'EUR')),
+                CONSTRAINT "CK_BankaHareket_Bakiye" CHECK ("OncekiBakiye" >= 0 AND "SonrakiBakiye" >= 0),
+                CONSTRAINT "CK_BankaHareket_HareketTipi" CHECK ("HareketTipi" IN (
+                    'GelenHavale', 'GidenHavale', 'Tahsilat', 'Odeme',
+                    'TransferCikisi', 'TransferGirisi', 'AcilisBakiyesi', 'Duzeltme'
+                ))
+            );
+
+            CREATE INDEX IF NOT EXISTS "IX_BankaHareket_FirmaId_SubeId_HareketTarihi"
+                ON "BankaHareket" ("FirmaId", "SubeId", "HareketTarihi");
+            CREATE INDEX IF NOT EXISTS "IX_BankaHareket_BankaHesapId"
+                ON "BankaHareket" ("BankaHesapId");
+            CREATE INDEX IF NOT EXISTS "IX_BankaHareket_HareketTipi"
+                ON "BankaHareket" ("HareketTipi");
+            CREATE INDEX IF NOT EXISTS "IX_BankaHareket_CariId"
+                ON "BankaHareket" ("CariId");
+            CREATE INDEX IF NOT EXISTS "IX_BankaHareket_Kaynak"
+                ON "BankaHareket" ("KaynakTipi", "KaynakId");
+            CREATE INDEX IF NOT EXISTS "IX_BankaHareket_IlgiliHareketId"
+                ON "BankaHareket" ("IlgiliHareketId");
+            CREATE INDEX IF NOT EXISTS "IX_BankaHareket_ParaBirimi"
+                ON "BankaHareket" ("ParaBirimi");
+
+            INSERT INTO "Sayfa" ("SayfaKodu", "SayfaAdi", "SiraNo", "AktifMi")
+            SELECT 'BANKA', 'Banka Hesapları', 56, TRUE
+            WHERE NOT EXISTS (
+                SELECT 1 FROM "Sayfa" WHERE "SayfaKodu" = 'BANKA'
+            );
+
+            INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
+            SELECT r."Id", s."Id", TRUE, TRUE
+            FROM "Rol" r
+            CROSS JOIN "Sayfa" s
+            WHERE r."RolAdi" IN ('Admin', 'FirmaYonetici')
+              AND s."SayfaKodu" = 'BANKA'
+              AND NOT EXISTS (
+                SELECT 1 FROM "RolSayfaYetki" rsy
+                WHERE rsy."RolId" = r."Id" AND rsy."SayfaId" = s."Id"
+              );
+
+            INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
+            SELECT r."Id", s."Id", TRUE, TRUE
+            FROM "Rol" r
+            CROSS JOIN "Sayfa" s
+            WHERE r."RolAdi" = 'Muhasebe'
+              AND s."SayfaKodu" = 'BANKA'
+              AND NOT EXISTS (
+                SELECT 1 FROM "RolSayfaYetki" rsy
+                WHERE rsy."RolId" = r."Id" AND rsy."SayfaId" = s."Id"
+              );
+            """),
+        new(
+            96,
+            "096_StokMaliyet",
+            """
+            ALTER TABLE "Stok" ADD COLUMN IF NOT EXISTS "BirimMaliyet" NUMERIC(18, 2) NOT NULL DEFAULT 0;
+
+            ALTER TABLE "StokHareket" ADD COLUMN IF NOT EXISTS "BirimMaliyet" NUMERIC(18, 2) NULL;
+            ALTER TABLE "StokHareket" ADD COLUMN IF NOT EXISTS "ToplamMaliyet" NUMERIC(18, 2) NULL;
+            ALTER TABLE "StokHareket" ADD COLUMN IF NOT EXISTS "HasMaliyeti" NUMERIC(18, 2) NULL;
+            ALTER TABLE "StokHareket" ADD COLUMN IF NOT EXISTS "IscilikMaliyeti" NUMERIC(18, 2) NULL;
+            ALTER TABLE "StokHareket" ADD COLUMN IF NOT EXISTS "TasMaliyeti" NUMERIC(18, 2) NULL;
+            ALTER TABLE "StokHareket" ADD COLUMN IF NOT EXISTS "DigerMaliyet" NUMERIC(18, 2) NULL;
+            ALTER TABLE "StokHareket" ADD COLUMN IF NOT EXISTS "KurDegeri" NUMERIC(18, 6) NULL;
+
+            ALTER TABLE "AlisKalem" ADD COLUMN IF NOT EXISTS "TasMaliyeti" NUMERIC(18, 2) NOT NULL DEFAULT 0;
+            ALTER TABLE "AlisKalem" ADD COLUMN IF NOT EXISTS "DigerMaliyet" NUMERIC(18, 2) NOT NULL DEFAULT 0;
+
+            ALTER TABLE "SatisKalem" ADD COLUMN IF NOT EXISTS "Maliyet" NUMERIC(18, 2) NULL;
+            ALTER TABLE "SatisKalem" ADD COLUMN IF NOT EXISTS "BrutKar" NUMERIC(18, 2) NULL;
+            """),
+        new(
+            97,
+            "097_MuhasebeEntegrasyonu",
+            """
+            CREATE TABLE IF NOT EXISTS "MuhasebeEntegrasyonAyari"
+            (
+                "Id" SERIAL PRIMARY KEY,
+                "Saglayici" VARCHAR(20) NOT NULL DEFAULT 'Yok',
+                "AktifMi" BOOLEAN NOT NULL DEFAULT FALSE,
+                "OtomatikGonderimMi" BOOLEAN NOT NULL DEFAULT TRUE,
+                "ApiUrl" VARCHAR(500) NOT NULL DEFAULT '',
+                "ApiAnahtari" TEXT NOT NULL DEFAULT '',
+                "KullaniciAdi" VARCHAR(150) NOT NULL DEFAULT '',
+                "Sifre" TEXT NOT NULL DEFAULT '',
+                "FirmaKodu" VARCHAR(100) NOT NULL DEFAULT '',
+                "EkBilgi" VARCHAR(200) NOT NULL DEFAULT '',
+                "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+                "GuncellemeTarihi" TIMESTAMP NULL,
+                CONSTRAINT "CK_MuhasebeEntegrasyonAyari_Saglayici"
+                    CHECK ("Saglayici" IN ('Yok', 'Logo', 'Mikro', 'Parasut'))
+            );
+
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_MuhasebeEntegrasyonAyari_TekKayit"
+                ON "MuhasebeEntegrasyonAyari" ((1));
+
+            CREATE TABLE IF NOT EXISTS "MuhasebeGonderimKaydi"
+            (
+                "Id" SERIAL PRIMARY KEY,
+                "FirmaId" INTEGER NOT NULL,
+                "HareketTipi" VARCHAR(10) NOT NULL,
+                "HareketId" INTEGER NOT NULL,
+                "Durum" VARCHAR(20) NOT NULL DEFAULT 'Beklemede',
+                "DenemeSayisi" INTEGER NOT NULL DEFAULT 0,
+                "HataMesaji" TEXT NOT NULL DEFAULT '',
+                "DisKayitId" VARCHAR(100) NULL,
+                "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+                "SonDenemeTarihi" TIMESTAMP NULL,
+                CONSTRAINT "CK_MuhasebeGonderimKaydi_HareketTipi" CHECK ("HareketTipi" IN ('Satis', 'Alis')),
+                CONSTRAINT "CK_MuhasebeGonderimKaydi_Durum"
+                    CHECK ("Durum" IN ('Beklemede', 'Gonderildi', 'Hata', 'Desteklenmiyor'))
+            );
+
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_MuhasebeGonderimKaydi_Hareket"
+                ON "MuhasebeGonderimKaydi" ("HareketTipi", "HareketId");
+            CREATE INDEX IF NOT EXISTS "IX_MuhasebeGonderimKaydi_FirmaId_Durum"
+                ON "MuhasebeGonderimKaydi" ("FirmaId", "Durum");
+
+            DROP INDEX IF EXISTS "IX_Urun_MuhasebeKodu";
+            DROP INDEX IF EXISTS "IX_Urun_DisSistemId";
+            DROP INDEX IF EXISTS "IX_Urun_EntegrasyonDurumu";
+            ALTER TABLE "Urun" DROP COLUMN IF EXISTS "MuhasebeKodu";
+            ALTER TABLE "Urun" DROP COLUMN IF EXISTS "DisSistemId";
+            ALTER TABLE "Urun" DROP COLUMN IF EXISTS "EntegrasyonDurumu";
+
+            DROP INDEX IF EXISTS "IX_Cari_MuhasebeKodu";
+            DROP INDEX IF EXISTS "IX_Cari_DisSistemId";
+            DROP INDEX IF EXISTS "IX_Cari_EntegrasyonDurumu";
+            ALTER TABLE "Cari" DROP COLUMN IF EXISTS "MuhasebeKodu";
+            ALTER TABLE "Cari" DROP COLUMN IF EXISTS "DisSistemId";
+            ALTER TABLE "Cari" DROP COLUMN IF EXISTS "EntegrasyonDurumu";
             """)
     ];
 
-    /// <summary>Geriye uyumluluk: g�m�l� liste (test / DI yokken).</summary>
+    /// <summary>Geriye uyumluluk: gömülü liste (test / DI yokken).</summary>
     public static IReadOnlyList<FirmaMigrasyonTanimi> Tum => Gomulu;
 
     public static IReadOnlyList<FirmaMigrasyonTanimi> EksikleriBul(

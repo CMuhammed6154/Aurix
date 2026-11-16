@@ -26,9 +26,13 @@ export type AlisKalemFormSatir = {
   BirimFiyat: string
   IndirimTutari: string
   KdvOrani: string
+  IscilikTutari: string
+  TasMaliyeti: string
+  DigerMaliyet: string
 }
 
 export type AlisOdemeFormSatir = {
+  OdemeTipi: string
   KasaId: number | ''
   Tutar: string
   Aciklama: string
@@ -57,11 +61,14 @@ function bosKalem(): AlisKalemFormSatir {
     BirimFiyat: '',
     IndirimTutari: '0',
     KdvOrani: '',
+    IscilikTutari: '',
+    TasMaliyeti: '',
+    DigerMaliyet: '',
   }
 }
 
 function bosOdeme(): AlisOdemeFormSatir {
-  return { KasaId: '', Tutar: '', Aciklama: '' }
+  return { OdemeTipi: 'Nakit', KasaId: '', Tutar: '', Aciklama: '' }
 }
 
 function bosForm(): AlisFormState {
@@ -104,11 +111,15 @@ function kayittanForm(s: Alis): AlisFormState {
             BirimFiyat: String(k.BirimFiyat),
             IndirimTutari: String(k.IndirimTutari ?? 0),
             KdvOrani: k.KdvOrani != null ? String(k.KdvOrani) : '',
+            IscilikTutari: String(k.IscilikTutari ?? 0),
+            TasMaliyeti: String(k.TasMaliyeti ?? 0),
+            DigerMaliyet: String(k.DigerMaliyet ?? 0),
           }))
         : [bosKalem()],
     Odemeler:
       s.Odemeler.length > 0
         ? s.Odemeler.map((o) => ({
+            OdemeTipi: o.OdemeTipi || 'Nakit',
             KasaId: o.KasaId,
             Tutar: String(o.Tutar),
             Aciklama: o.Aciklama ?? '',
@@ -126,12 +137,15 @@ function kalemDto(k: AlisKalemFormSatir): AlisKalemOlustur {
     BirimFiyat: sayiZorunlu(k.BirimFiyat, 0),
     IndirimTutari: sayiZorunlu(k.IndirimTutari, 0),
     KdvOrani: sayiOku(k.KdvOrani),
+    IscilikTutari: sayiOku(k.IscilikTutari),
+    TasMaliyeti: sayiZorunlu(k.TasMaliyeti, 0),
+    DigerMaliyet: sayiZorunlu(k.DigerMaliyet, 0),
   }
 }
 
 function odemeDto(o: AlisOdemeFormSatir): AlisOdemeOlustur {
   return {
-    OdemeTipi: 'Nakit',
+    OdemeTipi: o.OdemeTipi || 'Nakit',
     KasaId: Number(o.KasaId),
     Tutar: sayiZorunlu(o.Tutar, 0),
     Aciklama: o.Aciklama || null,
@@ -200,7 +214,10 @@ export function useAlisForm(alisId?: number) {
         const miktar = sayiZorunlu(k.Miktar, 0)
         const birim = sayiZorunlu(k.BirimFiyat, 0)
         const indirim = sayiZorunlu(k.IndirimTutari, 0)
-        return acc + alisKalemSatirToplami(miktar, birim, indirim)
+        const iscilik = sayiZorunlu(k.IscilikTutari, 0)
+        const tas = sayiZorunlu(k.TasMaliyeti, 0)
+        const diger = sayiZorunlu(k.DigerMaliyet, 0)
+        return acc + alisKalemSatirToplami(miktar, birim, indirim, iscilik, tas, diger)
       }, 0),
     [form.Kalemler],
   )
@@ -296,6 +313,18 @@ export function useAlisForm(alisId?: number) {
       }
       if (gram != null && hasGram != null && hasGram > gram) {
         hatalar[`Kalem_${i}_HasGram`] = 'Has gram, gram değerinden büyük olamaz.'
+      }
+      const iscilik = sayiOku(k.IscilikTutari)
+      if (k.IscilikTutari && (iscilik == null || iscilik < 0)) {
+        hatalar[`Kalem_${i}_IscilikTutari`] = 'İşçilik tutarı geçersiz.'
+      }
+      const tasMaliyeti = sayiOku(k.TasMaliyeti)
+      if (k.TasMaliyeti && (tasMaliyeti == null || tasMaliyeti < 0)) {
+        hatalar[`Kalem_${i}_TasMaliyeti`] = 'Taş maliyeti geçersiz.'
+      }
+      const digerMaliyet = sayiOku(k.DigerMaliyet)
+      if (k.DigerMaliyet && (digerMaliyet == null || digerMaliyet < 0)) {
+        hatalar[`Kalem_${i}_DigerMaliyet`] = 'Diğer maliyet geçersiz.'
       }
     })
 

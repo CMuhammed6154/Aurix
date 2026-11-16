@@ -7,6 +7,50 @@ namespace Aurix.Api.Tests;
 public class ValidationTests
 {
     [Fact]
+    public async Task BankaHesapOlustur_gecersiz_iban_hata()
+    {
+        var v = new BankaHesapOlusturDtoValidator();
+        var sonuc = await v.TestValidateAsync(new BankaHesapOlusturDto
+        {
+            SubeId = 1,
+            BankaAdi = "Ziraat",
+            HesapAdi = "İşletme",
+            Iban = "GECERSIZ",
+            ParaBirimi = "TRY",
+        });
+        sonuc.ShouldHaveValidationErrorFor(x => x.Iban);
+    }
+
+    [Fact]
+    public async Task BankaHesapOlustur_gecerli_iban_hatasiz()
+    {
+        var v = new BankaHesapOlusturDtoValidator();
+        var sonuc = await v.TestValidateAsync(new BankaHesapOlusturDto
+        {
+            SubeId = 1,
+            BankaAdi = "Ziraat",
+            HesapAdi = "İşletme",
+            Iban = "TR330006100519786457841326",
+            ParaBirimi = "TRY",
+        });
+        sonuc.ShouldNotHaveValidationErrorFor(x => x.Iban);
+    }
+
+    [Fact]
+    public async Task BankaTransfer_ayni_hesap_hata()
+    {
+        var v = new BankaTransferDtoValidator();
+        var sonuc = await v.TestValidateAsync(new BankaTransferDto
+        {
+            KaynakHesapId = 1,
+            HedefHesapId = 1,
+            Tutar = 100m,
+            HareketTarihi = DateTime.UtcNow,
+        });
+        Assert.False(sonuc.IsValid);
+    }
+
+    [Fact]
     public async Task Giris_BosEmail_Hata()
     {
         var v = new GirisIstekDtoValidator();

@@ -32,6 +32,7 @@ function oturumuNormalizeEt(oturum: FirmaOturum): FirmaOturum {
     Email: oturum.Email || '',
     Roller: oturum.Roller ?? [],
     Yetkiler: oturum.Yetkiler ?? [],
+    LisansModulleri: oturum.LisansModulleri ?? [],
     Subeler: subeler,
     AktifSubeId: aktifSubeId,
   }

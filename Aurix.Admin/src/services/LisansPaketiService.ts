@@ -48,6 +48,15 @@ async function hataOku(yanit: Response, varsayilan: string): Promise<string> {
   }
 }
 
+/** Kanonik modül kod listesi (backend LisansModulYardimcisi.VarsayilanModuller ile aynı kaynak). */
+export async function lisansPaketiModulleriniGetir(): Promise<string[]> {
+  const yanit = await apiIstek('/api/lisans-paketleri/moduller')
+  if (!yanit.ok) {
+    throw new Error(await hataOku(yanit, 'Modül listesi alınamadı.'))
+  }
+  return (await apiGovdeOku<string[]>(yanit)) ?? []
+}
+
 export async function lisansPaketleriniGetir(sadeceAktif = false): Promise<LisansPaketi[]> {
   const yanit = await apiIstek(
     `/api/lisans-paketleri?${sayfalamaQuery({ sayfa: 1, sayfaBoyutu: 100, sadeceAktif })}`,

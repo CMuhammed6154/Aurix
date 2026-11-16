@@ -7,6 +7,7 @@ export type ButtonVariant =
   | 'outline'
   | 'danger'
   | 'success'
+  | 'ghost'
 
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
@@ -29,6 +30,7 @@ const variantSinif: Record<ButtonVariant, string> = {
   outline: 'ax-btn--outline',
   danger: 'ax-btn--danger',
   success: 'ax-btn--success',
+  ghost: 'ax-btn--ghost',
 }
 
 function Button({

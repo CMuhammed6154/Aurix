@@ -38,11 +38,6 @@ public class GuncellemeController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<GuncellemeDto>> Olustur([FromBody] GuncellemeOlusturDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.Versiyon))
-        {
-            return BadRequest("Versiyon zorunludur.");
-        }
-
         var kayit = await _servis.OlusturAsync(dto);
         await _logServisi.EkleAsync(
             KimlikYardimcisi.SistemYoneticisiIdAl(User),
@@ -55,11 +50,6 @@ public class GuncellemeController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult<GuncellemeDto>> Guncelle(int id, [FromBody] GuncellemeGuncelleDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.Versiyon))
-        {
-            return BadRequest("Versiyon zorunludur.");
-        }
-
         var kayit = await _servis.GuncelleAsync(id, dto);
         if (kayit is null)
         {

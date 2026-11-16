@@ -35,6 +35,9 @@ export type AlisKalem = {
   BirimFiyat: number
   IndirimTutari: number
   KdvOrani?: number | null
+  IscilikTutari: number
+  TasMaliyeti: number
+  DigerMaliyet: number
   SatirToplami: number
   SiraNo: number
 }
@@ -46,6 +49,12 @@ export type AlisOdeme = {
   KasaAdi?: string | null
   Tutar: number
   ParaBirimi: string
+  /** Ödemenin yansıdığı kasanın para birimi. */
+  KasaParaBirimi: string
+  /** Kasadan çıkan tutar (KasaParaBirimi cinsinden). Dönüşüm yoksa Tutar ile aynıdır. */
+  KasaTutari: number
+  /** Dönüşümde kullanılan kur; para birimleri aynıysa null. */
+  KurDegeri?: number | null
   Aciklama: string
 }
 
@@ -79,6 +88,12 @@ export type AlisKalemOlustur = {
   BirimFiyat: number
   IndirimTutari: number
   KdvOrani?: number | null
+  /** Verilmezse ürün kartındaki işçilik tutarı kullanılır. */
+  IscilikTutari?: number | null
+  /** Taş maliyeti (birim, C-18) — verilmezse 0. */
+  TasMaliyeti?: number | null
+  /** Diğer ek maliyet (birim, C-18) — verilmezse 0. */
+  DigerMaliyet?: number | null
 }
 
 export type AlisOdemeOlustur = {
@@ -121,11 +136,14 @@ export function alisTamamlandiMi(durum: string): boolean {
   return durum === 'Tamamlandi'
 }
 
-/** Satır tutarı (görüntüleme) — miktar × birim fiyat − satır indirimi. */
+/** Satır tutarı (görüntüleme) — miktar × (birim fiyat + işçilik) − satır indirimi. */
 export function alisKalemSatirToplami(
   miktar: number,
   birimFiyat: number,
   indirimTutari: number,
+  iscilikTutari = 0,
+  tasMaliyeti = 0,
+  digerMaliyet = 0,
 ): number {
-  return Math.max(0, miktar * birimFiyat - indirimTutari)
+  return Math.max(0, miktar * (birimFiyat + iscilikTutari + tasMaliyeti + digerMaliyet) - indirimTutari)
 }

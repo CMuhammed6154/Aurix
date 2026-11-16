@@ -20,9 +20,12 @@ public class YetkiController : ControllerBase
         _servis = servis;
     }
 
-    /// <summary>Firma sayfa listesi — oturum açmış tüm firma kullanıcıları.</summary>
+    /// <summary>
+    /// Oturum açmış kullanıcının anlık (DB'den hesaplanan) gerçek yetki kodları.
+    /// Frontend bunu çağırarak yeniden giriş yapmadan güncel yetki durumuna geçebilir.
+    /// </summary>
     [HttpGet]
-    public async Task<ActionResult<List<FirmaYetkiDto>>> Listele()
+    public async Task<ActionResult<List<string>>> Listele()
     {
         return Ok(await _servis.ListeleAsync(User));
     }

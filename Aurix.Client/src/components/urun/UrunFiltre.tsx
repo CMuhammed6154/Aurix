@@ -1,4 +1,4 @@
-import { Input, Select } from '../ui'
+import { AramaKutusu, Select } from '../ui'
 import type { SelectOption } from '../ui'
 import { URUN_TIPLERI } from '../../models/Urun'
 import type { Ayar, Maden, UrunGrubu } from '../../models/Urun'
@@ -65,11 +65,11 @@ function UrunFiltre({
 
   return (
     <div className="ax-filtre-satir ax-urun-filtre">
-      <Input
+      <AramaKutusu
         className="ax-urun-filtre__arama"
         placeholder="Ürün no, ad, barkod…"
         value={arama}
-        onChange={(e) => onArama(e.target.value)}
+        onChange={onArama}
         aria-label="Ürün ara"
       />
       <Select

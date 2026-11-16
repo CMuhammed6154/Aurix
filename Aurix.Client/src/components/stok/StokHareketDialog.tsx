@@ -173,6 +173,25 @@ function StokHareketDialog({
           </FormField>
         </div>
 
+        {modu === 'giris' ? (
+          <FormField
+            label="Birim Maliyet (TRY)"
+            htmlFor="stokBirimMaliyet"
+            hata={alanHatalari.BirimMaliyet}
+          >
+            <Input
+              id="stokBirimMaliyet"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="any"
+              placeholder="Bilinmiyorsa boş bırakın"
+              value={form.BirimMaliyet}
+              onChange={(e) => onAlan('BirimMaliyet', e.target.value)}
+            />
+          </FormField>
+        ) : null}
+
         <FormField
           label="İşlem Tarihi"
           htmlFor="stokHareketTarihi"

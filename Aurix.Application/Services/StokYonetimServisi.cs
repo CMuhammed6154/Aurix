@@ -240,6 +240,12 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
             var urun = await _urunRepository.GetirAsync(ctx.FirmaId, dto.UrunId, iptalToken)
                 ?? throw new AurixValidationException("Ürün bulunamadı.");
 
+            // Transfer edilen malın maliyeti kaynak şubenin güncel ağırlıklı ortalamasıdır;
+            // hedef şube bu maliyeti kendi ortalamasıyla harmanlar (C-18 madde 9).
+            var kaynakStok = await _stokRepository.GetirSubeUrunAsync(
+                ctx.FirmaId, dto.KaynakSubeId, dto.UrunId, iptalToken);
+            var transferBirimMaliyeti = kaynakStok?.BirimMaliyet ?? 0;
+
             var cikis = StokHareket.Olustur(
                 ctx.FirmaId,
                 dto.KaynakSubeId,
@@ -270,7 +276,8 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
                 StokHareketKaynakTipleri.SubeTransfer,
                 kaynakId: null,
                 urunAktifMi: urun.AktifMi,
-                ayarId: urun.AyarId);
+                ayarId: urun.AyarId,
+                birimMaliyet: transferBirimMaliyeti);
 
             var (cikisId, girisId) = await _stokRepository.TransferUygulaAsync(cikis, giris, iptalToken);
 
@@ -410,7 +417,8 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
                 StokHareketKaynakTipleri.Manuel,
                 kaynakId: null,
                 urunAktifMi: urun.AktifMi,
-                ayarId: urun.AyarId);
+                ayarId: urun.AyarId,
+                birimMaliyet: dto.BirimMaliyet);
 
             var id = await _stokRepository.HareketUygulaAsync(hareket, iptalToken);
             var kayit = await _stokRepository.HareketGetirAsync(ctx.FirmaId, id, iptalToken)
@@ -484,7 +492,8 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
         SubeAdi = s.SubeAdi,
         Miktar = s.Miktar,
         Gram = s.Gram,
-        HasGram = s.HasGram
+        HasGram = s.HasGram,
+        BirimMaliyet = s.BirimMaliyet
     };
 
     private static StokDto DetayDtoMap(StokDetaySatir s) => new()
@@ -500,6 +509,7 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
         Miktar = s.Miktar,
         Gram = s.Gram,
         HasGram = s.HasGram,
+        BirimMaliyet = s.BirimMaliyet,
         AktifMi = s.AktifMi,
         OlusturmaTarihi = s.OlusturmaTarihi,
         GuncellemeTarihi = s.GuncellemeTarihi
@@ -526,7 +536,14 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
         KaynakTipi = s.KaynakTipi,
         KaynakId = s.KaynakId,
         Aciklama = s.Aciklama,
-        OlusturanKullaniciId = s.OlusturanKullaniciId
+        OlusturanKullaniciId = s.OlusturanKullaniciId,
+        BirimMaliyet = s.BirimMaliyet,
+        ToplamMaliyet = s.ToplamMaliyet,
+        HasMaliyeti = s.HasMaliyeti,
+        IscilikMaliyeti = s.IscilikMaliyeti,
+        TasMaliyeti = s.TasMaliyeti,
+        DigerMaliyet = s.DigerMaliyet,
+        KurDegeri = s.KurDegeri
     };
 
     private static StokHareketDto HareketDetayDtoMap(StokHareketDetaySatir s) => new()
@@ -552,6 +569,13 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
         KaynakTipi = s.KaynakTipi,
         KaynakId = s.KaynakId,
         OlusturanKullaniciId = s.OlusturanKullaniciId,
-        OlusturmaTarihi = s.OlusturmaTarihi
+        OlusturmaTarihi = s.OlusturmaTarihi,
+        BirimMaliyet = s.BirimMaliyet,
+        ToplamMaliyet = s.ToplamMaliyet,
+        HasMaliyeti = s.HasMaliyeti,
+        IscilikMaliyeti = s.IscilikMaliyeti,
+        TasMaliyeti = s.TasMaliyeti,
+        DigerMaliyet = s.DigerMaliyet,
+        KurDegeri = s.KurDegeri
     };
 }

@@ -99,7 +99,12 @@ public static class MerkezMigrasyonKayitDefteri
             1,
             "001_BildirimDuyuruVeGirisGuvenlik.sql",
             "Bildirim duyuru alanları ve admin giriş güvenlik kolonları",
-            MerkezMigrasyonSql.V001)
+            MerkezMigrasyonSql.V001),
+        new(
+            2,
+            "002_SistemYoneticisiRefreshToken.sql",
+            "Admin refresh token tablosu (C-19)",
+            MerkezMigrasyonSql.V002)
     ];
 }
 
@@ -146,5 +151,28 @@ internal static class MerkezMigrasyonSql
             ON "Bildirimler" ("AdminKaynakliMi");
         CREATE INDEX IF NOT EXISTS "IX_Bildirimler_DuyuruMu"
             ON "Bildirimler" ("DuyuruMu");
+        """;
+
+    public const string V002 =
+        """
+        CREATE TABLE IF NOT EXISTS "SistemYoneticisiRefreshToken"
+        (
+            "Id" SERIAL PRIMARY KEY,
+            "SistemYoneticisiId" INTEGER NOT NULL REFERENCES "SistemYoneticisi" ("Id") ON DELETE CASCADE,
+            "TokenHash" TEXT NOT NULL,
+            "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+            "BitisTarihi" TIMESTAMP NOT NULL,
+            "KullanildiMi" BOOLEAN NOT NULL DEFAULT FALSE,
+            "IptalEdildiMi" BOOLEAN NOT NULL DEFAULT FALSE
+        );
+
+        CREATE UNIQUE INDEX IF NOT EXISTS "IX_SistemYoneticisiRefreshToken_TokenHash"
+            ON "SistemYoneticisiRefreshToken" ("TokenHash");
+
+        CREATE INDEX IF NOT EXISTS "IX_SistemYoneticisiRefreshToken_SistemYoneticisiId"
+            ON "SistemYoneticisiRefreshToken" ("SistemYoneticisiId");
+
+        CREATE INDEX IF NOT EXISTS "IX_SistemYoneticisiRefreshToken_Gecerlilik"
+            ON "SistemYoneticisiRefreshToken" ("KullanildiMi", "IptalEdildiMi", "BitisTarihi");
         """;
 }

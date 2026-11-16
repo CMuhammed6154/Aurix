@@ -12,6 +12,7 @@ export type UrunListe = {
   AyarId?: number | null
   AyarAdi?: string | null
   Gram?: number | null
+  IscilikTutari?: number | null
   AnaBarkod?: string | null
   AktifMi: boolean
 }
@@ -37,9 +38,6 @@ export type Urun = {
   IscilikTuru: string
   IscilikTutari?: number | null
   Aciklama: string
-  MuhasebeKodu: string
-  DisSistemId: string
-  EntegrasyonDurumu: string
   AktifMi: boolean
   OlusturanKullaniciId: number
   OlusturmaTarihi: string
@@ -138,13 +136,9 @@ export type UrunOlustur = {
   MadenId?: number | null
   AyarId?: number | null
   Gram?: number | null
-  HasGram?: number | null
   IscilikTuru?: string
   IscilikTutari?: number | null
   Aciklama?: string
-  MuhasebeKodu?: string
-  DisSistemId?: string
-  EntegrasyonDurumu?: string
   Barkodlar?: UrunBarkodOlustur[]
   Taslar?: UrunTasOlustur[]
   Sertifikalar?: UrunSertifikaOlustur[]
@@ -190,19 +184,12 @@ export const URUN_BARKOD_TIPLERI = [
   { deger: 'Etiket', etiket: 'Etiket' },
 ] as const
 
-export const URUN_ENTEGRASYON_DURUMLARI = [
-  { deger: 'Eslesmedi', etiket: 'Eşleşmedi' },
-  { deger: 'Eslesti', etiket: 'Eşleşti' },
-  { deger: 'Hata', etiket: 'Hata' },
-] as const
-
 export type UrunFormSekme =
   | 'genel'
   | 'maden'
   | 'barkod'
   | 'tas'
   | 'sertifika'
-  | 'entegrasyon'
   | 'aciklama'
 
 export const URUN_FORM_SEKMELER: { id: UrunFormSekme; etiket: string }[] = [
@@ -211,7 +198,6 @@ export const URUN_FORM_SEKMELER: { id: UrunFormSekme; etiket: string }[] = [
   { id: 'barkod', etiket: 'Barkodlar' },
   { id: 'tas', etiket: 'Taşlar' },
   { id: 'sertifika', etiket: 'Sertifikalar' },
-  { id: 'entegrasyon', etiket: 'Entegrasyon' },
   { id: 'aciklama', etiket: 'Açıklama' },
 ]
 
@@ -240,4 +226,10 @@ export function urunIscilikUygunMu(tip: string): boolean {
 
 export function urunTasBilgisiUygunMu(tip: string): boolean {
   return tip === 'Taki' || tip === 'Tas' || tip === 'Diger'
+}
+
+/** Sunucunun üreteceği değerin önizlemesi — kaydedilen değer backend'de hesaplanır. */
+export function hasGramOnizle(gram: number | null | undefined, milyem: number | null | undefined): number | null {
+  if (gram == null || milyem == null) return null
+  return Math.round(gram * milyem * 10000) / 10000
 }

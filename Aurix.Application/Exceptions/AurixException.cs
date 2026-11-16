@@ -74,3 +74,15 @@ public sealed class AurixSubeException : AurixException
     {
     }
 }
+
+/// <summary>
+/// Dış servis erişilemezliği (örn. TCMB kur bülteni alınamadı/geçersiz) — beklenmeyen uygulama
+/// hatalarından ayrı sınıflandırılır, varsayılan olarak 502 Bad Gateway döner.
+/// </summary>
+public sealed class AurixDisServisException : AurixException
+{
+    public AurixDisServisException(string mesaj)
+        : base(mesaj, HataKodlari.DisServis, HataKategorileri.DisServis, 502)
+    {
+    }
+}

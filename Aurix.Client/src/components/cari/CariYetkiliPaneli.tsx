@@ -116,7 +116,7 @@ function CariYetkiliPaneli({ yetkililer, islemde, onKaydet, onSil }: Props) {
             </FormField>
           </div>
           <div className="ax-form-actions">
-            <Button type="button" variant="outline" onClick={() => setFormAcik(false)}>
+            <Button type="button" variant="ghost" onClick={() => setFormAcik(false)}>
               İptal
             </Button>
             <Button type="submit" variant="primary" disabled={islemde}>

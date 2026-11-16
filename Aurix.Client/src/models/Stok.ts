@@ -10,6 +10,8 @@ export type StokListe = {
   Miktar: number
   Gram?: number | null
   HasGram?: number | null
+  /** Ağırlıklı ortalama birim maliyet (TRY/adet, C-18). */
+  BirimMaliyet: number
 }
 
 export type Stok = {
@@ -24,6 +26,7 @@ export type Stok = {
   Miktar: number
   Gram?: number | null
   HasGram?: number | null
+  BirimMaliyet: number
   AktifMi: boolean
   OlusturmaTarihi: string
   GuncellemeTarihi?: string | null
@@ -50,6 +53,13 @@ export type StokHareketListe = {
   KaynakId?: number | null
   Aciklama: string
   OlusturanKullaniciId: number
+  BirimMaliyet?: number | null
+  ToplamMaliyet?: number | null
+  HasMaliyeti?: number | null
+  IscilikMaliyeti?: number | null
+  TasMaliyeti?: number | null
+  DigerMaliyet?: number | null
+  KurDegeri?: number | null
 }
 
 export type StokHareket = {
@@ -75,6 +85,13 @@ export type StokHareket = {
   KaynakId?: number | null
   OlusturanKullaniciId: number
   OlusturmaTarihi: string
+  BirimMaliyet?: number | null
+  ToplamMaliyet?: number | null
+  HasMaliyeti?: number | null
+  IscilikMaliyeti?: number | null
+  TasMaliyeti?: number | null
+  DigerMaliyet?: number | null
+  KurDegeri?: number | null
 }
 
 export type StokHareketManuel = {
@@ -85,6 +102,8 @@ export type StokHareketManuel = {
   HasGram?: number | null
   HareketTarihi: string
   Aciklama?: string | null
+  /** Giriş için isteğe bağlı TRY birim maliyet (C-18); verilmezse ortalama değişmez. */
+  BirimMaliyet?: number | null
 }
 
 export type StokTransfer = {

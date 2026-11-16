@@ -1,5 +1,6 @@
 using Aurix.Domain.Common;
 using Aurix.Domain.Rules;
+using Aurix.Domain.ValueObjects;
 
 namespace Aurix.Domain.Entities;
 
@@ -17,6 +18,12 @@ public class Stok : SubeErpVarlikTemeli
     public decimal? Gram { get; set; }
     /// <summary>Şubedeki has gram bakiyesi.</summary>
     public decimal? HasGram { get; set; }
+
+    /// <summary>
+    /// Ağırlıklı ortalama birim maliyet (TRY/adet). Yalnızca giriş hareketlerinde (maliyet bilgisi
+    /// verildiğinde) güncellenir; çıkış hareketleri bu değeri değiştirmez (C-18).
+    /// </summary>
+    public decimal BirimMaliyet { get; set; }
 
     /// <summary>
     /// Yeni şube stok satırı. Aynı Firma+Şube+Ürün tekillliği DB unique index ile korunur.
@@ -80,6 +87,46 @@ public class Stok : SubeErpVarlikTemeli
             hareketGram,
             hareketHasGram);
         BakiyeleriGuncelle(miktar, gram, hasGram, guncelleyenKullaniciId);
+    }
+
+    /// <summary>
+    /// Bakiyeyi günceller VE maliyeti (C-18) ağırlıklı ortalama ile işler.
+    /// Giriş hareketinde <paramref name="girisBirimMaliyeti"/> verilmişse ortalama güncellenir ve
+    /// bu değer hareketin kendi maliyeti olarak döner; verilmemişse ortalama değişmez (null döner).
+    /// Çıkış hareketinde ortalama hiçbir zaman değişmez; hareketin maliyeti işlem anındaki
+    /// (önceki) ortalamadır — standart hareketli ağırlıklı ortalama (moving average) yöntemi.
+    /// </summary>
+    public decimal? MaliyetliHareketUygula(
+        string hareketTipi,
+        decimal hareketMiktar,
+        decimal? hareketGram,
+        decimal? hareketHasGram,
+        decimal? girisBirimMaliyeti,
+        int guncelleyenKullaniciId)
+    {
+        var eskiMiktar = Miktar;
+        var eskiBirimMaliyet = BirimMaliyet;
+        var (miktar, gram, hasGram) = StokHareketKurallari.YeniBakiyeHesapla(
+            hareketTipi, Miktar, Gram, HasGram, hareketMiktar, hareketGram, hareketHasGram);
+
+        decimal? uygulananBirimMaliyet;
+        if (StokHareketTipleri.BakiyeArtirirMi(hareketTipi) && girisBirimMaliyeti is >= 0)
+        {
+            BirimMaliyet = StokMaliyetKurallari.AgirlikliOrtalamaHesapla(
+                eskiMiktar, eskiBirimMaliyet, hareketMiktar, girisBirimMaliyeti.Value);
+            uygulananBirimMaliyet = girisBirimMaliyeti.Value;
+        }
+        else if (!StokHareketTipleri.BakiyeArtirirMi(hareketTipi))
+        {
+            uygulananBirimMaliyet = eskiBirimMaliyet;
+        }
+        else
+        {
+            uygulananBirimMaliyet = null;
+        }
+
+        BakiyeleriGuncelle(miktar, gram, hasGram, guncelleyenKullaniciId);
+        return uygulananBirimMaliyet;
     }
 
     public void CalismaBaglamiUyumuDogrula(int calismaFirmaId, int calismaSubeId) =>

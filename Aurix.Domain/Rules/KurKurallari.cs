@@ -10,6 +10,7 @@ public static class KurKurallari
     public const int AdMax = 100;
     public const int KurHassasiyet = 6;
     public const int HasHassasiyet = 6;
+    public const int ParaHassasiyet = 2;
     public const decimal TamAyarPayda = 24m;
 
     public static void BaglamDogrula(int firmaId, int kullaniciId)
@@ -121,4 +122,55 @@ public static class KurKurallari
 
     public static decimal HasHesaplaAyarSayisindan(decimal gram, decimal ayarSayisi) =>
         HasHesapla(gram, AyarOraniHesapla(ayarSayisi));
+
+    /// <summary>
+    /// Bir tutarı kaynak para biriminden hedef para birimine çevirir. En az biri TRY olmalıdır
+    /// (döviz-döviz çapraz çevrim desteklenmez). Aynı para biriminde çevrim yapılmaz, kur null döner.
+    /// Yabancı → TRY: Alış kuru. TRY → Yabancı: Satış kuru.
+    /// </summary>
+    public static (decimal Tutar, decimal? KurDegeri) ParaBirimiCevir(
+        decimal tutar,
+        string kaynakParaBirimi,
+        string hedefParaBirimi,
+        decimal? yabanciAlisKuru,
+        decimal? yabanciSatisKuru)
+    {
+        if (tutar <= 0)
+        {
+            throw new DomainDogrulamaException("Tutar sıfırdan büyük olmalıdır.");
+        }
+
+        var kaynak = KasaParaBirimleri.Dogrula(kaynakParaBirimi);
+        var hedef = KasaParaBirimleri.Dogrula(hedefParaBirimi);
+
+        if (string.Equals(kaynak, hedef, StringComparison.Ordinal))
+        {
+            return (Math.Round(tutar, ParaHassasiyet, MidpointRounding.AwayFromZero), null);
+        }
+
+        if (kaynak != KasaParaBirimleri.Try && hedef != KasaParaBirimleri.Try)
+        {
+            throw new DomainDogrulamaException(
+                "Döviz-döviz dönüşümü desteklenmiyor; para birimlerinden en az biri TRY olmalıdır.");
+        }
+
+        if (string.Equals(hedef, KasaParaBirimleri.Try, StringComparison.Ordinal))
+        {
+            if (yabanciAlisKuru is not > 0)
+            {
+                throw new DomainKuralIhlaliException($"{kaynak} için geçerli bir alış kuru bulunamadı.");
+            }
+
+            var tr = Math.Round(tutar * yabanciAlisKuru.Value, ParaHassasiyet, MidpointRounding.AwayFromZero);
+            return (tr, yabanciAlisKuru.Value);
+        }
+
+        if (yabanciSatisKuru is not > 0)
+        {
+            throw new DomainKuralIhlaliException($"{hedef} için geçerli bir satış kuru bulunamadı.");
+        }
+
+        var yabanci = Math.Round(tutar / yabanciSatisKuru.Value, ParaHassasiyet, MidpointRounding.AwayFromZero);
+        return (yabanci, yabanciSatisKuru.Value);
+    }
 }

@@ -102,6 +102,16 @@ public sealed class TenantCozumlemeServisi : ITenantCozumlemeServisi
                 StatusCodes.Status403Forbidden);
         }
 
+        var lisansDurumu = await _firmaBulmaServisi.LisansDurumuAsync(firma.Id);
+        if (!lisansDurumu.GecerliMi)
+        {
+            _logger.LogWarning("Tenant reddedildi: lisans geçersiz/süresi dolmuş. FirmaId={FirmaId}", firma.Id);
+            return TenantCozumlemeSonucu.Hata(
+                HataKodlari.LisansGecersiz,
+                "Firma lisansı bulunamadı, süresi dolmuş veya pasif.",
+                StatusCodes.Status403Forbidden);
+        }
+
         if (string.IsNullOrWhiteSpace(firma.SifreliBaglantiBilgisi))
         {
             return TenantCozumlemeSonucu.Hata(
@@ -132,7 +142,9 @@ public sealed class TenantCozumlemeServisi : ITenantCozumlemeServisi
             AltAlanAdi = firma.AltAlanAdi,
             VeritabaniAdi = firma.VeritabaniAdi,
             ConnectionString = baglantiDizesi,
-            AktifMi = firma.AktifMi
+            AktifMi = firma.AktifMi,
+            LisansGecerliMi = lisansDurumu.GecerliMi,
+            LisansModulleri = lisansDurumu.Moduller
         });
     }
 

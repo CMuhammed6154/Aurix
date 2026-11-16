@@ -122,6 +122,10 @@ public sealed class RaporStokDurumSatirDto
     public decimal? Gram { get; set; }
     public decimal? HasGram { get; set; }
     public string? AyarAd { get; set; }
+    /// <summary>Ağırlıklı ortalama birim maliyet (TRY/adet, C-18).</summary>
+    public decimal BirimMaliyet { get; set; }
+    /// <summary>Stok değeri = Miktar × BirimMaliyet (TRY, C-18).</summary>
+    public decimal StokDegeri { get; set; }
 }
 
 public sealed class RaporStokHareketSatirDto
@@ -175,6 +179,10 @@ public sealed class RaporUrunSatirDto
     public decimal SatisMiktari { get; set; }
     public decimal SatisToplami { get; set; }
     public int SatisSayisi { get; set; }
+    /// <summary>Satılan malın toplam maliyeti (COGS, TRY, C-18) — maliyeti bilinmeyen kalemler hariçtir.</summary>
+    public decimal ToplamMaliyet { get; set; }
+    /// <summary>Toplam brüt kâr (TRY, C-18) — maliyeti bilinmeyen kalemler hariçtir.</summary>
+    public decimal BrutKar { get; set; }
 }
 
 public sealed class RaporTamirOzetDto

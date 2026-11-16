@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react'
-import { LISANS_MODULLERI } from '../../models/LisansPaketi'
+import { kanonikModulAdi, modulGorunenAdi } from '../../models/LisansPaketi'
 import { FormField, Input, Select, Textarea } from '../ui'
 
 type Props = {
@@ -8,6 +8,7 @@ type Props = {
   maksimumKullaniciSayisi: number
   maksimumSubeSayisi: number
   modulListesi: string[]
+  modulSecenekleri: string[]
   aktifMi: boolean
   formId?: string
   onPaketAdi: (v: string) => void
@@ -85,16 +86,19 @@ function LisansPaketiForm(props: Props) {
 
       <fieldset className="ax-field ax-field--full ax-fieldset">
         <legend className="ax-fieldset__legend">Aktif modüller</legend>
+        <p className="ax-text-muted" style={{ margin: '0 0 8px' }}>
+          Hiçbiri seçilmezse paket tüm modüllere sınırsız erişim verir.
+        </p>
         <div className="ax-checkbox-grid">
-          {LISANS_MODULLERI.map((modul) => (
+          {props.modulSecenekleri.map((modul) => (
             <label key={modul} className="ax-checkbox" htmlFor={`modul-${modul}`}>
               <input
                 id={`modul-${modul}`}
                 type="checkbox"
-                checked={props.modulListesi.includes(modul)}
+                checked={props.modulListesi.some((m) => kanonikModulAdi(m) === modul)}
                 onChange={(e) => props.onModulToggle(modul, e.target.checked)}
               />
-              <span>{modul}</span>
+              <span>{modulGorunenAdi(modul)}</span>
             </label>
           ))}
         </div>

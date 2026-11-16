@@ -2,6 +2,7 @@ using Aurix.Application.Authorization;
 using Aurix.Application.DTOs;
 using Aurix.Application.Services;
 using Aurix.Api.Filters;
+using Aurix.Infrastructure.Tenant;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,8 +15,15 @@ namespace Aurix.Api.Controllers;
 public sealed class RaporController : ControllerBase
 {
     private readonly IRaporYonetimServisi _servis;
+    private readonly ITenantContextAccessor _tenantAccessor;
 
-    public RaporController(IRaporYonetimServisi servis) => _servis = servis;
+    public RaporController(IRaporYonetimServisi servis, ITenantContextAccessor tenantAccessor)
+    {
+        _servis = servis;
+        _tenantAccessor = tenantAccessor;
+    }
+
+    private string FirmaAdiAl() => _tenantAccessor.Current?.FirmaAdi ?? string.Empty;
 
     [HttpGet("ozet")]
     [FirmaYetkiGerekli(YetkiKodlari.Rapor.Goruntule)]
@@ -87,5 +95,88 @@ public sealed class RaporController : ControllerBase
     {
         var (ozet, liste) = await _servis.TamirRaporuAsync(filtre ?? new RaporFiltreDto(), iptalToken);
         return Ok(new { ozet, liste });
+    }
+
+    // ---- Dışa aktarma (C-17): CSV/XLSX/PDF — mevcut filtreleri ve yetki kontrollerini kullanır ----
+
+    [HttpGet("satis/export")]
+    [FirmaYetkiGerekli(YetkiKodlari.Rapor.Goruntule, YetkiKodlari.Rapor.Satis)]
+    public async Task<IActionResult> SatisExport(
+        [FromQuery] RaporFiltreDto filtre, [FromQuery] string format = "csv", CancellationToken iptalToken = default)
+    {
+        var sonuc = await _servis.DisaAktarAsync("satis", filtre ?? new RaporFiltreDto(), format, FirmaAdiAl(), iptalToken);
+        return File(sonuc.Veri, sonuc.IcerikTipi, sonuc.DosyaAdi);
+    }
+
+    [HttpGet("alis/export")]
+    [FirmaYetkiGerekli(YetkiKodlari.Rapor.Goruntule, YetkiKodlari.Rapor.Alis)]
+    public async Task<IActionResult> AlisExport(
+        [FromQuery] RaporFiltreDto filtre, [FromQuery] string format = "csv", CancellationToken iptalToken = default)
+    {
+        var sonuc = await _servis.DisaAktarAsync("alis", filtre ?? new RaporFiltreDto(), format, FirmaAdiAl(), iptalToken);
+        return File(sonuc.Veri, sonuc.IcerikTipi, sonuc.DosyaAdi);
+    }
+
+    [HttpGet("kasa/export")]
+    [FirmaYetkiGerekli(YetkiKodlari.Rapor.Goruntule, YetkiKodlari.Rapor.Kasa)]
+    public async Task<IActionResult> KasaExport(
+        [FromQuery] RaporFiltreDto filtre, [FromQuery] string format = "csv", CancellationToken iptalToken = default)
+    {
+        var sonuc = await _servis.DisaAktarAsync("kasa", filtre ?? new RaporFiltreDto(), format, FirmaAdiAl(), iptalToken);
+        return File(sonuc.Veri, sonuc.IcerikTipi, sonuc.DosyaAdi);
+    }
+
+    [HttpGet("stok/durum/export")]
+    [FirmaYetkiGerekli(YetkiKodlari.Rapor.Goruntule, YetkiKodlari.Rapor.Stok)]
+    public async Task<IActionResult> StokDurumExport(
+        [FromQuery] RaporFiltreDto filtre, [FromQuery] string format = "csv", CancellationToken iptalToken = default)
+    {
+        var sonuc = await _servis.DisaAktarAsync("stok-durum", filtre ?? new RaporFiltreDto(), format, FirmaAdiAl(), iptalToken);
+        return File(sonuc.Veri, sonuc.IcerikTipi, sonuc.DosyaAdi);
+    }
+
+    [HttpGet("stok/hareket/export")]
+    [FirmaYetkiGerekli(YetkiKodlari.Rapor.Goruntule, YetkiKodlari.Rapor.Stok)]
+    public async Task<IActionResult> StokHareketExport(
+        [FromQuery] RaporFiltreDto filtre, [FromQuery] string format = "csv", CancellationToken iptalToken = default)
+    {
+        var sonuc = await _servis.DisaAktarAsync("stok-hareket", filtre ?? new RaporFiltreDto(), format, FirmaAdiAl(), iptalToken);
+        return File(sonuc.Veri, sonuc.IcerikTipi, sonuc.DosyaAdi);
+    }
+
+    [HttpGet("cari/export")]
+    [FirmaYetkiGerekli(YetkiKodlari.Rapor.Goruntule, YetkiKodlari.Rapor.Cari)]
+    public async Task<IActionResult> CariExport(
+        [FromQuery] RaporFiltreDto filtre, [FromQuery] string format = "csv", CancellationToken iptalToken = default)
+    {
+        var sonuc = await _servis.DisaAktarAsync("cari", filtre ?? new RaporFiltreDto(), format, FirmaAdiAl(), iptalToken);
+        return File(sonuc.Veri, sonuc.IcerikTipi, sonuc.DosyaAdi);
+    }
+
+    [HttpGet("cari/hareket/export")]
+    [FirmaYetkiGerekli(YetkiKodlari.Rapor.Goruntule, YetkiKodlari.Rapor.Cari)]
+    public async Task<IActionResult> CariHareketExport(
+        [FromQuery] RaporFiltreDto filtre, [FromQuery] string format = "csv", CancellationToken iptalToken = default)
+    {
+        var sonuc = await _servis.DisaAktarAsync("cari-hareket", filtre ?? new RaporFiltreDto(), format, FirmaAdiAl(), iptalToken);
+        return File(sonuc.Veri, sonuc.IcerikTipi, sonuc.DosyaAdi);
+    }
+
+    [HttpGet("urun/export")]
+    [FirmaYetkiGerekli(YetkiKodlari.Rapor.Goruntule, YetkiKodlari.Rapor.Urun)]
+    public async Task<IActionResult> UrunExport(
+        [FromQuery] RaporFiltreDto filtre, [FromQuery] string format = "csv", CancellationToken iptalToken = default)
+    {
+        var sonuc = await _servis.DisaAktarAsync("urun", filtre ?? new RaporFiltreDto(), format, FirmaAdiAl(), iptalToken);
+        return File(sonuc.Veri, sonuc.IcerikTipi, sonuc.DosyaAdi);
+    }
+
+    [HttpGet("tamir/export")]
+    [FirmaYetkiGerekli(YetkiKodlari.Rapor.Goruntule, YetkiKodlari.Rapor.Tamir)]
+    public async Task<IActionResult> TamirExport(
+        [FromQuery] RaporFiltreDto filtre, [FromQuery] string format = "csv", CancellationToken iptalToken = default)
+    {
+        var sonuc = await _servis.DisaAktarAsync("tamir", filtre ?? new RaporFiltreDto(), format, FirmaAdiAl(), iptalToken);
+        return File(sonuc.Veri, sonuc.IcerikTipi, sonuc.DosyaAdi);
     }
 }

@@ -71,12 +71,36 @@ public class KimlikController : ControllerBase
         return Ok(yanit);
     }
 
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingAyarlari.KimlikGirisPolicy)]
+    [HttpPost("yenile")]
+    public async Task<ActionResult<GirisYanitDto>> Yenile([FromBody] AdminRefreshIstekDto istek)
+    {
+        if (string.IsNullOrWhiteSpace(istek.RefreshToken))
+        {
+            return BadRequest("RefreshToken zorunludur.");
+        }
+
+        var sonuc = await _kimlikDogrulamaServisi.TokenYenileAsync(istek);
+        if (!sonuc.Basarili || sonuc.Yanit is null)
+        {
+            return Unauthorized(new { Mesaj = sonuc.HataMesaji ?? "Oturum yenilenemedi." });
+        }
+
+        return Ok(sonuc.Yanit);
+    }
+
     [HttpPost("cikis")]
     [Authorize(Policy = "SistemYoneticisi")]
     public async Task<ActionResult> Cikis()
     {
         var kullaniciId = KimlikYardimcisi.SistemYoneticisiIdAl(User);
         var adSoyad = KimlikYardimcisi.AdSoyadAl(User) ?? string.Empty;
+
+        if (kullaniciId is > 0)
+        {
+            await _kimlikDogrulamaServisi.CikisYapAsync(kullaniciId.Value);
+        }
 
         await _logServisi.EkleAsync(new SistemLogEkleDto
         {

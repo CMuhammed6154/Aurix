@@ -16,6 +16,9 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
+    /* Strict type-checking */
+    "strict": true,
+
     /* TS 6: baseUrl yok — paths doğrudan göreli */
     "paths": {
       "@aurix/ui": ["../packages/Aurix.UI/src"],

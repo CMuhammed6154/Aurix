@@ -14,6 +14,10 @@ public sealed class TenantContext
     public Guid FirmaGuid { get; init; }
     public string FirmaAdi { get; init; } = string.Empty;
     public bool AktifMi { get; init; }
+    /// <summary>Firmanın geçerli (aktif + tarih aralığında) bir lisansı var mı.</summary>
+    public bool LisansGecerliMi { get; init; }
+    /// <summary>Geçerli lisansın paket modül listesi (kanonik adlar). Boş liste = kısıt yok.</summary>
+    public IReadOnlyList<string> LisansModulleri { get; init; } = [];
 }
 
 public interface ITenantContextAccessor

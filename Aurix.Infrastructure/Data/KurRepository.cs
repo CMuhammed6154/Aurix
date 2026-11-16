@@ -272,15 +272,4 @@ public sealed class KurRepository : FirmaDbRepositoryTemeli, IKurRepository
             ct);
     }
 
-    private static void FirmaIdDogrula(int firmaId)
-    {
-        if (firmaId <= 0) throw new ArgumentOutOfRangeException(nameof(firmaId));
-    }
-
-    private static (int Limit, int Offset) LimitOffsetNormalize(int limit, int offset)
-    {
-        var lim = limit <= 0 ? 50 : Math.Min(limit, 200);
-        var off = offset < 0 ? 0 : offset;
-        return (lim, off);
-    }
 }

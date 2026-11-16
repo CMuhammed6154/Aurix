@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../../auth/AuthContext'
 import RaporCubukGrafik from '../../../components/rapor/RaporCubukGrafik'
 import RaporFiltrePanel from '../../../components/rapor/RaporFiltrePanel'
-import { Button, Table } from '../../../components/ui'
+import { Button, Sayfalama, Table } from '../../../components/ui'
 import type { TableColumn } from '../../../components/ui'
 import {
   RAPOR_BOS_ACIKLAMA,
@@ -14,6 +14,7 @@ import {
   raporOzelTarihDogrula,
   useRaporFiltre,
 } from '../../../hooks/useRaporFiltre'
+import RaporDisaAktarMenusu from '../../../components/rapor/RaporDisaAktarMenusu'
 import { csvIndir, raporGetir, raporSayfaOku } from '../../../services/RaporService'
 
 type Satir = Record<string, unknown>
@@ -85,6 +86,16 @@ function RaporUrunSayfa() {
         baslik: 'Satış sayısı',
         hucre: (r) => String(alan(r, 'satisSayisi', 'SatisSayisi') ?? 0),
       },
+      {
+        id: 'maliyet',
+        baslik: 'Maliyet',
+        hucre: (r) => paraFormat(Number(alan(r, 'toplamMaliyet', 'ToplamMaliyet') ?? 0)),
+      },
+      {
+        id: 'brutKar',
+        baslik: 'Brüt kâr',
+        hucre: (r) => paraFormat(Number(alan(r, 'brutKar', 'BrutKar') ?? 0)),
+      },
     ],
     [],
   )
@@ -97,13 +108,15 @@ function RaporUrunSayfa() {
   function csvAktar() {
     csvIndir(
       'urun-satis-raporu',
-      ['Ürün kodu', 'Ürün', 'Satış miktarı', 'Satış toplamı', 'Satış sayısı'],
+      ['Ürün kodu', 'Ürün', 'Satış miktarı', 'Satış toplamı', 'Satış sayısı', 'Maliyet', 'Brüt kâr'],
       liste.map((r) => [
         String(alan(r, 'urunNo', 'UrunNo') ?? ''),
         String(alan(r, 'urunAdi', 'UrunAdi') ?? ''),
         Number(alan(r, 'satisMiktari', 'SatisMiktari') ?? 0),
         Number(alan(r, 'satisToplami', 'SatisToplami') ?? 0),
         Number(alan(r, 'satisSayisi', 'SatisSayisi') ?? 0),
+        Number(alan(r, 'toplamMaliyet', 'ToplamMaliyet') ?? 0),
+        Number(alan(r, 'brutKar', 'BrutKar') ?? 0),
       ]),
     )
   }
@@ -119,6 +132,7 @@ function RaporUrunSayfa() {
           <Button variant="secondary" onClick={csvAktar} disabled={liste.length === 0}>
             CSV
           </Button>
+          <RaporDisaAktarMenusu yol="urun/export" filtre={f.filtre} />
           <Button variant="secondary" onClick={() => window.print()}>
             Yazdır
           </Button>
@@ -155,32 +169,13 @@ function RaporUrunSayfa() {
           bosBaslik={hata ? RAPOR_HATA_TABLO_BASLIK : RAPOR_BOS_BASLIK}
           bosAciklama={hata ? RAPOR_HATA_TABLO_ACIKLAMA : RAPOR_BOS_ACIKLAMA}
         />
-        {toplamKayit > 0 ? (
-          <div className="ax-sayfalama">
-            <div className="ax-sayfalama__ozet">
-              Toplam {toplamKayit} kayıt · Sayfa {f.sayfa}
-              {toplamSayfa > 0 ? ` / ${toplamSayfa}` : ''}
-            </div>
-            <div className="ax-sayfalama__aksiyonlar">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={f.sayfa <= 1 || yukleniyor}
-                onClick={() => f.setSayfa(f.sayfa - 1)}
-              >
-                Önceki
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={f.sayfa >= toplamSayfa || yukleniyor}
-                onClick={() => f.setSayfa(f.sayfa + 1)}
-              >
-                Sonraki
-              </Button>
-            </div>
-          </div>
-        ) : null}
+        <Sayfalama
+          toplamKayit={toplamKayit}
+          sayfa={f.sayfa}
+          toplamSayfa={toplamSayfa}
+          yukleniyor={yukleniyor}
+          onSayfa={f.setSayfa}
+        />
       </div>
     </div>
   )

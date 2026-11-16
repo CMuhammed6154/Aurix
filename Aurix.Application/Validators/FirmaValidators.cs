@@ -24,7 +24,7 @@ public sealed class FirmaGuncelleDtoValidator : AbstractValidator<FirmaGuncelleD
     {
         RuleFor(x => x.FirmaAdi).ZorunluMetin("Firma adı", min: 2, max: 200);
         RuleFor(x => x.AltAlanAdi).ZorunluMetin("Alt alan adı", min: 2, max: 100);
-        RuleFor(x => x.VeritabaniAdi).MaximumLength(100).WithMessage("Veritabanı adı en fazla 100 karakter olabilir.");
+        RuleFor(x => x.VeritabaniAdi).ZorunluMetin("Veritabanı adı", min: 1, max: 100);
     }
 }
 
@@ -37,6 +37,10 @@ public sealed class FirmaSubeOlusturDtoValidator : AbstractValidator<FirmaSubeOl
         RuleFor(x => x.SubeKodu).ZorunluMetin("Şube kodu", min: 1, max: DogrulamaKurallari.KodMax);
         RuleFor(x => x.Email).OpsiyonelEmail();
         RuleFor(x => x.Telefon).OpsiyonelTelefon();
+        RuleFor(x => x.VergiNo)
+            .MaximumLength(50)
+            .Matches(@"^\d{10,11}$").WithMessage("Vergi numarası 10 veya 11 haneli rakam olmalıdır.")
+            .When(x => !string.IsNullOrWhiteSpace(x.VergiNo));
     }
 }
 
@@ -48,6 +52,10 @@ public sealed class FirmaSubeGuncelleDtoValidator : AbstractValidator<FirmaSubeG
         RuleFor(x => x.SubeKodu).ZorunluMetin("Şube kodu", min: 1, max: DogrulamaKurallari.KodMax);
         RuleFor(x => x.Email).OpsiyonelEmail();
         RuleFor(x => x.Telefon).OpsiyonelTelefon();
+        RuleFor(x => x.VergiNo)
+            .MaximumLength(50)
+            .Matches(@"^\d{10,11}$").WithMessage("Vergi numarası 10 veya 11 haneli rakam olmalıdır.")
+            .When(x => !string.IsNullOrWhiteSpace(x.VergiNo));
     }
 }
 

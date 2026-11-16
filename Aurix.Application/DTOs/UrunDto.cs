@@ -14,6 +14,7 @@ public sealed class UrunListeDto
     public int? AyarId { get; set; }
     public string? AyarAdi { get; set; }
     public decimal? Gram { get; set; }
+    public decimal? IscilikTutari { get; set; }
     public string? AnaBarkod { get; set; }
     public bool AktifMi { get; set; }
 }
@@ -41,9 +42,6 @@ public sealed class UrunDto
     public string IscilikTuru { get; set; } = string.Empty;
     public decimal? IscilikTutari { get; set; }
     public string Aciklama { get; set; } = string.Empty;
-    public string MuhasebeKodu { get; set; } = string.Empty;
-    public string DisSistemId { get; set; } = string.Empty;
-    public string EntegrasyonDurumu { get; set; } = string.Empty;
     public bool AktifMi { get; set; }
     public int OlusturanKullaniciId { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
@@ -86,13 +84,10 @@ public sealed class UrunOlusturDto
     public int? MadenId { get; set; }
     public int? AyarId { get; set; }
     public decimal? Gram { get; set; }
-    public decimal? HasGram { get; set; }
+    /// <summary>Has gram istemciden alınmaz — sunucu Gram × Ayar.Milyem'den üretir.</summary>
     public string? IscilikTuru { get; set; }
     public decimal? IscilikTutari { get; set; }
     public string? Aciklama { get; set; }
-    public string? MuhasebeKodu { get; set; }
-    public string? DisSistemId { get; set; }
-    public string? EntegrasyonDurumu { get; set; }
     public IReadOnlyList<UrunBarkodOlusturDto>? Barkodlar { get; set; }
     public IReadOnlyList<UrunTasOlusturDto>? Taslar { get; set; }
     public IReadOnlyList<UrunSertifikaOlusturDto>? Sertifikalar { get; set; }
@@ -109,13 +104,10 @@ public sealed class UrunGuncelleDto
     public int? MadenId { get; set; }
     public int? AyarId { get; set; }
     public decimal? Gram { get; set; }
-    public decimal? HasGram { get; set; }
+    /// <summary>Has gram istemciden alınmaz — sunucu Gram × Ayar.Milyem'den üretir.</summary>
     public string? IscilikTuru { get; set; }
     public decimal? IscilikTutari { get; set; }
     public string? Aciklama { get; set; }
-    public string? MuhasebeKodu { get; set; }
-    public string? DisSistemId { get; set; }
-    public string? EntegrasyonDurumu { get; set; }
     /// <summary>Verilirse barkod listesi transaction içinde değiştirilir.</summary>
     public IReadOnlyList<UrunBarkodOlusturDto>? Barkodlar { get; set; }
     /// <summary>Verilirse taş listesi transaction içinde değiştirilir.</summary>

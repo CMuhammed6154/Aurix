@@ -171,7 +171,7 @@ public class FirmaOlusturmaServisi : IFirmaOlusturmaServisi
             firma.SifreliBaglantiBilgisi = BaglantiSifrelemeYardimcisi.Sifrele(baglantiDizesi);
             await _db.SaveChangesAsync();
 
-            // 002, 003, 010_Cari … 080_Kur — tüm gömülü migration'lar
+            // Baseline sonrası tüm gömülü migration'lar (bkz. FirmaMigrasyonKayitDefteri.Gomulu)
             var migrasyon = await _migrasyonServisi.EksikleriUygulaAsync(firma.Id);
             var hedefVersiyon = FirmaMigrasyonKayitDefteri.HedefVersiyon();
             if (!migrasyon.Basarili || (migrasyon.DatabaseVersiyon ?? 0) < hedefVersiyon)

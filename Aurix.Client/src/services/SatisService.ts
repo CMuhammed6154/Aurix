@@ -35,8 +35,11 @@ type KalemApi = {
   birimFiyat: number
   indirimTutari: number
   kdvOrani?: number | null
+  iscilikTutari: number
   satirToplami: number
   siraNo: number
+  maliyet?: number | null
+  brutKar?: number | null
 }
 
 type OdemeApi = {
@@ -46,6 +49,9 @@ type OdemeApi = {
   kasaAdi?: string | null
   tutar: number
   paraBirimi: string
+  kasaParaBirimi: string
+  kasaTutari: number
+  kurDegeri?: number | null
   aciklama: string
 }
 
@@ -83,8 +89,11 @@ function kalemCevir(a: KalemApi): SatisKalem {
     BirimFiyat: a.birimFiyat,
     IndirimTutari: a.indirimTutari,
     KdvOrani: a.kdvOrani,
+    IscilikTutari: a.iscilikTutari,
     SatirToplami: a.satirToplami,
     SiraNo: a.siraNo,
+    Maliyet: a.maliyet,
+    BrutKar: a.brutKar,
   }
 }
 
@@ -96,6 +105,9 @@ function odemeCevir(a: OdemeApi): SatisOdeme {
     KasaAdi: a.kasaAdi,
     Tutar: a.tutar,
     ParaBirimi: a.paraBirimi,
+    KasaParaBirimi: a.kasaParaBirimi,
+    KasaTutari: a.kasaTutari,
+    KurDegeri: a.kurDegeri,
     Aciklama: a.aciklama ?? '',
   }
 }

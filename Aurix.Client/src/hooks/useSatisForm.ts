@@ -26,9 +26,11 @@ export type SatisKalemFormSatir = {
   BirimFiyat: string
   IndirimTutari: string
   KdvOrani: string
+  IscilikTutari: string
 }
 
 export type SatisOdemeFormSatir = {
+  OdemeTipi: string
   KasaId: number | ''
   Tutar: string
   Aciklama: string
@@ -57,11 +59,12 @@ function bosKalem(): SatisKalemFormSatir {
     BirimFiyat: '',
     IndirimTutari: '0',
     KdvOrani: '',
+    IscilikTutari: '',
   }
 }
 
 function bosOdeme(): SatisOdemeFormSatir {
-  return { KasaId: '', Tutar: '', Aciklama: '' }
+  return { OdemeTipi: 'Nakit', KasaId: '', Tutar: '', Aciklama: '' }
 }
 
 function bosForm(): SatisFormState {
@@ -104,11 +107,13 @@ function kayittanForm(s: Satis): SatisFormState {
             BirimFiyat: String(k.BirimFiyat),
             IndirimTutari: String(k.IndirimTutari ?? 0),
             KdvOrani: k.KdvOrani != null ? String(k.KdvOrani) : '',
+            IscilikTutari: String(k.IscilikTutari ?? 0),
           }))
         : [bosKalem()],
     Odemeler:
       s.Odemeler.length > 0
         ? s.Odemeler.map((o) => ({
+            OdemeTipi: o.OdemeTipi || 'Nakit',
             KasaId: o.KasaId,
             Tutar: String(o.Tutar),
             Aciklama: o.Aciklama ?? '',
@@ -126,12 +131,13 @@ function kalemDto(k: SatisKalemFormSatir): SatisKalemOlustur {
     BirimFiyat: sayiZorunlu(k.BirimFiyat, 0),
     IndirimTutari: sayiZorunlu(k.IndirimTutari, 0),
     KdvOrani: sayiOku(k.KdvOrani),
+    IscilikTutari: sayiOku(k.IscilikTutari),
   }
 }
 
 function odemeDto(o: SatisOdemeFormSatir): SatisOdemeOlustur {
   return {
-    OdemeTipi: 'Nakit',
+    OdemeTipi: o.OdemeTipi || 'Nakit',
     KasaId: Number(o.KasaId),
     Tutar: sayiZorunlu(o.Tutar, 0),
     Aciklama: o.Aciklama || null,
@@ -200,7 +206,8 @@ export function useSatisForm(satisId?: number) {
         const miktar = sayiZorunlu(k.Miktar, 0)
         const birim = sayiZorunlu(k.BirimFiyat, 0)
         const indirim = sayiZorunlu(k.IndirimTutari, 0)
-        return acc + satisKalemSatirToplami(miktar, birim, indirim)
+        const iscilik = sayiZorunlu(k.IscilikTutari, 0)
+        return acc + satisKalemSatirToplami(miktar, birim, indirim, iscilik)
       }, 0),
     [form.Kalemler],
   )
@@ -293,6 +300,10 @@ export function useSatisForm(satisId?: number) {
       }
       if (gram != null && hasGram != null && hasGram > gram) {
         hatalar[`Kalem_${i}_HasGram`] = 'Has gram, gram değerinden büyük olamaz.'
+      }
+      const iscilik = sayiOku(k.IscilikTutari)
+      if (k.IscilikTutari && (iscilik == null || iscilik < 0)) {
+        hatalar[`Kalem_${i}_IscilikTutari`] = 'İşçilik tutarı geçersiz.'
       }
     })
 

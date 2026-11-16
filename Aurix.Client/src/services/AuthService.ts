@@ -17,6 +17,7 @@ type AuthApiYaniti = {
   email?: string
   roller: string[]
   yetkiler?: string[]
+  lisansModulleri?: string[]
   subeler?: {
     subeId: number
     subeGuid?: string
@@ -101,6 +102,7 @@ function yanittanOturum(veri: AuthApiYaniti, altAlanAdi: string, onceki?: FirmaO
     Email: veri.email || onceki?.Email || '',
     Roller: veri.roller ?? [],
     Yetkiler: veri.yetkiler ?? [],
+    LisansModulleri: veri.lisansModulleri ?? [],
     Subeler: subeler,
     AktifSubeId: aktifSubeId,
     GirisTarihi: onceki?.GirisTarihi || new Date().toISOString(),

@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using Aurix.Infrastructure.Helpers;
 using Aurix.Infrastructure.Services;
 
 namespace Aurix.Api.Middleware;
@@ -29,7 +30,8 @@ public sealed class YavasIstekMiddleware
             sw.Stop();
             if (sw.ElapsedMilliseconds >= EsikMs)
             {
-                var path = $"{context.Request.Method} {context.Request.Path}{context.Request.QueryString}";
+                var path = $"{context.Request.Method} " +
+                    HassasVeriTemizleyici.UrlTemizle($"{context.Request.Path}{context.Request.QueryString}");
                 var istekId = IstekIdMiddleware.Al(context);
                 _logger.LogWarning(
                     "Yavaş istek. SureMs={SureMs} IstekId={IstekId} Path={Path} Status={Status}",

@@ -25,7 +25,6 @@ public sealed class CariListeDto
         get => CariGrubuAdi;
         set => CariGrubuAdi = value ?? string.Empty;
     }
-    public string EntegrasyonDurumu { get; set; } = string.Empty;
     public bool AktifMi { get; set; }
     /// <summary>Güncel net bakiye (Borç − Alacak), tüm şubeler / tüm zamanlar.</summary>
     public decimal Bakiye { get; set; }
@@ -53,9 +52,6 @@ public sealed class CariDto
     public string Telefon2 { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string WebSitesi { get; set; } = string.Empty;
-    public string MuhasebeKodu { get; set; } = string.Empty;
-    public string DisSistemId { get; set; } = string.Empty;
-    public string EntegrasyonDurumu { get; set; } = string.Empty;
     public int? CariGrubuId { get; set; }
     public string CariGrubuAdi { get; set; } = string.Empty;
     /// <summary>Geriye uyum: CariGrubuAdi ile aynı.</summary>
@@ -103,9 +99,6 @@ public sealed class CariOlusturDto
     public string? Telefon2 { get; set; }
     public string? Email { get; set; }
     public string? WebSitesi { get; set; }
-    public string? MuhasebeKodu { get; set; }
-    public string? DisSistemId { get; set; }
-    public string? EntegrasyonDurumu { get; set; }
     public int? CariGrubuId { get; set; }
     public string? OzelKod1 { get; set; }
     public string? OzelKod2 { get; set; }
@@ -131,9 +124,6 @@ public sealed class CariGuncelleDto
     public string? Telefon2 { get; set; }
     public string? Email { get; set; }
     public string? WebSitesi { get; set; }
-    public string? MuhasebeKodu { get; set; }
-    public string? DisSistemId { get; set; }
-    public string? EntegrasyonDurumu { get; set; }
     public int? CariGrubuId { get; set; }
     public string? OzelKod1 { get; set; }
     public string? OzelKod2 { get; set; }

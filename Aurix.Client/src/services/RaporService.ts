@@ -80,6 +80,33 @@ export function raporSayfaOku<T>(veri: unknown) {
   return sayfalamaOku<T>(veri as never)
 }
 
+/**
+ * Sunucu taraflı dışa aktarma (C-17): mevcut filtrelerle TÜM eşleşen kayıtları CSV/XLSX/PDF
+ * olarak indirir (ekrandaki sayfalanmış veriyle sınırlı değildir). `yol` örn. "satis/export".
+ */
+export async function raporDisaAktar(
+  yol: string,
+  filtre: RaporFiltre,
+  format: 'csv' | 'xlsx' | 'pdf',
+): Promise<void> {
+  const yanit = await apiIstek(`/api/rapor/${yol}?${q(filtre)}&format=${format}`)
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Rapor dışa aktarılamadı.'))
+  }
+
+  const blob = await yanit.blob()
+  const dagitim = yanit.headers.get('Content-Disposition') ?? ''
+  const eslesme = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(dagitim)
+  const dosyaAdi = eslesme?.[1] ? decodeURIComponent(eslesme[1]) : `rapor.${format}`
+
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = dosyaAdi
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 /** Basit CSV indirme (kütüphanesiz). Boş satırda dosya üretmez. */
 export function csvIndir(dosyaAdi: string, basliklar: string[], satirlar: (string | number)[][]) {
   if (!satirlar || satirlar.length === 0) return

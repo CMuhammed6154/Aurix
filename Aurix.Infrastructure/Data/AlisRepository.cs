@@ -3,6 +3,7 @@ using Aurix.Domain.Entities;
 using Aurix.Domain.Rules;
 using Aurix.Domain.ValueObjects;
 using Aurix.Infrastructure.FirmaDatabase.Transaction;
+using Aurix.Infrastructure.Muhasebe;
 
 namespace Aurix.Infrastructure.Data;
 
@@ -13,11 +14,15 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
     private const string IslemAlisTamamla = "AlisTamamla";
     private const string IslemAlisIptal = "AlisIptal";
 
+    private readonly IKurRepository _kurRepository;
+
     public AlisRepository(
         IFirmaDbBaglantiFabrikasi baglantiFabrikasi,
-        IFirmaDbTransactionServisi transactionServisi)
+        IFirmaDbTransactionServisi transactionServisi,
+        IKurRepository kurRepository)
         : base(baglantiFabrikasi, transactionServisi)
     {
+        _kurRepository = kurRepository;
     }
 
     public async Task<(IReadOnlyList<AlisListeSatir> Liste, int Toplam)> ListeleAsync(
@@ -121,7 +126,8 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
             """
             SELECT k."Id", k."UrunId", u."UrunNo", u."UrunAdi", u."AyarId",
                    k."Miktar", k."Gram", k."HasGram", k."BirimFiyat",
-                   k."IndirimTutari", k."KdvOrani", k."SatirToplami", k."SiraNo"
+                   k."IndirimTutari", k."KdvOrani", k."IscilikTutari",
+                   k."TasMaliyeti", k."DigerMaliyet", k."SatirToplami", k."SiraNo"
             FROM "AlisKalem" k
             INNER JOIN "Alis" s ON s."Id" = k."AlisId"
             INNER JOIN "Urun" u ON u."Id" = k."UrunId"
@@ -141,7 +147,7 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
         var liste = await oturum.SorgulaAsync<AlisOdemeSatir>(
             """
             SELECT o."Id", o."OdemeTipi", o."KasaId", ka."KasaAdi",
-                   o."Tutar", o."ParaBirimi", o."Aciklama"
+                   o."Tutar", o."ParaBirimi", o."KasaParaBirimi", o."KasaTutari", o."KurDegeri", o."Aciklama"
             FROM "AlisOdeme" o
             INNER JOIN "Alis" s ON s."Id" = o."AlisId"
             LEFT JOIN "Kasa" ka ON ka."Id" = o."KasaId"
@@ -189,6 +195,8 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                     await StokVeKasaUygulaAsync(kapsam, alis, kalemler, odemeler, ct);
                     alis.Tamamla(alis.OlusturanKullaniciId!.Value);
                     await DurumGuncelleAsync(kapsam, alis, ct);
+                    await MuhasebeKuyrukYardimcisi.EkleAsync(
+                        kapsam, alis.FirmaId, MuhasebeHareketTipleri.Alis, id, ct);
                 }
 
                 return id;
@@ -287,6 +295,8 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                     """,
                     alis,
                     ct);
+                await MuhasebeKuyrukYardimcisi.EkleAsync(
+                    kapsam, firmaId, MuhasebeHareketTipleri.Alis, alisId, ct);
                 return true;
             },
             iptalToken: iptalToken);
@@ -315,8 +325,9 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                 var odemeler = await OdemeleriOkuAsync(kapsam, alisId, ct);
 
                 var urunIds = kalemler.Select(k => k.UrunId).Where(i => i > 0).Distinct().ToArray();
-                var urunler = await UrunOzetleriniYukleAsync(kapsam, firmaId, urunIds, ct);
-                var stokOnbellek = await StoklariKilitleAsync(kapsam, firmaId, alis.SubeId, urunIds, ct);
+                var urunler = await SatisAlisOrtakYardimcisi.UrunOzetleriniYukleAsync(kapsam, firmaId, urunIds, ct);
+                var stokOnbellek = await SatisAlisOrtakYardimcisi.StoklariKilitleAsync(
+                    kapsam, firmaId, alis.SubeId, urunIds, ct);
 
                 foreach (var kalem in kalemler)
                 {
@@ -338,11 +349,12 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                         alis.Id,
                         urunAktifMi: true,
                         ayarId: urun?.AyarId);
-                    await StokHareketUygulaKapsamAsync(kapsam, hareket, stokOnbellek, ct);
+                    await SatisAlisOrtakYardimcisi.StokHareketUygulaKapsamAsync(
+                        kapsam, hareket, stokOnbellek, ct, "Şubede stok kaydı yok; alış iptali (stok çıkışı) yapılamaz.");
                 }
 
                 var kasaIds = odemeler.Select(o => o.KasaId).Where(i => i > 0).Distinct().ToArray();
-                var kasaOnbellek = await KasalarıKilitleAsync(kapsam, firmaId, kasaIds, ct);
+                var kasaOnbellek = await SatisAlisOrtakYardimcisi.KasalariKilitleAsync(kapsam, firmaId, kasaIds, ct);
 
                 foreach (var odeme in odemeler)
                 {
@@ -354,15 +366,17 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                         alis.SubeId,
                         odeme.KasaId,
                         tersTip,
-                        odeme.Tutar,
-                        odeme.ParaBirimi,
+                        odeme.KasaTutari,
+                        odeme.KasaParaBirimi,
                         DateTime.UtcNow,
                         kullaniciId,
                         alis.CariId,
                         $"Alış iptal {alis.AlisNo}",
                         KasaHareketKaynakTipleri.Alis,
                         alis.Id);
-                    await KasaHareketUygulaKapsamAsync(kapsam, kasaHareket, kasaOnbellek, ct);
+                    await SatisAlisOrtakYardimcisi.KasaHareketUygulaKapsamAsync(
+                        kapsam, kasaHareket, kasaOnbellek, ct,
+                        "Kasa şube bilgisi alış şubesi ile uyuşmuyor.", cariEtkiTutari: odeme.Tutar);
                 }
 
                 await AlisBelgeCariYazAsync(kapsam, alis, kullaniciId, iptalMi: true, ct);
@@ -383,6 +397,28 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
             new { subeId },
             iptalToken);
         return adet > 0;
+    }
+
+    /// <summary>
+    /// Alış para biriminde bir satır tutarını TRY'ye çevirir (kur null ise zaten TRY'dir).
+    /// Yabancı → TRY dönüşümünde <see cref="KurKurallari.ParaBirimiCevir"/> ile aynı kural
+    /// (alış kuru) kullanılır; sıfır/negatif tutarlarda doğrudan 0 döner.
+    /// </summary>
+    private static decimal TryCevir(decimal tutar, string kaynakParaBirimi, decimal? yabanciAlisKuru)
+    {
+        if (tutar <= 0)
+        {
+            return 0;
+        }
+
+        if (yabanciAlisKuru is null)
+        {
+            return AlisKurallari.Yuvarla(tutar);
+        }
+
+        var (sonuc, _) = KurKurallari.ParaBirimiCevir(
+            tutar, kaynakParaBirimi, KasaParaBirimleri.Try, yabanciAlisKuru.Value, yabanciAlisKuru.Value);
+        return sonuc;
     }
 
     private static void ToplamlariUygula(Alis alis, IReadOnlyList<AlisKalem> kalemler)
@@ -448,12 +484,14 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                 INSERT INTO "AlisKalem"
                 (
                     "AlisId", "UrunId", "Miktar", "Gram", "HasGram",
-                    "BirimFiyat", "IndirimTutari", "KdvOrani", "SatirToplami", "SiraNo"
+                    "BirimFiyat", "IndirimTutari", "KdvOrani", "IscilikTutari",
+                    "TasMaliyeti", "DigerMaliyet", "SatirToplami", "SiraNo"
                 )
                 VALUES
                 (
                     @AlisId, @UrunId, @Miktar, @Gram, @HasGram,
-                    @BirimFiyat, @IndirimTutari, @KdvOrani, @SatirToplami, @SiraNo
+                    @BirimFiyat, @IndirimTutari, @KdvOrani, @IscilikTutari,
+                    @TasMaliyeti, @DigerMaliyet, @SatirToplami, @SiraNo
                 )
                 RETURNING "Id"
                 """,
@@ -471,9 +509,11 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
             await kapsam.SkalerAsync<int>(
                 """
                 INSERT INTO "AlisOdeme"
-                ("AlisId", "OdemeTipi", "KasaId", "Tutar", "ParaBirimi", "Aciklama")
+                ("AlisId", "OdemeTipi", "KasaId", "Tutar", "ParaBirimi",
+                 "KasaParaBirimi", "KasaTutari", "KurDegeri", "Aciklama")
                 VALUES
-                (@AlisId, @OdemeTipi, @KasaId, @Tutar, @ParaBirimi, @Aciklama)
+                (@AlisId, @OdemeTipi, @KasaId, @Tutar, @ParaBirimi,
+                 @KasaParaBirimi, @KasaTutari, @KurDegeri, @Aciklama)
                 RETURNING "Id"
                 """,
                 o,
@@ -515,7 +555,8 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
         var liste = await kapsam.SorgulaAsync<AlisKalem>(
             """
             SELECT "Id", "AlisId", "UrunId", "Miktar", "Gram", "HasGram",
-                   "BirimFiyat", "IndirimTutari", "KdvOrani", "SatirToplami", "SiraNo"
+                   "BirimFiyat", "IndirimTutari", "KdvOrani", "IscilikTutari",
+                   "TasMaliyeti", "DigerMaliyet", "SatirToplami", "SiraNo"
             FROM "AlisKalem" WHERE "AlisId" = @alisId ORDER BY "SiraNo", "Id"
             """,
             new { alisId },
@@ -528,7 +569,8 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
     {
         var liste = await kapsam.SorgulaAsync<AlisOdeme>(
             """
-            SELECT "Id", "AlisId", "OdemeTipi", "KasaId", "Tutar", "ParaBirimi", "Aciklama"
+            SELECT "Id", "AlisId", "OdemeTipi", "KasaId", "Tutar", "ParaBirimi",
+                   "KasaParaBirimi", "KasaTutari", "KurDegeri", "Aciklama"
             FROM "AlisOdeme" WHERE "AlisId" = @alisId ORDER BY "Id"
             """,
             new { alisId },
@@ -536,7 +578,7 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
         return liste.ToList();
     }
 
-    private static async Task StokVeKasaUygulaAsync(
+    private async Task StokVeKasaUygulaAsync(
         IFirmaDbIslemKapsami kapsam,
         Alis alis,
         IReadOnlyList<AlisKalem> kalemler,
@@ -548,8 +590,24 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
             ?? throw new InvalidOperationException("Kullanıcı kimliği yok.");
 
         var urunIds = kalemler.Select(k => k.UrunId).Where(i => i > 0).Distinct().ToArray();
-        var urunler = await UrunOzetleriniYukleAsync(kapsam, alis.FirmaId, urunIds, ct);
-        var stokOnbellek = await StoklariKilitleAsync(kapsam, alis.FirmaId, alis.SubeId, urunIds, ct);
+        var urunler = await SatisAlisOrtakYardimcisi.UrunOzetleriniYukleAsync(kapsam, alis.FirmaId, urunIds, ct);
+        var stokOnbellek = await SatisAlisOrtakYardimcisi.StoklariKilitleAsync(
+            kapsam, alis.FirmaId, alis.SubeId, urunIds, ct);
+
+        // Dövizli alışta TRY'ye çevrim için işlem anındaki kur bir kez alınır (C-18 madde 13).
+        decimal? kurDegeriTry = null;
+        if (!string.Equals(alis.ParaBirimi, KasaParaBirimleri.Try, StringComparison.Ordinal))
+        {
+            var kur = await _kurRepository.GuncelGetirAsync(
+                alis.FirmaId, alis.ParaBirimi, KurTurleri.Doviz, alis.AlisTarihi, ct);
+            if (kur is null)
+            {
+                throw new InvalidOperationException(
+                    $"{alis.ParaBirimi} için geçerli bir kur bulunamadı; stok maliyeti hesaplanamıyor.");
+            }
+
+            kurDegeriTry = kur.Alis;
+        }
 
         foreach (var kalem in kalemler)
         {
@@ -560,6 +618,16 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
 
             var (gram, hasGram) = StokHareketKurallari.HareketAgirliklariniCoz(
                 kalem.Miktar, kalem.Gram, kalem.HasGram, urun.Gram, urun.HasGram);
+
+            // Has/altın maliyeti = BirimFiyat (bu veri modelinde kuyumcu alışında mal bedeli has/altın
+            // değerini taşır); taş/diğer ayrı bileşenlerdir. Hepsi satır toplamı (miktar×birim) TRY.
+            var hasMaliyetiTry = TryCevir(kalem.Miktar * kalem.BirimFiyat, alis.ParaBirimi, kurDegeriTry);
+            var iscilikMaliyetiTry = TryCevir(kalem.Miktar * kalem.IscilikTutari, alis.ParaBirimi, kurDegeriTry);
+            var tasMaliyetiTry = TryCevir(kalem.Miktar * kalem.TasMaliyeti, alis.ParaBirimi, kurDegeriTry);
+            var digerMaliyetTry = TryCevir(kalem.Miktar * kalem.DigerMaliyet, alis.ParaBirimi, kurDegeriTry);
+            var (birimMaliyet, _) = StokMaliyetKurallari.GirisMaliyetiHesapla(
+                kalem.Miktar, hasMaliyetiTry, iscilikMaliyetiTry, tasMaliyetiTry, digerMaliyetTry);
+
             var hareket = StokHareket.Olustur(
                 alis.FirmaId,
                 alis.SubeId,
@@ -574,14 +642,21 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                 StokHareketKaynakTipleri.Alis,
                 alis.Id,
                 urunAktifMi: urun.AktifMi,
-                ayarId: urun.AyarId);
-            await StokHareketUygulaKapsamAsync(kapsam, hareket, stokOnbellek, ct);
+                ayarId: urun.AyarId,
+                birimMaliyet: birimMaliyet,
+                hasMaliyeti: hasMaliyetiTry,
+                iscilikMaliyeti: iscilikMaliyetiTry,
+                tasMaliyeti: tasMaliyetiTry,
+                digerMaliyet: digerMaliyetTry,
+                kurDegeri: kurDegeriTry);
+            await SatisAlisOrtakYardimcisi.StokHareketUygulaKapsamAsync(
+                kapsam, hareket, stokOnbellek, ct, "Şubede stok kaydı yok; alış iptali (stok çıkışı) yapılamaz.");
         }
 
         await AlisBelgeCariYazAsync(kapsam, alis, kullaniciId, iptalMi: false, ct);
 
         var kasaIds = odemeler.Select(o => o.KasaId).Where(i => i > 0).Distinct().ToArray();
-        var kasaOnbellek = await KasalarıKilitleAsync(kapsam, alis.FirmaId, kasaIds, ct);
+        var kasaOnbellek = await SatisAlisOrtakYardimcisi.KasalariKilitleAsync(kapsam, alis.FirmaId, kasaIds, ct);
 
         foreach (var odeme in odemeler)
         {
@@ -598,15 +673,18 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                 alis.SubeId,
                 odeme.KasaId,
                 kasaTip,
-                odeme.Tutar,
-                odeme.ParaBirimi,
+                odeme.KasaTutari,
+                odeme.KasaParaBirimi,
                 alis.AlisTarihi,
                 kullaniciId,
                 alis.CariId,
                 $"Alış {alis.AlisNo}",
                 KasaHareketKaynakTipleri.Alis,
                 alis.Id);
-            await KasaHareketUygulaKapsamAsync(kapsam, kasaHareket, kasaOnbellek, ct);
+            // Cari her zaman alış para biriminde (odeme.Tutar) etkilenir; kasa hareketi kendi para biriminde (odeme.KasaTutari).
+            await SatisAlisOrtakYardimcisi.KasaHareketUygulaKapsamAsync(
+                kapsam, kasaHareket, kasaOnbellek, ct,
+                "Kasa şube bilgisi alış şubesi ile uyuşmuyor.", cariEtkiTutari: odeme.Tutar);
         }
     }
 
@@ -655,268 +733,4 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
             ct);
     }
 
-    private sealed class UrunOzet
-    {
-        public int Id { get; set; }
-        public int? AyarId { get; set; }
-        public bool AktifMi { get; set; }
-        public decimal? Gram { get; set; }
-        public decimal? HasGram { get; set; }
-    }
-
-    private static async Task<Dictionary<int, UrunOzet>> UrunOzetleriniYukleAsync(
-        IFirmaDbIslemKapsami kapsam,
-        int firmaId,
-        int[] urunIds,
-        CancellationToken ct)
-    {
-        if (urunIds.Length == 0)
-        {
-            return new Dictionary<int, UrunOzet>();
-        }
-
-        var liste = await kapsam.SorgulaAsync<UrunOzet>(
-            """
-            SELECT "Id", "AyarId", "AktifMi", "Gram", "HasGram"
-            FROM "Urun"
-            WHERE "FirmaId" = @firmaId AND "Id" = ANY(@urunIds)
-            """,
-            new { firmaId, urunIds },
-            ct);
-        return liste.ToDictionary(u => u.Id);
-    }
-
-    private static async Task<Dictionary<int, Stok>> StoklariKilitleAsync(
-        IFirmaDbIslemKapsami kapsam,
-        int firmaId,
-        int subeId,
-        int[] urunIds,
-        CancellationToken ct)
-    {
-        if (urunIds.Length == 0)
-        {
-            return new Dictionary<int, Stok>();
-        }
-
-        var liste = await kapsam.SorgulaAsync<Stok>(
-            """
-            SELECT "Id", "FirmaId", "SubeId", "UrunId",
-                   "Miktar", "Gram", "HasGram", "AktifMi",
-                   "OlusturanKullaniciId", "OlusturmaTarihi",
-                   "GuncelleyenKullaniciId", "GuncellemeTarihi"
-            FROM "Stok"
-            WHERE "FirmaId" = @firmaId AND "SubeId" = @subeId AND "UrunId" = ANY(@urunIds)
-            FOR UPDATE
-            """,
-            new { firmaId, subeId, urunIds },
-            ct);
-        return liste.ToDictionary(s => s.UrunId);
-    }
-
-    private static async Task<Dictionary<int, Kasa>> KasalarıKilitleAsync(
-        IFirmaDbIslemKapsami kapsam,
-        int firmaId,
-        int[] kasaIds,
-        CancellationToken ct)
-    {
-        if (kasaIds.Length == 0)
-        {
-            return new Dictionary<int, Kasa>();
-        }
-
-        var liste = await kapsam.SorgulaAsync<Kasa>(
-            """
-            SELECT "Id", "FirmaId", "SubeId", "KasaAdi", "KasaKodu", "ParaBirimi",
-                   "Aciklama", "Bakiye", "AktifMi",
-                   "OlusturanKullaniciId", "OlusturmaTarihi",
-                   "GuncelleyenKullaniciId", "GuncellemeTarihi"
-            FROM "Kasa"
-            WHERE "FirmaId" = @firmaId AND "Id" = ANY(@kasaIds)
-            FOR UPDATE
-            """,
-            new { firmaId, kasaIds },
-            ct);
-        return liste.ToDictionary(k => k.Id);
-    }
-
-    private static async Task StokHareketUygulaKapsamAsync(
-        IFirmaDbIslemKapsami kapsam,
-        StokHareket hareket,
-        Dictionary<int, Stok> stokOnbellek,
-        CancellationToken ct)
-    {
-        stokOnbellek.TryGetValue(hareket.UrunId, out var stok);
-
-        decimal onceki;
-        if (stok is null)
-        {
-            if (StokHareketTipleri.BakiyeAzaltirMi(hareket.HareketTipi))
-            {
-                throw new InvalidOperationException("Şubede stok kaydı yok; alış iptali (stok çıkışı) yapılamaz.");
-            }
-
-            onceki = 0;
-            stok = Stok.Olustur(
-                hareket.FirmaId, hareket.SubeId, hareket.UrunId, hareket.OlusturanKullaniciId,
-                0, null, null, true);
-            stok.HareketUygula(hareket.HareketTipi, hareket.Miktar, hareket.Gram, hareket.HasGram,
-                hareket.OlusturanKullaniciId);
-            stok.Id = await kapsam.SkalerAsync<int>(
-                """
-                INSERT INTO "Stok"
-                ("FirmaId","SubeId","UrunId","Miktar","Gram","HasGram","AktifMi",
-                 "OlusturanKullaniciId","OlusturmaTarihi","GuncelleyenKullaniciId","GuncellemeTarihi")
-                VALUES
-                (@FirmaId,@SubeId,@UrunId,@Miktar,@Gram,@HasGram,@AktifMi,
-                 @OlusturanKullaniciId,@OlusturmaTarihi,@GuncelleyenKullaniciId,@GuncellemeTarihi)
-                RETURNING "Id"
-                """,
-                stok, ct);
-        }
-        else
-        {
-            onceki = stok.Miktar;
-            stok.HareketUygula(hareket.HareketTipi, hareket.Miktar, hareket.Gram, hareket.HasGram,
-                hareket.OlusturanKullaniciId);
-            await kapsam.YurutAsync(
-                """
-                UPDATE "Stok" SET
-                    "Miktar" = @Miktar, "Gram" = @Gram, "HasGram" = @HasGram,
-                    "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
-                    "GuncellemeTarihi" = @GuncellemeTarihi
-                WHERE "Id" = @Id AND "FirmaId" = @FirmaId
-                """,
-                stok, ct);
-        }
-
-        stokOnbellek[hareket.UrunId] = stok;
-        hareket.BakiyeAnliklariniAta(onceki, stok.Miktar);
-        hareket.Id = await kapsam.SkalerAsync<int>(
-            """
-            INSERT INTO "StokHareket"
-            ("FirmaId","SubeId","UrunId","HareketTipi","Miktar","Gram","HasGram","AyarId",
-             "OncekiStok","SonrakiStok","IlgiliHareketId","HareketTarihi","Aciklama",
-             "KaynakTipi","KaynakId","OlusturanKullaniciId","OlusturmaTarihi")
-            VALUES
-            (@FirmaId,@SubeId,@UrunId,@HareketTipi,@Miktar,@Gram,@HasGram,@AyarId,
-             @OncekiStok,@SonrakiStok,@IlgiliHareketId,@HareketTarihi,@Aciklama,
-             @KaynakTipi,@KaynakId,@OlusturanKullaniciId,@OlusturmaTarihi)
-            RETURNING "Id"
-            """,
-            hareket, ct);
-    }
-
-    private static async Task KasaHareketUygulaKapsamAsync(
-        IFirmaDbIslemKapsami kapsam,
-        KasaHareket hareket,
-        Dictionary<int, Kasa> kasaOnbellek,
-        CancellationToken ct)
-    {
-        if (!kasaOnbellek.TryGetValue(hareket.KasaId, out var kasa))
-        {
-            throw new InvalidOperationException("Kasa bulunamadı.");
-        }
-
-        if (!kasa.AktifMi)
-        {
-            throw new InvalidOperationException("Pasif kasaya hareket yapılamaz.");
-        }
-
-        if (kasa.SubeId != hareket.SubeId)
-        {
-            throw new InvalidOperationException("Kasa şube bilgisi alış şubesi ile uyuşmuyor.");
-        }
-
-        KasaHareketKurallari.ParaBirimiEslesmeli(kasa.ParaBirimi, hareket.ParaBirimi);
-        var onceki = kasa.Bakiye;
-        kasa.HareketUygula(hareket.HareketTipi, hareket.Tutar, hareket.OlusturanKullaniciId);
-        hareket.BakiyeAnliklariniAta(onceki, kasa.Bakiye);
-        kasaOnbellek[hareket.KasaId] = kasa;
-
-        await kapsam.YurutAsync(
-            """
-            UPDATE "Kasa" SET
-                "Bakiye" = @Bakiye,
-                "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
-                "GuncellemeTarihi" = @GuncellemeTarihi
-            WHERE "Id" = @Id AND "FirmaId" = @FirmaId
-            """,
-            kasa, ct);
-
-        hareket.Id = await kapsam.SkalerAsync<int>(
-            """
-            INSERT INTO "KasaHareket"
-            ("FirmaId","SubeId","KasaId","HareketTipi","Tutar","ParaBirimi",
-             "OncekiBakiye","SonrakiBakiye","CariId","KaynakTipi","KaynakId","IlgiliHareketId",
-             "HareketTarihi","Aciklama","OlusturanKullaniciId","OlusturmaTarihi")
-            VALUES
-            (@FirmaId,@SubeId,@KasaId,@HareketTipi,@Tutar,@ParaBirimi,
-             @OncekiBakiye,@SonrakiBakiye,@CariId,@KaynakTipi,@KaynakId,@IlgiliHareketId,
-             @HareketTarihi,@Aciklama,@OlusturanKullaniciId,@OlusturmaTarihi)
-            RETURNING "Id"
-            """,
-            hareket, ct);
-
-        if (hareket.CariId is > 0 && KasaHareketTipleri.CariBaglantiliMi(hareket.HareketTipi))
-        {
-            decimal borc = 0, alacak = 0;
-            string cariTip;
-            if (hareket.HareketTipi is KasaHareketTipleri.Tahsilat or KasaHareketTipleri.IadeOdeme)
-            {
-                cariTip = CariHareketTipleri.Tahsilat;
-                alacak = hareket.Tutar;
-            }
-            else
-            {
-                cariTip = CariHareketTipleri.Odeme;
-                borc = hareket.Tutar;
-            }
-
-            await kapsam.SkalerAsync<int>(
-                """
-                INSERT INTO "CariHareket"
-                ("FirmaId","SubeId","CariId","HareketTarihi","HareketTipi",
-                 "Aciklama","Borc","Alacak","KaynakTipi","KaynakId",
-                 "OlusturanKullaniciId","OlusturmaTarihi")
-                VALUES
-                (@firmaId,@subeId,@cariId,@hareketTarihi,@hareketTipi,
-                 @aciklama,@borc,@alacak,@kaynakTipi,@kaynakId,
-                 @kullaniciId,NOW())
-                RETURNING "Id"
-                """,
-                new
-                {
-                    firmaId = hareket.FirmaId,
-                    subeId = hareket.SubeId,
-                    cariId = hareket.CariId,
-                    hareketTarihi = hareket.HareketTarihi,
-                    hareketTipi = cariTip,
-                    aciklama = hareket.Aciklama,
-                    borc,
-                    alacak,
-                    kaynakTipi = "Kasa",
-                    kaynakId = hareket.Id,
-                    kullaniciId = hareket.OlusturanKullaniciId
-                },
-                ct);
-        }
-    }
-
-    private static void FirmaIdDogrula(int firmaId)
-    {
-        if (firmaId <= 0) throw new ArgumentOutOfRangeException(nameof(firmaId));
-    }
-
-    private static (int Limit, int Offset) LimitOffsetNormalize(int limit, int offset)
-    {
-        var lim = limit <= 0 ? 50 : Math.Min(limit, 200);
-        var off = offset < 0 ? 0 : offset;
-        return (lim, off);
-    }
-
-    private static string? NormalizeArama(string? arama)
-    {
-        if (string.IsNullOrWhiteSpace(arama)) return null;
-        return $"%{arama.Trim()}%";
-    }
 }

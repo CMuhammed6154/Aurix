@@ -43,7 +43,8 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
         CancellationToken iptalToken = default)
     {
         FirmaIdDogrula(firmaId);
-        var (lim, off) = LimitOffsetNormalize(limit, offset);
+        var (lim, off) = LimitOffsetNormalize(
+            limit, offset, SayfalamaYardimcisi.VarsayilanSayfaBoyutu, SayfalamaYardimcisi.MaksimumSayfaBoyutu);
         var aramaMetin = NormalizeArama(arama);
         var tip = string.IsNullOrWhiteSpace(cariTipi) ? null : cariTipi.Trim();
 
@@ -67,7 +68,6 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                     OR c."TcKimlikNo" ILIKE @arama
                     OR c."Telefon" ILIKE @arama
                     OR c."Email" ILIKE @arama
-                    OR c."MuhasebeKodu" ILIKE @arama
                   )
             """;
 
@@ -95,7 +95,6 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                    c."AdSoyad", c."FirmaAdi", c."Unvan", c."KisaAdi",
                    c."VergiDairesi", c."VergiNumarasi", c."TcKimlikNo",
                    c."Telefon", c."Telefon2", c."Email", c."WebSitesi",
-                   c."MuhasebeKodu", c."DisSistemId", c."EntegrasyonDurumu",
                    c."CariGrubuId", c."OzelKod1", c."OzelKod2",
                    c."RiskLimiti", c."VadeGun",
                    c."Aciklama", c."AktifMi", c."OlusturanKullaniciId", c."OlusturmaTarihi",
@@ -130,7 +129,6 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                    "AdSoyad", "FirmaAdi", "Unvan", "KisaAdi",
                    "VergiDairesi", "VergiNumarasi", "TcKimlikNo",
                    "Telefon", "Telefon2", "Email", "WebSitesi",
-                   "MuhasebeKodu", "DisSistemId", "EntegrasyonDurumu",
                    "CariGrubuId", "OzelKod1", "OzelKod2",
                    "RiskLimiti", "VadeGun",
                    "Aciklama", "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi",
@@ -206,7 +204,6 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         "AdSoyad", "FirmaAdi", "Unvan", "KisaAdi",
                         "VergiDairesi", "VergiNumarasi", "TcKimlikNo",
                         "Telefon", "Telefon2", "Email", "WebSitesi",
-                        "MuhasebeKodu", "DisSistemId", "EntegrasyonDurumu",
                         "CariGrubuId", "OzelKod1", "OzelKod2",
                         "RiskLimiti", "VadeGun",
                         "Aciklama", "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi"
@@ -217,7 +214,6 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         @AdSoyad, @FirmaAdi, @Unvan, @KisaAdi,
                         @VergiDairesi, @VergiNumarasi, @TcKimlikNo,
                         @Telefon, @Telefon2, @Email, @WebSitesi,
-                        @MuhasebeKodu, @DisSistemId, @EntegrasyonDurumu,
                         @CariGrubuId, @OzelKod1, @OzelKod2,
                         @RiskLimiti, @VadeGun,
                         @Aciklama, @AktifMi, @OlusturanKullaniciId, COALESCE(@OlusturmaTarihi, NOW())
@@ -242,9 +238,6 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         cari.Telefon2,
                         cari.Email,
                         cari.WebSitesi,
-                        cari.MuhasebeKodu,
-                        cari.DisSistemId,
-                        cari.EntegrasyonDurumu,
                         cari.CariGrubuId,
                         cari.OzelKod1,
                         cari.OzelKod2,
@@ -293,9 +286,6 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         "Telefon2" = @Telefon2,
                         "Email" = @Email,
                         "WebSitesi" = @WebSitesi,
-                        "MuhasebeKodu" = @MuhasebeKodu,
-                        "DisSistemId" = @DisSistemId,
-                        "EntegrasyonDurumu" = @EntegrasyonDurumu,
                         "CariGrubuId" = @CariGrubuId,
                         "OzelKod1" = @OzelKod1,
                         "OzelKod2" = @OzelKod2,
@@ -325,9 +315,6 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         cari.Telefon2,
                         cari.Email,
                         cari.WebSitesi,
-                        cari.MuhasebeKodu,
-                        cari.DisSistemId,
-                        cari.EntegrasyonDurumu,
                         cari.CariGrubuId,
                         cari.OzelKod1,
                         cari.OzelKod2,
@@ -813,7 +800,8 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
             throw new ArgumentOutOfRangeException(nameof(subeId));
         }
 
-        var (lim, off) = LimitOffsetNormalize(limit, offset);
+        var (lim, off) = LimitOffsetNormalize(
+            limit, offset, SayfalamaYardimcisi.VarsayilanSayfaBoyutu, SayfalamaYardimcisi.MaksimumSayfaBoyutu);
         var tip = string.IsNullOrWhiteSpace(hareketTipi) ? null : hareketTipi.Trim();
 
         await using var oturum = await OturumAcAsync(iptalToken);
@@ -946,14 +934,6 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
         }
     }
 
-    private static void FirmaIdDogrula(int firmaId)
-    {
-        if (firmaId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(firmaId), "FirmaId geçersiz.");
-        }
-    }
-
     private static void CariIdDogrula(int cariId)
     {
         if (cariId <= 0)
@@ -962,22 +942,4 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
         }
     }
 
-    private static (int Limit, int Offset) LimitOffsetNormalize(int limit, int offset)
-    {
-        var lim = limit < 1
-            ? SayfalamaYardimcisi.VarsayilanSayfaBoyutu
-            : Math.Min(limit, SayfalamaYardimcisi.MaksimumSayfaBoyutu);
-        var off = offset < 0 ? 0 : offset;
-        return (lim, off);
-    }
-
-    private static string? NormalizeArama(string? arama)
-    {
-        if (string.IsNullOrWhiteSpace(arama))
-        {
-            return null;
-        }
-
-        return "%" + arama.Trim() + "%";
-    }
 }

@@ -35,6 +35,9 @@ type KalemApi = {
   birimFiyat: number
   indirimTutari: number
   kdvOrani?: number | null
+  iscilikTutari: number
+  tasMaliyeti: number
+  digerMaliyet: number
   satirToplami: number
   siraNo: number
 }
@@ -46,6 +49,9 @@ type OdemeApi = {
   kasaAdi?: string | null
   tutar: number
   paraBirimi: string
+  kasaParaBirimi: string
+  kasaTutari: number
+  kurDegeri?: number | null
   aciklama: string
 }
 
@@ -83,6 +89,9 @@ function kalemCevir(a: KalemApi): AlisKalem {
     BirimFiyat: a.birimFiyat,
     IndirimTutari: a.indirimTutari,
     KdvOrani: a.kdvOrani,
+    IscilikTutari: a.iscilikTutari,
+    TasMaliyeti: a.tasMaliyeti,
+    DigerMaliyet: a.digerMaliyet,
     SatirToplami: a.satirToplami,
     SiraNo: a.siraNo,
   }
@@ -96,6 +105,9 @@ function odemeCevir(a: OdemeApi): AlisOdeme {
     KasaAdi: a.kasaAdi,
     Tutar: a.tutar,
     ParaBirimi: a.paraBirimi,
+    KasaParaBirimi: a.kasaParaBirimi,
+    KasaTutari: a.kasaTutari,
+    KurDegeri: a.kurDegeri,
     Aciklama: a.aciklama ?? '',
   }
 }
@@ -149,6 +161,9 @@ function kalemGovde(k: AlisOlustur['Kalemler'][number]) {
     birimFiyat: k.BirimFiyat,
     indirimTutari: k.IndirimTutari,
     kdvOrani: k.KdvOrani ?? null,
+    iscilikTutari: k.IscilikTutari ?? null,
+    tasMaliyeti: k.TasMaliyeti ?? 0,
+    digerMaliyet: k.DigerMaliyet ?? 0,
   }
 }
 

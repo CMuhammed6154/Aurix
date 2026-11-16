@@ -41,6 +41,7 @@ function LisansPaketleri() {
           maksimumKullaniciSayisi={l.maksimumKullaniciSayisi}
           maksimumSubeSayisi={l.maksimumSubeSayisi}
           modulListesi={l.modulListesi}
+          modulSecenekleri={l.modulSecenekleri}
           aktifMi={l.aktifMi}
           onPaketAdi={l.setPaketAdi}
           onAciklama={l.setAciklama}

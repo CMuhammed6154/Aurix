@@ -28,9 +28,12 @@
   --ax-topbar-height: 64px;
   --ax-control-height: 40px;
   --ax-control-height-sm: 32px;
-  /* Breakpoint’ler (CSS medya sorgularında kullanılır):
-     lg ≥1201 | md ≤1200 (laptop/tablet) | sm ≤800 (küçük / hamburger) */
+  /* Breakpoint'ler — @media içinde var() kullanılamadığından her app'in
+     components.css'inde bu üç değer elle (hardcode) tekrarlanır; buradaki
+     token'lar referans/dokümantasyon amaçlıdır, @media koşullarını üretmez:
+     lg ≥1201 | md ≤1200 (laptop/tablet) | xs ≤900 (form/filtre tek sütun) | sm ≤800 (küçük / hamburger) */
   --ax-bp-md: 1200px;
+  --ax-bp-xs: 900px;
   --ax-bp-sm: 800px;
   --ax-z-dropdown: 30;
   --ax-z-modal: 50;
@@ -38,4 +41,14 @@
 
   /* —— Geçiş —— */
   --ax-transition: 140ms ease;
+}
+
+/** Kullanıcı yoğunluk tercihi — <html data-yogunluk="Kompakt"> ile seçilir. */
+:root[data-yogunluk='Kompakt'] {
+  --ax-space-4: 12px;
+  --ax-space-5: 16px;
+  --ax-space-6: 18px;
+  --ax-control-height: 36px;
+  --ax-control-height-sm: 28px;
+  --ax-topbar-height: 56px;
 }

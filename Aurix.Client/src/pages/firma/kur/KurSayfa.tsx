@@ -155,7 +155,7 @@ function KurSayfa() {
     } catch (e) {
       const mesaj = e instanceof Error ? e.message : 'Canlı kurlar alınamadı.'
       setHata(mesaj)
-      if (!sessiz) toast.error(mesaj)
+      if (!sessiz) toast.hata(mesaj)
     } finally {
       setYukleniyor(false)
     }

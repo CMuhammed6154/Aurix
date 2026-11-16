@@ -16,6 +16,7 @@ public class FirmaSemaOlusturucu
         ("ALIS", "Alış", 45),
         ("SATIS", "Satış", 50),
         ("KASA", "Kasa", 55),
+        ("BANKA", "Banka Hesapları", 56),
         ("KUR", "Altın / Döviz Kurları", 58),
         ("RAPOR", "Raporlar", 60),
         ("AYARLAR", "Ayarlar", 70)
@@ -283,6 +284,97 @@ public class FirmaSemaOlusturucu
         await MuhasebeYetkileriniAtaAsync(baglanti);
     }
 
+    /// <summary>
+    /// Zorunlu sistem katalog tanımlarını (Birim/Maden/Ayar/Taş) idempotent şekilde ekler (C-23).
+    /// İşletmeye özel veri OLUŞTURMAZ — yalnızca her firmanın ihtiyaç duyduğu jenerik referans
+    /// kataloglarıdır (bkz. <see cref="Aurix.Domain.ValueObjects.FirmaVarsayilanKatalogVerileri"/>).
+    /// Tekrar çağrıldığında mükerrer kayıt oluşturmaz. Birim/Maden/Ayar/Tas tabloları migration
+    /// 020_Urun ile oluşturulur; bu metot yalnızca o tablolar mevcutken (migrasyonlar
+    /// tamamlandıktan sonra) çağrılmalıdır.
+    /// </summary>
+    public async Task VarsayilanKatalogVerileriniEkleAsync(string baglantiDizesi, int firmaId)
+    {
+        await using var baglanti = new NpgsqlConnection(baglantiDizesi);
+        await baglanti.OpenAsync();
+        await VarsayilanKatalogVerileriniEkleAsync(baglanti, firmaId);
+    }
+
+    /// <summary>
+    /// Açık bağlantı alan aşırı yük — migrasyon akışı gibi zaten bağlantısı/transaction'ı açık
+    /// olan çağıranlar içindir (bkz. FirmaDbMigrasyonServisi.EksikleriUygulaAsync).
+    /// </summary>
+    internal static async Task VarsayilanKatalogVerileriniEkleAsync(NpgsqlConnection baglanti, int firmaId)
+    {
+        foreach (var (kod, ad) in Aurix.Domain.ValueObjects.FirmaVarsayilanKatalogVerileri.Birimler)
+        {
+            await using var komut = new NpgsqlCommand(
+                """
+                INSERT INTO "Birim" ("FirmaId", "Kod", "Ad", "AktifMi", "OlusturmaTarihi")
+                SELECT @firmaId, @kod, @ad, TRUE, NOW()
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM "Birim" WHERE "FirmaId" = @firmaId AND "Kod" = @kod
+                )
+                """, baglanti);
+            komut.Parameters.AddWithValue("firmaId", firmaId);
+            komut.Parameters.AddWithValue("kod", kod);
+            komut.Parameters.AddWithValue("ad", ad);
+            await komut.ExecuteNonQueryAsync();
+        }
+
+        foreach (var (kod, ad) in Aurix.Domain.ValueObjects.FirmaVarsayilanKatalogVerileri.Madenler)
+        {
+            await using var komut = new NpgsqlCommand(
+                """
+                INSERT INTO "Maden" ("FirmaId", "Kod", "Ad", "AktifMi", "OlusturmaTarihi")
+                SELECT @firmaId, @kod, @ad, TRUE, NOW()
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM "Maden" WHERE "FirmaId" = @firmaId AND "Kod" = @kod
+                )
+                """, baglanti);
+            komut.Parameters.AddWithValue("firmaId", firmaId);
+            komut.Parameters.AddWithValue("kod", kod);
+            komut.Parameters.AddWithValue("ad", ad);
+            await komut.ExecuteNonQueryAsync();
+        }
+
+        foreach (var (madenKod, kod, ad, milyem) in Aurix.Domain.ValueObjects.FirmaVarsayilanKatalogVerileri.Ayarlar)
+        {
+            await using var komut = new NpgsqlCommand(
+                """
+                INSERT INTO "Ayar" ("FirmaId", "MadenId", "Kod", "Ad", "Milyem", "AktifMi", "OlusturmaTarihi")
+                SELECT m."FirmaId", m."Id", @kod, @ad, @milyem, TRUE, NOW()
+                FROM "Maden" m
+                WHERE m."FirmaId" = @firmaId AND m."Kod" = @madenKod
+                  AND NOT EXISTS (
+                    SELECT 1 FROM "Ayar" a
+                    WHERE a."FirmaId" = @firmaId AND a."MadenId" = m."Id" AND a."Kod" = @kod
+                  )
+                """, baglanti);
+            komut.Parameters.AddWithValue("firmaId", firmaId);
+            komut.Parameters.AddWithValue("madenKod", madenKod);
+            komut.Parameters.AddWithValue("kod", kod);
+            komut.Parameters.AddWithValue("ad", ad);
+            komut.Parameters.AddWithValue("milyem", milyem);
+            await komut.ExecuteNonQueryAsync();
+        }
+
+        foreach (var (kod, ad) in Aurix.Domain.ValueObjects.FirmaVarsayilanKatalogVerileri.Taslar)
+        {
+            await using var komut = new NpgsqlCommand(
+                """
+                INSERT INTO "Tas" ("FirmaId", "Kod", "Ad", "AktifMi", "OlusturmaTarihi")
+                SELECT @firmaId, @kod, @ad, TRUE, NOW()
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM "Tas" WHERE "FirmaId" = @firmaId AND "Kod" = @kod
+                )
+                """, baglanti);
+            komut.Parameters.AddWithValue("firmaId", firmaId);
+            komut.Parameters.AddWithValue("kod", kod);
+            komut.Parameters.AddWithValue("ad", ad);
+            await komut.ExecuteNonQueryAsync();
+        }
+    }
+
     public async Task<int> IlkYoneticiOlusturAsync(
         string baglantiDizesi,
         string adSoyad,
@@ -450,16 +542,16 @@ public class FirmaSemaOlusturucu
 
     private static async Task MuhasebeYetkileriniAtaAsync(NpgsqlConnection baglanti)
     {
-        // Cari/Kasa/Rapor tam; Alış/Satış/Tamir görüntüle
+        // Cari/Kasa/Banka/Rapor tam; Alış/Satış/Tamir görüntüle
         await using var komut = new NpgsqlCommand(
             """
             INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
             SELECT r."Id", s."Id", TRUE,
-                   CASE WHEN s."SayfaKodu" IN ('CARI', 'KASA', 'RAPOR', 'KUR') THEN TRUE ELSE FALSE END
+                   CASE WHEN s."SayfaKodu" IN ('CARI', 'KASA', 'BANKA', 'RAPOR', 'KUR') THEN TRUE ELSE FALSE END
             FROM "Rol" r
             CROSS JOIN "Sayfa" s
             WHERE r."RolAdi" = @rolAdi
-              AND s."SayfaKodu" IN ('DASHBOARD', 'CARI', 'KASA', 'RAPOR', 'ALIS', 'SATIS', 'TAMIR', 'KUR')
+              AND s."SayfaKodu" IN ('DASHBOARD', 'CARI', 'KASA', 'BANKA', 'RAPOR', 'ALIS', 'SATIS', 'TAMIR', 'KUR')
             """, baglanti);
         komut.Parameters.AddWithValue("rolAdi", ErpVarsayilanRoller.Muhasebe);
         await komut.ExecuteNonQueryAsync();

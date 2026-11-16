@@ -14,47 +14,73 @@ public class FirmaMigrasyonKayitDefteriTests
         Assert.Equal(FirmaMigrasyonKayitDefteri.BaselineMigrationAdi, eksikler[0].MigrationAdi);
     }
 
+    /// <summary>
+    /// Daha önce üretime çıkmış (shipped) migration'ların versiyon + ad eşleşmesi — bunlar asla
+    /// değişmemeli, silinmemeli veya yeniden sıralanmamalıdır. Liste yalnızca bilinen geçmişi
+    /// doğrular; yeni migration eklenmesi bu testi bozmaz (bkz. HedefVersiyon_en_az_baseline).
+    /// </summary>
+    private static readonly (int Versiyon, string MigrationAdi)[] BilinenShippedMigrationlar =
+    [
+        (2, "002_RefreshTokenHash"),
+        (3, "003_KullaniciGirisGuvenlik"),
+        (10, "010_Cari"),
+        (11, "011_CariMusteriTedarikci"),
+        (20, "020_Urun"),
+        (21, "021_UrunSertifika"),
+        (30, "030_Tamir"),
+        (40, "040_Stok"),
+        (41, "041_StokHareket"),
+        (42, "042_StokHareketGenisletme"),
+        (50, "050_Kasa"),
+        (60, "060_Satis"),
+        (70, "070_Alis"),
+        (80, "080_Kur"),
+        (81, "081_KurUnique"),
+        (82, "082_KullaniciYetkiSurumu"),
+        (83, "083_CariGrubu"),
+        (84, "084_MarkaUrunGrubuUnique"),
+    ];
+
     [Fact]
     public void EksikleriBul_baseline_sonrasi_sonraki_migrationlar()
     {
         var eksikler = FirmaMigrasyonKayitDefteri.EksikleriBul(FirmaMigrasyonKayitDefteri.BaselineVersiyon);
-        Assert.Equal(18, eksikler.Count);
-        Assert.Equal(2, eksikler[0].Versiyon);
-        Assert.Equal("002_RefreshTokenHash", eksikler[0].MigrationAdi);
-        Assert.Equal(3, eksikler[1].Versiyon);
-        Assert.Equal("003_KullaniciGirisGuvenlik", eksikler[1].MigrationAdi);
-        Assert.Equal(10, eksikler[2].Versiyon);
-        Assert.Equal("010_Cari", eksikler[2].MigrationAdi);
-        Assert.Equal(11, eksikler[3].Versiyon);
-        Assert.Equal("011_CariMusteriTedarikci", eksikler[3].MigrationAdi);
-        Assert.Equal(20, eksikler[4].Versiyon);
-        Assert.Equal("020_Urun", eksikler[4].MigrationAdi);
-        Assert.Equal(21, eksikler[5].Versiyon);
-        Assert.Equal("021_UrunSertifika", eksikler[5].MigrationAdi);
-        Assert.Equal(30, eksikler[6].Versiyon);
-        Assert.Equal("030_Tamir", eksikler[6].MigrationAdi);
-        Assert.Equal(40, eksikler[7].Versiyon);
-        Assert.Equal("040_Stok", eksikler[7].MigrationAdi);
-        Assert.Equal(41, eksikler[8].Versiyon);
-        Assert.Equal("041_StokHareket", eksikler[8].MigrationAdi);
-        Assert.Equal(42, eksikler[9].Versiyon);
-        Assert.Equal("042_StokHareketGenisletme", eksikler[9].MigrationAdi);
-        Assert.Equal(50, eksikler[10].Versiyon);
-        Assert.Equal("050_Kasa", eksikler[10].MigrationAdi);
-        Assert.Equal(60, eksikler[11].Versiyon);
-        Assert.Equal("060_Satis", eksikler[11].MigrationAdi);
-        Assert.Equal(70, eksikler[12].Versiyon);
-        Assert.Equal("070_Alis", eksikler[12].MigrationAdi);
-        Assert.Equal(80, eksikler[13].Versiyon);
-        Assert.Equal("080_Kur", eksikler[13].MigrationAdi);
-        Assert.Equal(81, eksikler[14].Versiyon);
-        Assert.Equal("081_KurUnique", eksikler[14].MigrationAdi);
-        Assert.Equal(82, eksikler[15].Versiyon);
-        Assert.Equal("082_KullaniciYetkiSurumu", eksikler[15].MigrationAdi);
-        Assert.Equal(83, eksikler[16].Versiyon);
-        Assert.Equal("083_CariGrubu", eksikler[16].MigrationAdi);
-        Assert.Equal(84, eksikler[17].Versiyon);
-        Assert.Equal("084_MarkaUrunGrubuUnique", eksikler[17].MigrationAdi);
+
+        // Yeni migration eklendiğinde sayı artar — ezbere toplam sayı doğrulamıyoruz (madde 4).
+        Assert.True(
+            eksikler.Count >= BilinenShippedMigrationlar.Length,
+            $"Beklenen en az {BilinenShippedMigrationlar.Length} migration, bulunan {eksikler.Count}.");
+
+        // Sıra her zaman artan olmalı.
+        Assert.Equal(eksikler.Select(e => e.Versiyon).OrderBy(v => v), eksikler.Select(e => e.Versiyon));
+
+        // Bilinen her shipped migration, doğru versiyon + ad ile listede bulunmalı.
+        var sozluk = eksikler.ToDictionary(e => e.Versiyon, e => e.MigrationAdi);
+        foreach (var (versiyon, ad) in BilinenShippedMigrationlar)
+        {
+            Assert.True(sozluk.ContainsKey(versiyon), $"Versiyon {versiyon} eksik migration listesinde bulunamadı.");
+            Assert.Equal(ad, sozluk[versiyon]);
+        }
+    }
+
+    /// <summary>
+    /// Her migration kaydı için temel yapısal kurallar: versiyon pozitif, SQL boş değil,
+    /// migration adının sayısal ön eki versiyon ile tam eşleşiyor (örn. 90 → "090_...").
+    /// Yeni eklenen her migration otomatik olarak bu testle doğrulanır; dosya güncellemesi gerekmez.
+    /// </summary>
+    [Fact]
+    public void Her_migrationin_adi_versiyonla_tutarli_ve_sql_bos_degil()
+    {
+        foreach (var m in FirmaMigrasyonKayitDefteri.Tum)
+        {
+            Assert.True(m.Versiyon > 0, "Migration versiyonu pozitif olmalıdır.");
+            Assert.False(string.IsNullOrWhiteSpace(m.Sql), $"Versiyon {m.Versiyon} için SQL boş olamaz.");
+            Assert.Matches(@"^\d+_[A-Za-z0-9]+$", m.MigrationAdi);
+
+            var onEk = m.MigrationAdi.Split('_', 2)[0];
+            var onEkSayi = int.Parse(onEk, System.Globalization.CultureInfo.InvariantCulture);
+            Assert.Equal(m.Versiyon, onEkSayi);
+        }
     }
 
     [Fact]
@@ -67,8 +93,12 @@ public class FirmaMigrasyonKayitDefteriTests
     [Fact]
     public void HedefVersiyon_en_az_baseline()
     {
-        Assert.True(FirmaMigrasyonKayitDefteri.HedefVersiyon() >= FirmaMigrasyonKayitDefteri.BaselineVersiyon);
-        Assert.Equal(84, FirmaMigrasyonKayitDefteri.HedefVersiyon());
+        var hedef = FirmaMigrasyonKayitDefteri.HedefVersiyon();
+        Assert.True(hedef >= FirmaMigrasyonKayitDefteri.BaselineVersiyon);
+
+        // HedefVersiyon, kayıt defterindeki en yüksek versiyonu doğru yansıtmalı — bu, sabit bir
+        // sayı yerine kaynakla karşılaştırıldığı için yeni migration eklenince güncellenmesi gerekmez.
+        Assert.Equal(FirmaMigrasyonKayitDefteri.Tum.Max(m => m.Versiyon), hedef);
     }
 
     [Fact]
@@ -253,6 +283,37 @@ public class FirmaMigrasyonKayitDefteriTests
         Assert.Contains("UX_UrunGrubu_FirmaId_Kod", h.Sql);
         Assert.Contains("LOWER(TRIM(\"Kod\"))", h.Sql);
         Assert.Contains("WHERE TRIM(\"Kod\") <> ''", h.Sql);
+    }
+
+    /// <summary>
+    /// 020_Urun migrasyonundaki seed verisi bir encoding hatasıyla üretime çıkmıştı (ör. "Altın"
+    /// yerine bozuk karakterler). 020 artık shipped olduğu için SQL'i geriye dönük değiştirilemez;
+    /// düzeltme yeni, idempotent bir migration (093) ile yapılır.
+    /// </summary>
+    [Fact]
+    public void Gomulu_093_MadenTasAdDuzeltme_dogru_turkce_karakterleri_icerir()
+    {
+        var h = FirmaMigrasyonKayitDefteri.Gomulu.Single(m => m.Versiyon == 93);
+        Assert.Equal("093_MadenTasAdDuzeltme", h.MigrationAdi);
+        Assert.Contains("UPDATE \"Maden\" SET \"Ad\" = 'Altın'", h.Sql);
+        Assert.Contains("UPDATE \"Maden\" SET \"Ad\" = 'Gümüş'", h.Sql);
+        Assert.Contains("UPDATE \"Tas\" SET \"Ad\" = 'Pırlanta'", h.Sql);
+        Assert.Contains("UPDATE \"Tas\" SET \"Ad\" = 'Zümrüt'", h.Sql);
+        // Firma-kapsamlı ve idempotent: her UPDATE __FIRMA_ID__ ile sınırlı ve zaten doğru olan
+        // satırları tekrar yazmaz (<> karşılaştırması).
+        Assert.Contains("__FIRMA_ID__", h.Sql);
+        Assert.DoesNotContain("DELETE", h.Sql.ToUpperInvariant());
+        Assert.DoesNotContain("DROP", h.Sql.ToUpperInvariant());
+    }
+
+    [Fact]
+    public void Gomulu_020_Urun_seed_verisi_bozuk_degil_veya_93_tarafindan_duzeltiliyor()
+    {
+        // 020'nin kendisi değiştirilemez (shipped); bu test sadece 93'ün var olduğunu ve
+        // 020'den SONRA uygulanacağını doğrular, böylece düzeltme her zaman seed'den sonra çalışır.
+        var urun = FirmaMigrasyonKayitDefteri.Gomulu.Single(m => m.Versiyon == 20);
+        var duzeltme = FirmaMigrasyonKayitDefteri.Gomulu.Single(m => m.Versiyon == 93);
+        Assert.True(duzeltme.Versiyon > urun.Versiyon);
     }
 }
 

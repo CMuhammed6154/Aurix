@@ -12,6 +12,8 @@ export type StokHareketFormState = {
   HasGram: string
   HareketTarihi: string
   Aciklama: string
+  /** Yalnızca giriş modunda kullanılır (C-18); boşsa ağırlıklı ortalama maliyet değişmez. */
+  BirimMaliyet: string
 }
 
 function bugun(): string {
@@ -28,6 +30,7 @@ export function bosStokHareketForm(varsayilanSubeId?: number | null): StokHareke
     HasGram: '',
     HareketTarihi: bugun(),
     Aciklama: '',
+    BirimMaliyet: '',
   }
 }
 
@@ -169,6 +172,11 @@ export function useStokHareketForm(
       hatalar.HareketTarihi = 'İşlem tarihi zorunludur.'
     }
 
+    const birimMaliyet = sayiOku(form.BirimMaliyet)
+    if (form.BirimMaliyet.trim() && (birimMaliyet === null || Number.isNaN(birimMaliyet) || birimMaliyet < 0)) {
+      hatalar.BirimMaliyet = 'Birim maliyet negatif olamaz.'
+    }
+
     setAlanHatalari(hatalar)
     if (Object.keys(hatalar).length > 0) return null
 
@@ -176,6 +184,7 @@ export function useStokHareketForm(
       miktar: miktar as number,
       gram: form.Gram.trim() ? (gram as number) : null,
       hasGram: form.HasGram.trim() ? (hasGram as number) : null,
+      birimMaliyet: form.BirimMaliyet.trim() ? (birimMaliyet as number) : null,
     }
   }
 
@@ -199,7 +208,7 @@ export function useStokHareketForm(
           Aciklama: form.Aciklama,
         }
         await stokTransferYap(dto)
-        toast.success('Şube transferi kaydedildi.')
+        toast.basari('Şube transferi kaydedildi.')
       } else {
         const dto: StokHareketManuel = {
           SubeId: form.SubeId as number,
@@ -209,20 +218,21 @@ export function useStokHareketForm(
           HasGram: ortak.hasGram,
           HareketTarihi: form.HareketTarihi,
           Aciklama: form.Aciklama,
+          BirimMaliyet: modu === 'giris' ? ortak.birimMaliyet : null,
         }
         if (modu === 'giris') {
           await stokGirisYap(dto)
-          toast.success('Stok girişi kaydedildi.')
+          toast.basari('Stok girişi kaydedildi.')
         } else {
           await stokCikisYap(dto)
-          toast.success('Stok çıkışı kaydedildi.')
+          toast.basari('Stok çıkışı kaydedildi.')
         }
       }
       return true
     } catch (e) {
       const mesaj = e instanceof Error ? e.message : 'İşlem kaydedilemedi.'
       setHata(mesaj)
-      toast.error(mesaj)
+      toast.hata(mesaj)
       return false
     } finally {
       setKaydediliyor(false)

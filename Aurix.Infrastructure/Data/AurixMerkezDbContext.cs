@@ -13,6 +13,7 @@ public class AurixMerkezDbContext : DbContext
     public DbSet<Lisans> Lisans => Set<Lisans>();
     public DbSet<LisansPaketi> LisansPaketi => Set<LisansPaketi>();
     public DbSet<SistemYoneticisi> SistemYoneticisi => Set<SistemYoneticisi>();
+    public DbSet<SistemYoneticisiRefreshToken> SistemYoneticisiRefreshToken => Set<SistemYoneticisiRefreshToken>();
     public DbSet<Guncelleme> Guncelleme => Set<Guncelleme>();
     public DbSet<SistemAyar> SistemAyar => Set<SistemAyar>();
     public DbSet<SistemLog> SistemLog => Set<SistemLog>();
@@ -118,6 +119,18 @@ public class AurixMerkezDbContext : DbContext
             e.HasIndex(y => y.FirmaId);
             e.HasIndex(y => y.Durum);
             e.HasIndex(y => y.YedekTuru);
+        });
+
+        modelBuilder.Entity<SistemYoneticisiRefreshToken>(e =>
+        {
+            e.ToTable("SistemYoneticisiRefreshToken");
+            e.HasKey(t => t.Id);
+            e.HasIndex(t => t.TokenHash).IsUnique();
+            e.HasIndex(t => t.SistemYoneticisiId);
+            e.HasOne(t => t.SistemYoneticisi)
+                .WithMany()
+                .HasForeignKey(t => t.SistemYoneticisiId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<YedeklemeAyar>(e =>

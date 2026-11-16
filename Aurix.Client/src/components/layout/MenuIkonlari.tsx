@@ -157,6 +157,20 @@ export function IkonKasa(p: IkonProps) {
   )
 }
 
+/** Banka — bina / sütun */
+export function IkonBanka(p: IkonProps) {
+  return (
+    <Svg {...p}>
+      <path d="M3 10l9-6 9 6" />
+      <path d="M5 10v9" />
+      <path d="M9 10v9" />
+      <path d="M15 10v9" />
+      <path d="M19 10v9" />
+      <path d="M3 21h18" />
+    </Svg>
+  )
+}
+
 /** Kurlar — döviz / altın */
 export function IkonKur(p: IkonProps) {
   return (

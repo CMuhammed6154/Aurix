@@ -11,6 +11,8 @@ public sealed class StokListeDto
     public decimal Miktar { get; set; }
     public decimal? Gram { get; set; }
     public decimal? HasGram { get; set; }
+    /// <summary>Ağırlıklı ortalama birim maliyet (TRY/adet, C-18).</summary>
+    public decimal BirimMaliyet { get; set; }
 }
 
 public sealed class StokDto
@@ -26,6 +28,7 @@ public sealed class StokDto
     public decimal Miktar { get; set; }
     public decimal? Gram { get; set; }
     public decimal? HasGram { get; set; }
+    public decimal BirimMaliyet { get; set; }
     public bool AktifMi { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
     public DateTime? GuncellemeTarihi { get; set; }

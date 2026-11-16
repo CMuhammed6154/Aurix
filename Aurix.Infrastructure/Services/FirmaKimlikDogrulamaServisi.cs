@@ -5,6 +5,7 @@ using Aurix.Application.Helpers;
 using Aurix.Application.Interfaces;
 using Aurix.Application.Options;
 using Aurix.Infrastructure.Data;
+using Aurix.Infrastructure.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -336,9 +337,10 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
         string email)
     {
         var roller = await RolleriGetirAsync(baglanti, kullaniciId);
-        var yetkiler = await YetkileriGetirAsync(baglanti, kullaniciId);
+        var yetkiler = await FirmaYetkiHesaplayici.YetkileriGetirAsync(baglanti, kullaniciId);
         var subeler = await SubeleriGetirAsync(baglanti, firma.Id, kullaniciId);
         var yetkiSurumu = await YetkiSurumuGetirAsync(baglanti, kullaniciId);
+        var lisansDurumu = await _firmaBulmaServisi.LisansDurumuAsync(firma.Id);
 
         var (accessToken, sonKullanma) = _tokenServisi.TokenUret(
             kullaniciId,
@@ -370,7 +372,8 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
                 Email = email,
                 Roller = roller,
                 Yetkiler = yetkiler,
-                Subeler = subeler
+                Subeler = subeler,
+                LisansModulleri = lisansDurumu.Moduller.ToList()
             }
         };
     }
@@ -415,66 +418,6 @@ public class FirmaKimlikDogrulamaServisi : IFirmaKimlikDogrulamaServisi
         }
 
         return roller;
-    }
-
-    private static async Task<List<string>> YetkileriGetirAsync(NpgsqlConnection baglanti, int kullaniciId)
-    {
-        var yetkiler = new List<string>();
-        try
-        {
-            await using var yetkiKomut = new NpgsqlCommand(
-                """
-                SELECT s."SayfaKodu", BOOL_OR(rsy."GorebilirMi") AS "GorebilirMi",
-                       BOOL_OR(rsy."DegistirebilirMi") AS "DegistirebilirMi"
-                FROM "KullaniciRol" kr
-                INNER JOIN "Rol" r ON r."Id" = kr."RolId"
-                INNER JOIN "RolSayfaYetki" rsy ON rsy."RolId" = r."Id"
-                INNER JOIN "Sayfa" s ON s."Id" = rsy."SayfaId"
-                WHERE kr."KullaniciId" = @kullaniciId
-                  AND r."AktifMi" = TRUE
-                  AND s."AktifMi" = TRUE
-                GROUP BY s."SayfaKodu"
-                ORDER BY s."SayfaKodu"
-                """, baglanti);
-            yetkiKomut.Parameters.AddWithValue("kullaniciId", kullaniciId);
-            await using var okuyucu = await yetkiKomut.ExecuteReaderAsync();
-            while (await okuyucu.ReadAsync())
-            {
-                var sayfaKodu = okuyucu.GetString(0);
-                yetkiler.AddRange(YetkiKodlari.SayfadanUret(
-                    sayfaKodu,
-                    okuyucu.GetBoolean(1),
-                    okuyucu.GetBoolean(2)));
-            }
-        }
-        catch (PostgresException)
-        {
-            try
-            {
-                await using var eskiKomut = new NpgsqlCommand(
-                    """
-                    SELECT DISTINCT y."YetkiKodu"
-                    FROM "KullaniciRol" kr
-                    INNER JOIN "Rol" r ON r."Id" = kr."RolId"
-                    INNER JOIN "RolYetki" ry ON ry."RolId" = r."Id"
-                    INNER JOIN "Yetki" y ON y."Id" = ry."YetkiId"
-                    WHERE kr."KullaniciId" = @kullaniciId
-                    ORDER BY y."YetkiKodu"
-                    """, baglanti);
-                eskiKomut.Parameters.AddWithValue("kullaniciId", kullaniciId);
-                await using var okuyucu = await eskiKomut.ExecuteReaderAsync();
-                while (await okuyucu.ReadAsync())
-                {
-                    yetkiler.Add(okuyucu.GetString(0));
-                }
-            }
-            catch (PostgresException)
-            {
-                // Yetki tablosu yoksa boş bırak.
-            }
-        }
-
-        return yetkiler;
     }
 
     private async Task<List<FirmaSubeOzetDto>> SubeleriGetirAsync(

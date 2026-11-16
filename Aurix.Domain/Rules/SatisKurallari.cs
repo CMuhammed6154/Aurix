@@ -75,7 +75,8 @@ public static class SatisKurallari
         decimal miktar,
         decimal birimFiyat,
         decimal indirimTutari,
-        decimal? kdvOrani = null)
+        decimal? kdvOrani = null,
+        decimal iscilikTutari = 0)
     {
         if (miktar <= 0)
         {
@@ -92,7 +93,14 @@ public static class SatisKurallari
             throw new DomainDogrulamaException("İndirim tutarı negatif olamaz.");
         }
 
-        var brut = Yuvarla(miktar * birimFiyat);
+        if (iscilikTutari < 0)
+        {
+            throw new DomainDogrulamaException("İşçilik tutarı negatif olamaz.");
+        }
+
+        var malTutari = Yuvarla(miktar * birimFiyat);
+        var iscilikToplami = Yuvarla(miktar * iscilikTutari);
+        var brut = Yuvarla(malTutari + iscilikToplami);
         if (indirimTutari > brut)
         {
             throw new DomainKuralIhlaliException("Satır indirimi satır tutarından büyük olamaz.");

@@ -1,9 +1,14 @@
 using Aurix.Domain.Exceptions;
+using Aurix.Domain.Helpers;
 using Aurix.Domain.ValueObjects;
 
 namespace Aurix.Domain.Rules;
 
-/// <summary>Rapor tarih aralığı (UTC date). Mevcut ERP tarih standardı ile uyumlu.</summary>
+/// <summary>
+/// Rapor tarih aralığı. Önceden tanımlı dönemler (Bugün/Dün/Bu Hafta/Bu Ay/Geçen Ay) Türkiye
+/// takvim gününe göre hesaplanır; sonuç her zaman UTC aralığı olarak döner (DB UTC saklama
+/// standardıyla uyumlu). "Özel" dönemde kullanıcının gönderdiği tarihler dönüşümsüz kullanılır.
+/// </summary>
 public static class RaporKurallari
 {
     public static (DateTime Baslangic, DateTime Bitis) DonemCoz(
@@ -12,40 +17,51 @@ public static class RaporKurallari
         DateTime? bitis,
         DateTime? referansUtc = null)
     {
-        var refGun = (referansUtc ?? DateTime.UtcNow).Date;
+        var turkiyeBugun = ZamanDilimiYardimcisi.TurkiyeTarihi(referansUtc ?? DateTime.UtcNow);
         var d = string.IsNullOrWhiteSpace(donem)
             ? RaporTarihDonemleri.BuAy
             : RaporTarihDonemleri.Dogrula(donem);
 
         return d switch
         {
-            RaporTarihDonemleri.Bugun => (refGun, refGun.AddDays(1).AddTicks(-1)),
-            RaporTarihDonemleri.Dun =>
-                (refGun.AddDays(-1), refGun.AddTicks(-1)),
-            RaporTarihDonemleri.BuHafta => BuHafta(refGun),
-            RaporTarihDonemleri.BuAy =>
-                (new DateTime(refGun.Year, refGun.Month, 1, 0, 0, 0, DateTimeKind.Utc),
-                    new DateTime(refGun.Year, refGun.Month, 1, 0, 0, 0, DateTimeKind.Utc)
-                        .AddMonths(1).AddTicks(-1)),
-            RaporTarihDonemleri.GecenAy => GecenAy(refGun),
+            RaporTarihDonemleri.Bugun => GunAraligi(turkiyeBugun, turkiyeBugun),
+            RaporTarihDonemleri.Dun => GunAraligi(turkiyeBugun.AddDays(-1), turkiyeBugun.AddDays(-1)),
+            RaporTarihDonemleri.BuHafta => BuHafta(turkiyeBugun),
+            RaporTarihDonemleri.BuAy => BuAy(turkiyeBugun),
+            RaporTarihDonemleri.GecenAy => GecenAy(turkiyeBugun),
             RaporTarihDonemleri.Ozel => OzelAralik(baslangic, bitis),
             _ => throw new DomainDogrulamaException("Rapor dönemi çözülemedi.")
         };
     }
 
-    private static (DateTime Baslangic, DateTime Bitis) BuHafta(DateTime refGun)
+    /// <summary>Türkiye takvim günü aralığını (bas..bit, her ikisi dahil) UTC aralığına çevirir.</summary>
+    private static (DateTime Baslangic, DateTime Bitis) GunAraligi(DateTime turkiyeBasGun, DateTime turkiyeBitGun)
     {
-        // Pazartesi başlangıç (ISO)
-        var fark = ((int)refGun.DayOfWeek + 6) % 7;
-        var bas = refGun.AddDays(-fark);
-        return (bas, bas.AddDays(7).AddTicks(-1));
+        var bas = ZamanDilimiYardimcisi.TurkiyeGunBaslangiciUtc(turkiyeBasGun);
+        var bit = ZamanDilimiYardimcisi.TurkiyeGunBaslangiciUtc(turkiyeBitGun.AddDays(1)).AddTicks(-1);
+        return (bas, bit);
     }
 
-    private static (DateTime Baslangic, DateTime Bitis) GecenAy(DateTime refGun)
+    private static (DateTime Baslangic, DateTime Bitis) BuHafta(DateTime turkiyeBugun)
     {
-        var buAy = new DateTime(refGun.Year, refGun.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        // Pazartesi başlangıç (ISO)
+        var fark = ((int)turkiyeBugun.DayOfWeek + 6) % 7;
+        var bas = turkiyeBugun.AddDays(-fark);
+        return GunAraligi(bas, bas.AddDays(6));
+    }
+
+    private static (DateTime Baslangic, DateTime Bitis) BuAy(DateTime turkiyeBugun)
+    {
+        var ayBas = new DateTime(turkiyeBugun.Year, turkiyeBugun.Month, 1);
+        var ayBit = ayBas.AddMonths(1).AddDays(-1);
+        return GunAraligi(ayBas, ayBit);
+    }
+
+    private static (DateTime Baslangic, DateTime Bitis) GecenAy(DateTime turkiyeBugun)
+    {
+        var buAy = new DateTime(turkiyeBugun.Year, turkiyeBugun.Month, 1);
         var onceki = buAy.AddMonths(-1);
-        return (onceki, buAy.AddTicks(-1));
+        return GunAraligi(onceki, buAy.AddDays(-1));
     }
 
     private static (DateTime Baslangic, DateTime Bitis) OzelAralik(DateTime? baslangic, DateTime? bitis)

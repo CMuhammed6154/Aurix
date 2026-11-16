@@ -14,6 +14,11 @@ public class AlisKalem
     public decimal BirimFiyat { get; set; }
     public decimal IndirimTutari { get; set; }
     public decimal? KdvOrani { get; set; }
+    public decimal IscilikTutari { get; set; }
+    /// <summary>Taş maliyeti (birim, C-18) — alış para biriminde.</summary>
+    public decimal TasMaliyeti { get; set; }
+    /// <summary>Diğer ek maliyet (birim, C-18) — alış para biriminde.</summary>
+    public decimal DigerMaliyet { get; set; }
     public decimal SatirToplami { get; set; }
     public int SiraNo { get; set; }
 
@@ -25,15 +30,20 @@ public class AlisKalem
         decimal indirimTutari = 0,
         decimal? gram = null,
         decimal? hasGram = null,
-        decimal? kdvOrani = null)
+        decimal? kdvOrani = null,
+        decimal iscilikTutari = 0,
+        decimal tasMaliyeti = 0,
+        decimal digerMaliyet = 0)
     {
         AlisKurallari.KalemDogrula(urunId, miktar, gram, hasGram, birimFiyat, indirimTutari);
+        AlisKurallari.MaliyetBilesenleriDogrula(tasMaliyeti, digerMaliyet);
         if (siraNo <= 0)
         {
             siraNo = 1;
         }
 
-        var satir = AlisKurallari.SatirToplamiHesapla(miktar, birimFiyat, indirimTutari, kdvOrani);
+        var satir = AlisKurallari.SatirToplamiHesapla(
+            miktar, birimFiyat, indirimTutari, kdvOrani, iscilikTutari, tasMaliyeti, digerMaliyet);
         return new AlisKalem
         {
             UrunId = urunId,
@@ -43,6 +53,9 @@ public class AlisKalem
             BirimFiyat = AlisKurallari.Yuvarla(birimFiyat),
             IndirimTutari = AlisKurallari.Yuvarla(indirimTutari),
             KdvOrani = kdvOrani,
+            IscilikTutari = AlisKurallari.Yuvarla(iscilikTutari),
+            TasMaliyeti = AlisKurallari.Yuvarla(tasMaliyeti),
+            DigerMaliyet = AlisKurallari.Yuvarla(digerMaliyet),
             SatirToplami = satir,
             SiraNo = siraNo
         };

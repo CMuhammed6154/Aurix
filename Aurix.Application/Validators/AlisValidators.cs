@@ -47,6 +47,9 @@ public sealed class AlisKalemOlusturDtoValidator : AbstractValidator<AlisKalemOl
         RuleFor(x => x.IndirimTutari).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Gram).GreaterThanOrEqualTo(0).When(x => x.Gram.HasValue);
         RuleFor(x => x.HasGram).GreaterThanOrEqualTo(0).When(x => x.HasGram.HasValue);
+        RuleFor(x => x.IscilikTutari).GreaterThanOrEqualTo(0).When(x => x.IscilikTutari.HasValue);
+        RuleFor(x => x.TasMaliyeti).GreaterThanOrEqualTo(0).WithMessage("Taş maliyeti negatif olamaz.");
+        RuleFor(x => x.DigerMaliyet).GreaterThanOrEqualTo(0).WithMessage("Diğer maliyet negatif olamaz.");
     }
 }
 

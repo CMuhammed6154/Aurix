@@ -18,7 +18,6 @@ export type CariListe = {
   CariGrubuId?: number | null
   CariGrubuAdi?: string
   CariGrubu: string
-  EntegrasyonDurumu: string
   AktifMi: boolean
   /** Güncel net bakiye (Borç − Alacak), tüm şubeler / tüm zamanlar. */
   Bakiye: number
@@ -44,9 +43,6 @@ export type Cari = {
   Telefon2: string
   Email: string
   WebSitesi: string
-  MuhasebeKodu: string
-  DisSistemId: string
-  EntegrasyonDurumu: string
   CariGrubuId?: number | null
   CariGrubuAdi?: string
   CariGrubu: string
@@ -136,9 +132,6 @@ export type CariOlustur = {
   Telefon2?: string
   Email?: string
   WebSitesi?: string
-  MuhasebeKodu?: string
-  DisSistemId?: string
-  EntegrasyonDurumu?: string
   CariGrubuId?: number | null
   OzelKod1?: string
   OzelKod2?: string

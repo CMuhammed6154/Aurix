@@ -106,6 +106,7 @@ public sealed class StokListeSatir
     public decimal Miktar { get; set; }
     public decimal? Gram { get; set; }
     public decimal? HasGram { get; set; }
+    public decimal BirimMaliyet { get; set; }
 }
 
 public sealed class StokDetaySatir
@@ -121,6 +122,7 @@ public sealed class StokDetaySatir
     public decimal Miktar { get; set; }
     public decimal? Gram { get; set; }
     public decimal? HasGram { get; set; }
+    public decimal BirimMaliyet { get; set; }
     public bool AktifMi { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
     public DateTime? GuncellemeTarihi { get; set; }
@@ -148,6 +150,13 @@ public sealed class StokHareketListeSatir
     public int? KaynakId { get; set; }
     public string Aciklama { get; set; } = string.Empty;
     public int OlusturanKullaniciId { get; set; }
+    public decimal? BirimMaliyet { get; set; }
+    public decimal? ToplamMaliyet { get; set; }
+    public decimal? HasMaliyeti { get; set; }
+    public decimal? IscilikMaliyeti { get; set; }
+    public decimal? TasMaliyeti { get; set; }
+    public decimal? DigerMaliyet { get; set; }
+    public decimal? KurDegeri { get; set; }
 }
 
 public sealed class StokHareketDetaySatir
@@ -174,4 +183,11 @@ public sealed class StokHareketDetaySatir
     public int? KaynakId { get; set; }
     public int OlusturanKullaniciId { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
+    public decimal? BirimMaliyet { get; set; }
+    public decimal? ToplamMaliyet { get; set; }
+    public decimal? HasMaliyeti { get; set; }
+    public decimal? IscilikMaliyeti { get; set; }
+    public decimal? TasMaliyeti { get; set; }
+    public decimal? DigerMaliyet { get; set; }
+    public decimal? KurDegeri { get; set; }
 }

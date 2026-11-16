@@ -15,6 +15,7 @@ import {
 } from '../../../components/ui'
 import { useAuth } from '../../../auth/AuthContext'
 import type { Alis, AlisKalem, AlisOdeme } from '../../../models/Alis'
+import { odemeTipiEtiket } from '../../../utils/odemeTipleri'
 import {
   alisDurumEtiket,
   alisTamamlandiMi,
@@ -173,17 +174,32 @@ function AlisDetayIcerik({
     { id: 'gram', baslik: 'Gram', hucre: (k) => k.Gram ?? '—' },
     { id: 'has', baslik: 'Has', hucre: (k) => k.HasGram ?? '—' },
     { id: 'fiyat', baslik: 'Birim Fiyat', hucre: (k) => para(k.BirimFiyat, pb) },
+    { id: 'iscilik', baslik: 'İşçilik', hucre: (k) => para(k.IscilikTutari, pb) },
     { id: 'indirim', baslik: 'İndirim', hucre: (k) => para(k.IndirimTutari, pb) },
     { id: 'toplam', baslik: 'Satır Toplamı', hucre: (k) => para(k.SatirToplami, pb) },
   ]
 
   const odemeKolonlar: TableColumn<AlisOdeme>[] = [
-    { id: 'tip', baslik: 'Tip', hucre: (o) => o.OdemeTipi },
+    { id: 'tip', baslik: 'Tip', hucre: (o) => odemeTipiEtiket(o.OdemeTipi) },
     { id: 'kasa', baslik: 'Kasa', hucre: (o) => o.KasaAdi || String(o.KasaId) },
     {
       id: 'tutar',
       baslik: 'Tutar',
       hucre: (o) => para(o.Tutar, o.ParaBirimi || pb),
+    },
+    {
+      id: 'kasaKarsiligi',
+      baslik: 'Kasa Karşılığı',
+      hucre: (o) =>
+        o.KurDegeri != null ? para(o.KasaTutari, o.KasaParaBirimi) : '—',
+    },
+    {
+      id: 'kur',
+      baslik: 'Kur',
+      hucre: (o) =>
+        o.KurDegeri != null
+          ? o.KurDegeri.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 6 })
+          : '—',
     },
     { id: 'aciklama', baslik: 'Açıklama', hucre: (o) => o.Aciklama || '—' },
   ]
@@ -249,7 +265,7 @@ function AlisDetayIcerik({
         </Card>
       </div>
 
-      <Card style={{ marginTop: '1rem' }}>
+      <Card>
         <CardHeader>
           <h2 className="ax-text-h3">Kalemler</h2>
         </CardHeader>
@@ -266,7 +282,7 @@ function AlisDetayIcerik({
         </CardBody>
       </Card>
 
-      <Card style={{ marginTop: '1rem' }}>
+      <Card>
         <CardHeader>
           <h2 className="ax-text-h3">Ödemeler</h2>
         </CardHeader>

@@ -16,4 +16,6 @@ public class FirmaGirisYanitDto
     public List<string> Roller { get; set; } = new();
     public List<string> Yetkiler { get; set; } = new();
     public List<FirmaSubeOzetDto> Subeler { get; set; } = new();
+    /// <summary>Firmanın geçerli lisans paketindeki modül listesi (kanonik adlar). Boş = kısıt yok.</summary>
+    public List<string> LisansModulleri { get; set; } = new();
 }

@@ -38,11 +38,6 @@ public sealed class CariOlusturDtoValidator : AbstractValidator<CariOlusturDto>
         RuleFor(x => x.Telefon2).OpsiyonelTelefon();
         RuleFor(x => x.Email).OpsiyonelEmail();
         RuleFor(x => x.WebSitesi).MaximumLength(250);
-        RuleFor(x => x.MuhasebeKodu).MaximumLength(50);
-        RuleFor(x => x.DisSistemId).MaximumLength(100);
-        RuleFor(x => x.EntegrasyonDurumu)
-            .Must(d => string.IsNullOrWhiteSpace(d) || CariEntegrasyonDurumlari.GecerliMi(d))
-            .WithMessage("Entegrasyon durumu geçersiz. Geçerli: Eslesmedi, Eslesti, Hata.");
         RuleFor(x => x.CariGrubuId).GreaterThan(0).When(x => x.CariGrubuId.HasValue);
         RuleFor(x => x.OzelKod1).MaximumLength(50);
         RuleFor(x => x.OzelKod2).MaximumLength(50);
@@ -88,11 +83,6 @@ public sealed class CariGuncelleDtoValidator : AbstractValidator<CariGuncelleDto
         RuleFor(x => x.Telefon2).OpsiyonelTelefon();
         RuleFor(x => x.Email).OpsiyonelEmail();
         RuleFor(x => x.WebSitesi).MaximumLength(250);
-        RuleFor(x => x.MuhasebeKodu).MaximumLength(50);
-        RuleFor(x => x.DisSistemId).MaximumLength(100);
-        RuleFor(x => x.EntegrasyonDurumu)
-            .Must(d => string.IsNullOrWhiteSpace(d) || CariEntegrasyonDurumlari.GecerliMi(d))
-            .WithMessage("Entegrasyon durumu geçersiz. Geçerli: Eslesmedi, Eslesti, Hata.");
         RuleFor(x => x.CariGrubuId).GreaterThan(0).When(x => x.CariGrubuId.HasValue);
         RuleFor(x => x.OzelKod1).MaximumLength(50);
         RuleFor(x => x.OzelKod2).MaximumLength(50);

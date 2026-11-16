@@ -2266,4 +2266,26 @@
     right: var(--ax-space-3);
     width: auto;
   }
+
+  /* Dokunmatik hedef boyutu: mobilde butonlar/alanlar en az 44px olmalı. */
+  .ax-btn,
+  .ax-input,
+  .ax-select,
+  .ax-datepicker {
+    min-height: 44px;
+  }
+
+  .ax-btn--sm {
+    min-height: 40px;
+  }
+
+  .ax-btn--ikon {
+    width: 44px;
+    min-width: 44px;
+  }
+
+  .ax-btn--sm.ax-btn--ikon {
+    width: 40px;
+    min-width: 40px;
+  }
 }

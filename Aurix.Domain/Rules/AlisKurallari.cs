@@ -71,11 +71,28 @@ public static class AlisKurallari
     public static decimal Yuvarla(decimal tutar) =>
         Math.Round(tutar, ParaHassasiyet, MidpointRounding.AwayFromZero);
 
+    /// <summary>Taş ve diğer ek maliyet bileşenleri (C-18) negatif olamaz.</summary>
+    public static void MaliyetBilesenleriDogrula(decimal tasMaliyeti, decimal digerMaliyet)
+    {
+        if (tasMaliyeti < 0)
+        {
+            throw new DomainDogrulamaException("Taş maliyeti negatif olamaz.");
+        }
+
+        if (digerMaliyet < 0)
+        {
+            throw new DomainDogrulamaException("Diğer maliyet negatif olamaz.");
+        }
+    }
+
     public static decimal SatirToplamiHesapla(
         decimal miktar,
         decimal birimFiyat,
         decimal indirimTutari,
-        decimal? kdvOrani = null)
+        decimal? kdvOrani = null,
+        decimal iscilikTutari = 0,
+        decimal tasMaliyeti = 0,
+        decimal digerMaliyet = 0)
     {
         if (miktar <= 0)
         {
@@ -92,7 +109,18 @@ public static class AlisKurallari
             throw new DomainDogrulamaException("İndirim tutarı negatif olamaz.");
         }
 
-        var brut = Yuvarla(miktar * birimFiyat);
+        if (iscilikTutari < 0)
+        {
+            throw new DomainDogrulamaException("İşçilik tutarı negatif olamaz.");
+        }
+
+        MaliyetBilesenleriDogrula(tasMaliyeti, digerMaliyet);
+
+        var malTutari = Yuvarla(miktar * birimFiyat);
+        var iscilikToplami = Yuvarla(miktar * iscilikTutari);
+        var tasToplami = Yuvarla(miktar * tasMaliyeti);
+        var digerToplami = Yuvarla(miktar * digerMaliyet);
+        var brut = Yuvarla(malTutari + iscilikToplami + tasToplami + digerToplami);
         if (indirimTutari > brut)
         {
             throw new DomainKuralIhlaliException("Satır indirimi satır tutarından büyük olamaz.");

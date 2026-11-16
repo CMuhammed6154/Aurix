@@ -16,9 +16,9 @@ import type {
   UrunSertifikaOlustur,
 } from '../../models/Urun'
 import {
-  URUN_ENTEGRASYON_DURUMLARI,
   URUN_FORM_SEKMELER,
   URUN_TIPLERI,
+  hasGramOnizle,
   urunIscilikUygunMu,
   urunMetalBilgisiUygunMu,
   urunTasBilgisiUygunMu,
@@ -125,11 +125,6 @@ function UrunFormKart({
       .filter((m) => m.AktifMi || m.Id === form.MarkaId)
       .map((m) => ({ value: String(m.Id), label: m.Ad })),
   ]
-  const entegrasyonSecenekleri: SelectOption[] = URUN_ENTEGRASYON_DURUMLARI.map((d) => ({
-    value: d.deger,
-    label: d.etiket,
-  }))
-
   return (
     <form className="ax-form-card ax-urun-form" onSubmit={onSubmit} noValidate>
       <div className="ax-urun-form__baslik">
@@ -286,13 +281,18 @@ function UrunFormKart({
                   onChange={(e) => onAlan('Gram', sayiOku(e.target.value))}
                 />
               </FormField>
-              <FormField label="Has Gram" htmlFor="urunHasGram">
+              <FormField
+                label="Has Gram"
+                htmlFor="urunHasGram"
+                aciklama="Gram × Ayar milyeminden otomatik hesaplanır"
+              >
                 <Input
                   id="urunHasGram"
-                  type="number"
-                  step="any"
-                  value={sayiInput(form.HasGram)}
-                  onChange={(e) => onAlan('HasGram', sayiOku(e.target.value))}
+                  value={sayiInput(
+                    hasGramOnizle(form.Gram, ayarlar.find((a) => a.Id === form.AyarId)?.Milyem),
+                  )}
+                  readOnly
+                  disabled
                 />
               </FormField>
             </div>
@@ -360,43 +360,6 @@ function UrunFormKart({
         </div>
       )}
 
-      {sekme === 'entegrasyon' && (
-        <div className="ax-urun-form__govde">
-          <section className="ax-form-section ax-form-section--ilk">
-            <h3 className="ax-form-section__title">Entegrasyon</h3>
-            <p className="ax-text-muted ax-urun-form__ipucu">
-              Logo, Paraşüt, Mikro gibi sistemler için alanlar. Bu aşamada yalnızca kayıt edilir.
-            </p>
-            <div className="ax-form-grid">
-              <FormField label="Muhasebe Kodu" htmlFor="urunMuhasebe">
-                <Input
-                  id="urunMuhasebe"
-                  value={form.MuhasebeKodu ?? ''}
-                  onChange={(e) => onAlan('MuhasebeKodu', e.target.value)}
-                  maxLength={50}
-                />
-              </FormField>
-              <FormField label="Dış Sistem ID" htmlFor="urunDisSistem">
-                <Input
-                  id="urunDisSistem"
-                  value={form.DisSistemId ?? ''}
-                  onChange={(e) => onAlan('DisSistemId', e.target.value)}
-                  maxLength={100}
-                />
-              </FormField>
-              <FormField label="Entegrasyon Durumu" htmlFor="urunEntegrasyon">
-                <Select
-                  id="urunEntegrasyon"
-                  options={entegrasyonSecenekleri}
-                  value={form.EntegrasyonDurumu || 'Eslesmedi'}
-                  onChange={(e) => onAlan('EntegrasyonDurumu', e.target.value)}
-                />
-              </FormField>
-            </div>
-          </section>
-        </div>
-      )}
-
       {sekme === 'aciklama' && (
         <div className="ax-urun-form__govde">
           <section className="ax-form-section ax-form-section--ilk">
@@ -415,7 +378,7 @@ function UrunFormKart({
       )}
 
       <div className="ax-urun-form__aksiyonlar">
-        <Button type="button" variant="outline" onClick={onIptal} disabled={kaydediliyor}>
+        <Button type="button" variant="ghost" onClick={onIptal} disabled={kaydediliyor}>
           İptal
         </Button>
         <Button type="submit" variant="primary" disabled={kaydediliyor}>

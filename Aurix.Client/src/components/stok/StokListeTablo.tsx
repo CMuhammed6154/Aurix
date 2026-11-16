@@ -43,6 +43,11 @@ function sayi(n: number | null | undefined) {
   return n.toLocaleString('tr-TR', { maximumFractionDigits: 4 })
 }
 
+function para(n: number | null | undefined) {
+  if (n == null) return '—'
+  return `${n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TRY`
+}
+
 function tarih(iso: string | null | undefined) {
   if (!iso) return '—'
   const d = new Date(iso)
@@ -103,6 +108,13 @@ function StokListeTablo(props: Props) {
     { id: 'miktar', baslik: 'Miktar', hucre: (s) => sayi(s.Miktar) },
     { id: 'gram', baslik: 'Gram', hucre: (s) => sayi(s.Gram), gizle: 'sm' },
     { id: 'has', baslik: 'Has Gram', hucre: (s) => sayi(s.HasGram), gizle: 'sm' },
+    { id: 'birimMaliyet', baslik: 'Birim Maliyet', hucre: (s) => para(s.BirimMaliyet), gizle: 'md' },
+    {
+      id: 'stokDegeri',
+      baslik: 'Stok Değeri',
+      hucre: (s) => para(s.Miktar * s.BirimMaliyet),
+      gizle: 'md',
+    },
   ]
 
   const hareketKolonlar: TableColumn<StokHareketListe>[] = [
@@ -140,6 +152,7 @@ function StokListeTablo(props: Props) {
     { id: 'onceki', baslik: 'Önceki', hucre: (h) => sayi(h.OncekiStok), gizle: 'md' },
     { id: 'sonraki', baslik: 'Sonraki', hucre: (h) => sayi(h.SonrakiStok), gizle: 'md' },
     { id: 'kaynak', baslik: 'Kaynak', hucre: (h) => h.KaynakTipi || '—', gizle: 'sm' },
+    { id: 'maliyet', baslik: 'Maliyet', hucre: (h) => para(h.ToplamMaliyet), gizle: 'md' },
     { id: 'aciklama', baslik: 'Açıklama', hucre: (h) => h.Aciklama || '—', gizle: 'sm' },
   ]
 

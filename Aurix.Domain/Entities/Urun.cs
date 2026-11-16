@@ -8,7 +8,7 @@ namespace Aurix.Domain.Entities;
 /// <summary>
 /// Firma DB — ürün kartı (kuyumcu ERP).
 /// Firma bazlıdır; şubeye ait değildir. UrunNo sistem tarafından üretilir.
-/// Muhasebe entegrasyon alanları hazırdır. Şube stok bakiyesi <c>Stok</c> tablosunda UrunId ile tutulur.
+/// Şube stok bakiyesi <c>Stok</c> tablosunda UrunId ile tutulur.
 /// </summary>
 public class Urun : IFirmaBaglamli, IAktiflikDurumlu
 {
@@ -32,11 +32,6 @@ public class Urun : IFirmaBaglamli, IAktiflikDurumlu
     public decimal? IscilikTutari { get; set; }
 
     public string Aciklama { get; set; } = string.Empty;
-
-    public string MuhasebeKodu { get; set; } = string.Empty;
-    public string DisSistemId { get; set; } = string.Empty;
-    /// <summary>DB VARCHAR — <see cref="UrunEntegrasyonDurumlari"/>.</summary>
-    public string EntegrasyonDurumu { get; set; } = UrunEntegrasyonDurumlari.Eslesmedi;
 
     public bool AktifMi { get; set; } = true;
     public int OlusturanKullaniciId { get; set; }
@@ -63,10 +58,7 @@ public class Urun : IFirmaBaglamli, IAktiflikDurumlu
         decimal? hasGram = null,
         string? iscilikTuru = null,
         decimal? iscilikTutari = null,
-        string? aciklama = null,
-        string? muhasebeKodu = null,
-        string? disSistemId = null,
-        string? entegrasyonDurumu = null)
+        string? aciklama = null)
     {
         if (firmaId <= 0)
         {
@@ -116,9 +108,6 @@ public class Urun : IFirmaBaglamli, IAktiflikDurumlu
             IscilikTuru = iscilik,
             IscilikTutari = iscilikTutari,
             Aciklama = (aciklama ?? string.Empty).Trim(),
-            MuhasebeKodu = (muhasebeKodu ?? string.Empty).Trim(),
-            DisSistemId = (disSistemId ?? string.Empty).Trim(),
-            EntegrasyonDurumu = UrunEntegrasyonDurumlari.Dogrula(entegrasyonDurumu),
             AktifMi = true,
             OlusturanKullaniciId = olusturanKullaniciId,
             OlusturmaTarihi = DateTime.UtcNow
@@ -140,10 +129,7 @@ public class Urun : IFirmaBaglamli, IAktiflikDurumlu
         decimal? hasGram = null,
         string? iscilikTuru = null,
         decimal? iscilikTutari = null,
-        string? aciklama = null,
-        string? muhasebeKodu = null,
-        string? disSistemId = null,
-        string? entegrasyonDurumu = null)
+        string? aciklama = null)
     {
         UrunKurallari.IslemIcinAktifOlmali(this);
         if (guncelleyenKullaniciId <= 0)
@@ -184,9 +170,6 @@ public class Urun : IFirmaBaglamli, IAktiflikDurumlu
         IscilikTuru = iscilik;
         IscilikTutari = iscilikTutari;
         Aciklama = (aciklama ?? string.Empty).Trim();
-        MuhasebeKodu = (muhasebeKodu ?? string.Empty).Trim();
-        DisSistemId = (disSistemId ?? string.Empty).Trim();
-        EntegrasyonDurumu = UrunEntegrasyonDurumlari.Dogrula(entegrasyonDurumu);
         GuncelleyenKullaniciId = guncelleyenKullaniciId;
         GuncellemeTarihi = DateTime.UtcNow;
     }

@@ -44,13 +44,6 @@ public class LisansController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<LisansDto>> Olustur([FromBody] LisansOlusturDto dto)
     {
-        if (dto.FirmaId <= 0 ||
-            dto.LisansPaketiId == Guid.Empty ||
-            dto.BitisTarihi < dto.BaslangicTarihi)
-        {
-            return BadRequest("FirmaId, LisansPaketiId zorunludur; BitisTarihi BaslangicTarihi'nden önce olamaz.");
-        }
-
         var lisans = await _lisansYonetimServisi.OlusturAsync(dto);
         if (lisans is null)
         {
@@ -69,13 +62,6 @@ public class LisansController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult<LisansDto>> Guncelle(int id, [FromBody] LisansGuncelleDto dto)
     {
-        if (dto.FirmaId <= 0 ||
-            dto.LisansPaketiId == Guid.Empty ||
-            dto.BitisTarihi < dto.BaslangicTarihi)
-        {
-            return BadRequest("FirmaId, LisansPaketiId zorunludur; BitisTarihi BaslangicTarihi'nden önce olamaz.");
-        }
-
         var lisans = await _lisansYonetimServisi.GuncelleAsync(id, dto);
         if (lisans is null)
         {

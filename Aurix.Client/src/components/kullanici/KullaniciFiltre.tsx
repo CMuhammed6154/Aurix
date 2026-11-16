@@ -1,4 +1,4 @@
-import { Input, Select } from '../ui'
+import { AramaKutusu, Select } from '../ui'
 import type { DurumFiltresi } from '../../hooks/useKullanicilar'
 
 type Props = {
@@ -11,11 +11,10 @@ type Props = {
 function KullaniciFiltre({ arama, durumFiltresi, onArama, onDurumFiltresi }: Props) {
   return (
     <div className="ax-filtre-satir">
-      <Input
-        type="search"
+      <AramaKutusu
         placeholder="Ad, e-posta, rol veya şube ara…"
         value={arama}
-        onChange={(e) => onArama(e.target.value)}
+        onChange={onArama}
         aria-label="Kullanıcı ara"
       />
       <Select

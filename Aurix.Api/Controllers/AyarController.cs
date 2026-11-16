@@ -29,16 +29,6 @@ public class AyarController : ControllerBase
     [HttpPut]
     public async Task<ActionResult<SistemAyarDto>> Guncelle([FromBody] SistemAyarGuncelleDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.SistemAdi))
-        {
-            return BadRequest("SistemAdi zorunludur.");
-        }
-
-        if (dto.VarsayilanLisansSuresi <= 0)
-        {
-            return BadRequest("VarsayilanLisansSuresi 0'dan büyük olmalıdır.");
-        }
-
         var ayar = await _servis.GuncelleAsync(dto);
         await _logServisi.EkleAsync(
             KimlikYardimcisi.SistemYoneticisiIdAl(User),

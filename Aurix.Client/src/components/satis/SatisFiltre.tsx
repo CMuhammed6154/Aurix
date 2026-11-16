@@ -1,4 +1,4 @@
-import { DatePicker, Input, Select } from '../ui'
+import { AramaKutusu, DatePicker, Select } from '../ui'
 import type { SelectOption } from '../ui'
 import type { CariListe } from '../../models/Cari'
 import type { FirmaSubeOzet } from '../../models/FirmaOturum'
@@ -55,11 +55,11 @@ function SatisFiltre({
 
   return (
     <div className="ax-filtre-satir ax-satis-filtre">
-      <Input
+      <AramaKutusu
         className="ax-satis-filtre__arama"
         placeholder="Satış no, cari…"
         value={arama}
-        onChange={(e) => onArama(e.target.value)}
+        onChange={onArama}
         aria-label="Satış ara"
       />
       <Select

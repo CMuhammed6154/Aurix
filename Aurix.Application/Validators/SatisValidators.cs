@@ -45,6 +45,7 @@ public sealed class SatisKalemOlusturDtoValidator : AbstractValidator<SatisKalem
         RuleFor(x => x.IndirimTutari).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Gram).GreaterThanOrEqualTo(0).When(x => x.Gram.HasValue);
         RuleFor(x => x.HasGram).GreaterThanOrEqualTo(0).When(x => x.HasGram.HasValue);
+        RuleFor(x => x.IscilikTutari).GreaterThanOrEqualTo(0).When(x => x.IscilikTutari.HasValue);
     }
 }
 

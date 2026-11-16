@@ -3,6 +3,8 @@ export type { ButtonVariant, ButtonSize } from './Button'
 
 export { default as Input } from './Input'
 export type { InputType } from './Input'
+export { default as AramaKutusu } from './AramaKutusu'
+export { default as Sayfalama } from './Sayfalama'
 export { default as Select } from './Select'
 export type { SelectOption } from './Select'
 export { default as Textarea } from './Textarea'

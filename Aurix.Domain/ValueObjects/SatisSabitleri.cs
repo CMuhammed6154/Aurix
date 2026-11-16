@@ -39,8 +39,11 @@ public static class SatisDurumlari
 public static class SatisOdemeTipleri
 {
     public const string Nakit = "Nakit";
+    public const string HavaleEft = "HavaleEft";
+    public const string KrediKarti = "KrediKarti";
+    public const string Diger = "Diger";
 
-    public static readonly IReadOnlyList<string> Tum = [Nakit];
+    public static readonly IReadOnlyList<string> Tum = [Nakit, HavaleEft, KrediKarti, Diger];
 
     public static bool GecerliMi(string? deger) =>
         !string.IsNullOrWhiteSpace(deger) &&
@@ -50,7 +53,8 @@ public static class SatisOdemeTipleri
     {
         if (!GecerliMi(deger))
         {
-            throw new DomainDogrulamaException("Ödeme tipi geçersiz. Geçerli: Nakit.");
+            throw new DomainDogrulamaException(
+                $"Ödeme tipi geçersiz. Geçerli: {string.Join(", ", Tum)}.");
         }
 
         return deger!.Trim();

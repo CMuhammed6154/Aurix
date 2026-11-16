@@ -8,7 +8,6 @@ namespace Aurix.Domain.Entities;
 /// <summary>
 /// Firma DB — cari kartı (kişi / firma).
 /// Firma bazlıdır; şubeye ait değildir. CariNo sistem tarafından üretilir.
-/// Muhasebe entegrasyon alanları (MuhasebeKodu, DisSistemId, EntegrasyonDurumu) hazırdır.
 /// </summary>
 public class Cari : IFirmaBaglamli, IAktiflikDurumlu
 {
@@ -35,11 +34,6 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
     public string Telefon2 { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string WebSitesi { get; set; } = string.Empty;
-
-    public string MuhasebeKodu { get; set; } = string.Empty;
-    public string DisSistemId { get; set; } = string.Empty;
-    /// <summary>DB VARCHAR — <see cref="CariEntegrasyonDurumlari"/>.</summary>
-    public string EntegrasyonDurumu { get; set; } = CariEntegrasyonDurumlari.Eslesmedi;
 
     /// <summary>Firma tanımı <see cref="CariGrubu"/> Id; boş/null = grup seçilmemiş.</summary>
     public int? CariGrubuId { get; set; }
@@ -130,9 +124,6 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         string? telefon2 = null,
         string? email = null,
         string? webSitesi = null,
-        string? muhasebeKodu = null,
-        string? disSistemId = null,
-        string? entegrasyonDurumu = null,
         int? cariGrubuId = null,
         string? ozelKod1 = null,
         string? ozelKod2 = null,
@@ -176,9 +167,6 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
             Telefon2 = (telefon2 ?? string.Empty).Trim(),
             Email = (email ?? string.Empty).Trim(),
             WebSitesi = (webSitesi ?? string.Empty).Trim(),
-            MuhasebeKodu = (muhasebeKodu ?? string.Empty).Trim(),
-            DisSistemId = (disSistemId ?? string.Empty).Trim(),
-            EntegrasyonDurumu = CariEntegrasyonDurumlari.Dogrula(entegrasyonDurumu),
             CariGrubuId = cariGrubuId is > 0 ? cariGrubuId : null,
             OzelKod1 = (ozelKod1 ?? string.Empty).Trim(),
             OzelKod2 = (ozelKod2 ?? string.Empty).Trim(),
@@ -206,9 +194,6 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         string? telefon2 = null,
         string? email = null,
         string? webSitesi = null,
-        string? muhasebeKodu = null,
-        string? disSistemId = null,
-        string? entegrasyonDurumu = null,
         int? cariGrubuId = null,
         string? ozelKod1 = null,
         string? ozelKod2 = null,
@@ -243,9 +228,6 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         Telefon2 = (telefon2 ?? string.Empty).Trim();
         Email = (email ?? string.Empty).Trim();
         WebSitesi = (webSitesi ?? string.Empty).Trim();
-        MuhasebeKodu = (muhasebeKodu ?? string.Empty).Trim();
-        DisSistemId = (disSistemId ?? string.Empty).Trim();
-        EntegrasyonDurumu = CariEntegrasyonDurumlari.Dogrula(entegrasyonDurumu);
         CariGrubuId = cariGrubuId is > 0 ? cariGrubuId : null;
         OzelKod1 = (ozelKod1 ?? string.Empty).Trim();
         OzelKod2 = (ozelKod2 ?? string.Empty).Trim();

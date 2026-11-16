@@ -1555,6 +1555,50 @@ CREATE INDEX IF NOT EXISTS "IX_Kur_AyarId"
 CREATE UNIQUE INDEX IF NOT EXISTS "UX_Kur_Firma_Tur_Kod_Tarih"
     ON "Kur" ("FirmaId", "KurTuru", "Kod", "Tarih");
 
+-- Muhasebe Entegrasyonu — eşdeğer: 097_MuhasebeEntegrasyonu
+CREATE TABLE IF NOT EXISTS "MuhasebeEntegrasyonAyari"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "Saglayici" VARCHAR(20) NOT NULL DEFAULT 'Yok',
+    "AktifMi" BOOLEAN NOT NULL DEFAULT FALSE,
+    "OtomatikGonderimMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "ApiUrl" VARCHAR(500) NOT NULL DEFAULT '',
+    "ApiAnahtari" TEXT NOT NULL DEFAULT '',
+    "KullaniciAdi" VARCHAR(150) NOT NULL DEFAULT '',
+    "Sifre" TEXT NOT NULL DEFAULT '',
+    "FirmaKodu" VARCHAR(100) NOT NULL DEFAULT '',
+    "EkBilgi" VARCHAR(200) NOT NULL DEFAULT '',
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "CK_MuhasebeEntegrasyonAyari_Saglayici"
+        CHECK ("Saglayici" IN ('Yok', 'Logo', 'Mikro', 'Parasut'))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_MuhasebeEntegrasyonAyari_TekKayit"
+    ON "MuhasebeEntegrasyonAyari" ((1));
+
+CREATE TABLE IF NOT EXISTS "MuhasebeGonderimKaydi"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "HareketTipi" VARCHAR(10) NOT NULL,
+    "HareketId" INTEGER NOT NULL,
+    "Durum" VARCHAR(20) NOT NULL DEFAULT 'Beklemede',
+    "DenemeSayisi" INTEGER NOT NULL DEFAULT 0,
+    "HataMesaji" TEXT NOT NULL DEFAULT '',
+    "DisKayitId" VARCHAR(100) NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "SonDenemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "CK_MuhasebeGonderimKaydi_HareketTipi" CHECK ("HareketTipi" IN ('Satis', 'Alis')),
+    CONSTRAINT "CK_MuhasebeGonderimKaydi_Durum"
+        CHECK ("Durum" IN ('Beklemede', 'Gonderildi', 'Hata', 'Desteklenmiyor'))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_MuhasebeGonderimKaydi_Hareket"
+    ON "MuhasebeGonderimKaydi" ("HareketTipi", "HareketId");
+CREATE INDEX IF NOT EXISTS "IX_MuhasebeGonderimKaydi_FirmaId_Durum"
+    ON "MuhasebeGonderimKaydi" ("FirmaId", "Durum");
+
 
 
 -- ============================================================
@@ -2220,3 +2264,149 @@ CREATE UNIQUE INDEX IF NOT EXISTS "UX_Marka_FirmaId_Kod"
 CREATE UNIQUE INDEX IF NOT EXISTS "UX_UrunGrubu_FirmaId_Kod"
     ON "UrunGrubu" ("FirmaId", LOWER(TRIM("Kod")))
     WHERE TRIM("Kod") <> '';
+
+-- BankaHesap / BankaHareket (eşdeğer: 095_BankaHesap) — ayrıntılı SQL: sql/095_BankaHesap.sql
+CREATE TABLE IF NOT EXISTS "BankaHesap"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "BankaAdi" VARCHAR(150) NOT NULL,
+    "BankaSubeAdi" VARCHAR(100) NOT NULL DEFAULT '',
+    "BankaSubeKodu" VARCHAR(20) NOT NULL DEFAULT '',
+    "HesapAdi" VARCHAR(150) NOT NULL,
+    "Iban" VARCHAR(34) NOT NULL,
+    "HesapNo" VARCHAR(40) NOT NULL DEFAULT '',
+    "ParaBirimi" VARCHAR(3) NOT NULL DEFAULT 'TRY',
+    "Aciklama" TEXT NOT NULL DEFAULT '',
+    "Bakiye" NUMERIC(18, 2) NOT NULL DEFAULT 0,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncelleyenKullaniciId" INTEGER NULL,
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_BankaHesap_Sube" FOREIGN KEY ("SubeId") REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "FK_BankaHesap_OlusturanKullanici" FOREIGN KEY ("OlusturanKullaniciId") REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "FK_BankaHesap_GuncelleyenKullanici" FOREIGN KEY ("GuncelleyenKullaniciId") REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "CK_BankaHesap_Bakiye" CHECK ("Bakiye" >= 0),
+    CONSTRAINT "CK_BankaHesap_ParaBirimi" CHECK ("ParaBirimi" IN ('TRY', 'USD', 'EUR'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_BankaHesap_FirmaId_Iban" ON "BankaHesap" ("FirmaId", "Iban");
+CREATE INDEX IF NOT EXISTS "IX_BankaHesap_FirmaId_SubeId" ON "BankaHesap" ("FirmaId", "SubeId");
+CREATE INDEX IF NOT EXISTS "IX_BankaHesap_FirmaId_AktifMi" ON "BankaHesap" ("FirmaId", "AktifMi");
+CREATE INDEX IF NOT EXISTS "IX_BankaHesap_ParaBirimi" ON "BankaHesap" ("ParaBirimi");
+
+CREATE TABLE IF NOT EXISTS "BankaHareket"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "BankaHesapId" INTEGER NOT NULL,
+    "HareketTipi" VARCHAR(30) NOT NULL,
+    "Tutar" NUMERIC(18, 2) NOT NULL,
+    "ParaBirimi" VARCHAR(3) NOT NULL,
+    "OncekiBakiye" NUMERIC(18, 2) NOT NULL,
+    "SonrakiBakiye" NUMERIC(18, 2) NOT NULL,
+    "CariId" INTEGER NULL,
+    "KaynakTipi" VARCHAR(50) NOT NULL DEFAULT '',
+    "KaynakId" INTEGER NULL,
+    "IlgiliHareketId" INTEGER NULL,
+    "HareketTarihi" TIMESTAMP NOT NULL,
+    "Aciklama" TEXT NOT NULL DEFAULT '',
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_BankaHareket_Sube" FOREIGN KEY ("SubeId") REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "FK_BankaHareket_BankaHesap" FOREIGN KEY ("BankaHesapId") REFERENCES "BankaHesap" ("Id"),
+    CONSTRAINT "FK_BankaHareket_Cari" FOREIGN KEY ("CariId") REFERENCES "Cari" ("Id"),
+    CONSTRAINT "FK_BankaHareket_OlusturanKullanici" FOREIGN KEY ("OlusturanKullaniciId") REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "CK_BankaHareket_Tutar" CHECK ("Tutar" > 0),
+    CONSTRAINT "CK_BankaHareket_ParaBirimi" CHECK ("ParaBirimi" IN ('TRY', 'USD', 'EUR')),
+    CONSTRAINT "CK_BankaHareket_Bakiye" CHECK ("OncekiBakiye" >= 0 AND "SonrakiBakiye" >= 0),
+    CONSTRAINT "CK_BankaHareket_HareketTipi" CHECK ("HareketTipi" IN (
+        'GelenHavale', 'GidenHavale', 'Tahsilat', 'Odeme', 'TransferCikisi', 'TransferGirisi', 'AcilisBakiyesi', 'Duzeltme'
+    ))
+);
+CREATE INDEX IF NOT EXISTS "IX_BankaHareket_FirmaId_SubeId_HareketTarihi" ON "BankaHareket" ("FirmaId", "SubeId", "HareketTarihi");
+CREATE INDEX IF NOT EXISTS "IX_BankaHareket_BankaHesapId" ON "BankaHareket" ("BankaHesapId");
+CREATE INDEX IF NOT EXISTS "IX_BankaHareket_HareketTipi" ON "BankaHareket" ("HareketTipi");
+CREATE INDEX IF NOT EXISTS "IX_BankaHareket_CariId" ON "BankaHareket" ("CariId");
+CREATE INDEX IF NOT EXISTS "IX_BankaHareket_Kaynak" ON "BankaHareket" ("KaynakTipi", "KaynakId");
+CREATE INDEX IF NOT EXISTS "IX_BankaHareket_IlgiliHareketId" ON "BankaHareket" ("IlgiliHareketId");
+CREATE INDEX IF NOT EXISTS "IX_BankaHareket_ParaBirimi" ON "BankaHareket" ("ParaBirimi");
+
+INSERT INTO "Sayfa" ("SayfaKodu", "SayfaAdi", "SiraNo", "AktifMi")
+SELECT 'BANKA', 'Banka Hesapları', 56, TRUE
+WHERE NOT EXISTS (SELECT 1 FROM "Sayfa" WHERE "SayfaKodu" = 'BANKA');
+INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
+SELECT r."Id", s."Id", TRUE, TRUE FROM "Rol" r CROSS JOIN "Sayfa" s
+WHERE r."RolAdi" IN ('Admin', 'FirmaYonetici') AND s."SayfaKodu" = 'BANKA'
+  AND NOT EXISTS (SELECT 1 FROM "RolSayfaYetki" rsy WHERE rsy."RolId" = r."Id" AND rsy."SayfaId" = s."Id");
+INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
+SELECT r."Id", s."Id", TRUE, TRUE FROM "Rol" r CROSS JOIN "Sayfa" s
+WHERE r."RolAdi" = 'Muhasebe' AND s."SayfaKodu" = 'BANKA'
+  AND NOT EXISTS (SELECT 1 FROM "RolSayfaYetki" rsy WHERE rsy."RolId" = r."Id" AND rsy."SayfaId" = s."Id");
+
+-- Stok maliyeti / değerleme (eşdeğer: 096_StokMaliyet) — ayrıntılı SQL: sql/096_StokMaliyet.sql
+ALTER TABLE "Stok" ADD COLUMN IF NOT EXISTS "BirimMaliyet" NUMERIC(18, 2) NOT NULL DEFAULT 0;
+ALTER TABLE "StokHareket" ADD COLUMN IF NOT EXISTS "BirimMaliyet" NUMERIC(18, 2) NULL;
+ALTER TABLE "StokHareket" ADD COLUMN IF NOT EXISTS "ToplamMaliyet" NUMERIC(18, 2) NULL;
+ALTER TABLE "StokHareket" ADD COLUMN IF NOT EXISTS "HasMaliyeti" NUMERIC(18, 2) NULL;
+ALTER TABLE "StokHareket" ADD COLUMN IF NOT EXISTS "IscilikMaliyeti" NUMERIC(18, 2) NULL;
+ALTER TABLE "StokHareket" ADD COLUMN IF NOT EXISTS "TasMaliyeti" NUMERIC(18, 2) NULL;
+ALTER TABLE "StokHareket" ADD COLUMN IF NOT EXISTS "DigerMaliyet" NUMERIC(18, 2) NULL;
+ALTER TABLE "StokHareket" ADD COLUMN IF NOT EXISTS "KurDegeri" NUMERIC(18, 6) NULL;
+ALTER TABLE "AlisKalem" ADD COLUMN IF NOT EXISTS "TasMaliyeti" NUMERIC(18, 2) NOT NULL DEFAULT 0;
+ALTER TABLE "AlisKalem" ADD COLUMN IF NOT EXISTS "DigerMaliyet" NUMERIC(18, 2) NOT NULL DEFAULT 0;
+ALTER TABLE "SatisKalem" ADD COLUMN IF NOT EXISTS "Maliyet" NUMERIC(18, 2) NULL;
+ALTER TABLE "SatisKalem" ADD COLUMN IF NOT EXISTS "BrutKar" NUMERIC(18, 2) NULL;
+
+-- Muhasebe Entegrasyonu (eşdeğer: 097_MuhasebeEntegrasyonu) — Urun/Cari Entegrasyon alanları kaldırıldı
+CREATE TABLE IF NOT EXISTS "MuhasebeEntegrasyonAyari"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "Saglayici" VARCHAR(20) NOT NULL DEFAULT 'Yok',
+    "AktifMi" BOOLEAN NOT NULL DEFAULT FALSE,
+    "OtomatikGonderimMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "ApiUrl" VARCHAR(500) NOT NULL DEFAULT '',
+    "ApiAnahtari" TEXT NOT NULL DEFAULT '',
+    "KullaniciAdi" VARCHAR(150) NOT NULL DEFAULT '',
+    "Sifre" TEXT NOT NULL DEFAULT '',
+    "FirmaKodu" VARCHAR(100) NOT NULL DEFAULT '',
+    "EkBilgi" VARCHAR(200) NOT NULL DEFAULT '',
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "CK_MuhasebeEntegrasyonAyari_Saglayici" CHECK ("Saglayici" IN ('Yok', 'Logo', 'Mikro', 'Parasut'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_MuhasebeEntegrasyonAyari_TekKayit" ON "MuhasebeEntegrasyonAyari" ((1));
+
+CREATE TABLE IF NOT EXISTS "MuhasebeGonderimKaydi"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "HareketTipi" VARCHAR(10) NOT NULL,
+    "HareketId" INTEGER NOT NULL,
+    "Durum" VARCHAR(20) NOT NULL DEFAULT 'Beklemede',
+    "DenemeSayisi" INTEGER NOT NULL DEFAULT 0,
+    "HataMesaji" TEXT NOT NULL DEFAULT '',
+    "DisKayitId" VARCHAR(100) NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "SonDenemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "CK_MuhasebeGonderimKaydi_HareketTipi" CHECK ("HareketTipi" IN ('Satis', 'Alis')),
+    CONSTRAINT "CK_MuhasebeGonderimKaydi_Durum" CHECK ("Durum" IN ('Beklemede', 'Gonderildi', 'Hata', 'Desteklenmiyor'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_MuhasebeGonderimKaydi_Hareket" ON "MuhasebeGonderimKaydi" ("HareketTipi", "HareketId");
+CREATE INDEX IF NOT EXISTS "IX_MuhasebeGonderimKaydi_FirmaId_Durum" ON "MuhasebeGonderimKaydi" ("FirmaId", "Durum");
+
+DROP INDEX IF EXISTS "IX_Urun_MuhasebeKodu";
+DROP INDEX IF EXISTS "IX_Urun_DisSistemId";
+DROP INDEX IF EXISTS "IX_Urun_EntegrasyonDurumu";
+ALTER TABLE "Urun" DROP COLUMN IF EXISTS "MuhasebeKodu";
+ALTER TABLE "Urun" DROP COLUMN IF EXISTS "DisSistemId";
+ALTER TABLE "Urun" DROP COLUMN IF EXISTS "EntegrasyonDurumu";
+
+DROP INDEX IF EXISTS "IX_Cari_MuhasebeKodu";
+DROP INDEX IF EXISTS "IX_Cari_DisSistemId";
+DROP INDEX IF EXISTS "IX_Cari_EntegrasyonDurumu";
+ALTER TABLE "Cari" DROP COLUMN IF EXISTS "MuhasebeKodu";
+ALTER TABLE "Cari" DROP COLUMN IF EXISTS "DisSistemId";
+ALTER TABLE "Cari" DROP COLUMN IF EXISTS "EntegrasyonDurumu";

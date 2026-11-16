@@ -35,6 +35,7 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
     private readonly ICariRepository _cariRepository;
     private readonly IUrunRepository _urunRepository;
     private readonly IKasaRepository _kasaRepository;
+    private readonly IKurRepository _kurRepository;
     private readonly IFirmaCalismaContextAccessor _calismaContext;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
@@ -43,6 +44,7 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
         ICariRepository cariRepository,
         IUrunRepository urunRepository,
         IKasaRepository kasaRepository,
+        IKurRepository kurRepository,
         IFirmaCalismaContextAccessor calismaContext,
         IHttpContextAccessor httpContextAccessor)
     {
@@ -50,6 +52,7 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
         _cariRepository = cariRepository;
         _urunRepository = urunRepository;
         _kasaRepository = kasaRepository;
+        _kurRepository = kurRepository;
         _calismaContext = calismaContext;
         _httpContextAccessor = httpContextAccessor;
     }
@@ -100,7 +103,7 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
             await CariDogrulaAsync(ctx.FirmaId, dto.CariId, iptalToken);
             var kalemler = await KalemleriOlusturAsync(ctx.FirmaId, dto.Kalemler, iptalToken);
             var odemeler = await OdemeleriOlusturAsync(
-                ctx.FirmaId, subeId, dto.ParaBirimi, dto.Odemeler, dto.Tamamla, dto.CariId, iptalToken);
+                ctx.FirmaId, subeId, dto.ParaBirimi, dto.AlisTarihi, dto.Odemeler, dto.Tamamla, dto.CariId, iptalToken);
 
             var alis = Alis.Olustur(
                 ctx.FirmaId, subeId, dto.AlisTarihi, dto.ParaBirimi, ctx.KullaniciId,
@@ -133,7 +136,7 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
             await CariDogrulaAsync(ctx.FirmaId, dto.CariId, iptalToken);
             var kalemler = await KalemleriOlusturAsync(ctx.FirmaId, dto.Kalemler, iptalToken);
             var odemeler = await OdemeleriOlusturAsync(
-                ctx.FirmaId, mevcut.SubeId, mevcut.ParaBirimi, dto.Odemeler, tamamlaIcin: false, dto.CariId, iptalToken);
+                ctx.FirmaId, mevcut.SubeId, mevcut.ParaBirimi, dto.AlisTarihi, dto.Odemeler, tamamlaIcin: false, dto.CariId, iptalToken);
 
             var entity = Alis.Olustur(
                 mevcut.FirmaId, mevcut.SubeId, dto.AlisTarihi, mevcut.ParaBirimi, ctx.KullaniciId,
@@ -243,9 +246,11 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
                 throw new AurixValidationException($"Pasif ürün alınamaz: {urun.UrunNo}");
             }
 
+            var iscilikTutari = k.IscilikTutari ?? urun.IscilikTutari ?? 0m;
             liste.Add(AlisKalem.Olustur(
                 k.UrunId, k.Miktar, k.BirimFiyat, sira++,
-                k.IndirimTutari, k.Gram, k.HasGram, k.KdvOrani));
+                k.IndirimTutari, k.Gram, k.HasGram, k.KdvOrani, iscilikTutari,
+                k.TasMaliyeti, k.DigerMaliyet));
         }
 
         return liste;
@@ -255,6 +260,7 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
         int firmaId,
         int subeId,
         string paraBirimi,
+        DateTime islemTarihi,
         List<AlisOdemeOlusturDto> odemeDto,
         bool tamamlaIcin,
         int? cariId,
@@ -287,15 +293,53 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
                 throw new AurixValidationException("Kasa, alış şubesine ait olmalıdır.");
             }
 
-            if (!string.Equals(kasa.ParaBirimi, paraBirimi, StringComparison.Ordinal))
-            {
-                throw new AurixValidationException("Kasa para birimi alış para birimi ile aynı olmalıdır.");
-            }
+            var (kasaTutari, kurDegeri) = await ParaBirimiCevirAsync(
+                firmaId, o.Tutar, paraBirimi, kasa.ParaBirimi, islemTarihi, ct);
 
-            liste.Add(AlisOdeme.Olustur(o.KasaId, o.Tutar, paraBirimi, o.OdemeTipi, o.Aciklama));
+            liste.Add(AlisOdeme.Olustur(
+                o.KasaId, o.Tutar, paraBirimi, kasa.ParaBirimi, kasaTutari, kurDegeri, o.OdemeTipi, o.Aciklama));
         }
 
         return liste;
+    }
+
+    /// <summary>
+    /// Ödeme tutarını alış para biriminden kasa para birimine çevirir.
+    /// Aynı para biriminde çevrim yapılmaz. Kur kaydı bulunamazsa açık hata fırlatır
+    /// (sessizce 1 veya başka bir varsayılan kur kullanılmaz).
+    /// </summary>
+    private async Task<(decimal KasaTutari, decimal? KurDegeri)> ParaBirimiCevirAsync(
+        int firmaId,
+        decimal tutar,
+        string kaynakParaBirimi,
+        string hedefParaBirimi,
+        DateTime islemTarihi,
+        CancellationToken ct)
+    {
+        if (string.Equals(kaynakParaBirimi, hedefParaBirimi, StringComparison.Ordinal))
+        {
+            return (AlisKurallari.Yuvarla(tutar), null);
+        }
+
+        var yabanciKod = string.Equals(hedefParaBirimi, KasaParaBirimleri.Try, StringComparison.Ordinal)
+            ? kaynakParaBirimi
+            : hedefParaBirimi;
+
+        var kur = await _kurRepository.GuncelGetirAsync(firmaId, yabanciKod, KurTurleri.Doviz, islemTarihi, ct);
+        if (kur is null)
+        {
+            throw new AurixValidationException(
+                $"{yabanciKod} için güncel kur bulunamadı; dönüşüm yapılamıyor. Önce kur girişi yapın.");
+        }
+
+        try
+        {
+            return KurKurallari.ParaBirimiCevir(tutar, kaynakParaBirimi, hedefParaBirimi, kur.Alis, kur.Satis);
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
     }
 
     private async Task<AlisDto> DetayMapAsync(int firmaId, AlisDetaySatir s, CancellationToken ct)
@@ -333,6 +377,9 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
                 BirimFiyat = k.BirimFiyat,
                 IndirimTutari = k.IndirimTutari,
                 KdvOrani = k.KdvOrani,
+                IscilikTutari = k.IscilikTutari,
+                TasMaliyeti = k.TasMaliyeti,
+                DigerMaliyet = k.DigerMaliyet,
                 SatirToplami = k.SatirToplami,
                 SiraNo = k.SiraNo
             }).ToList(),
@@ -344,6 +391,9 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
                 KasaAdi = o.KasaAdi,
                 Tutar = o.Tutar,
                 ParaBirimi = o.ParaBirimi,
+                KasaParaBirimi = o.KasaParaBirimi,
+                KasaTutari = o.KasaTutari,
+                KurDegeri = o.KurDegeri,
                 Aciklama = o.Aciklama
             }).ToList()
         };

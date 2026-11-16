@@ -43,13 +43,6 @@ public class SistemYoneticisiController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<SistemYoneticisiDto>> Olustur([FromBody] SistemYoneticisiOlusturDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.AdSoyad) ||
-            string.IsNullOrWhiteSpace(dto.Email) ||
-            string.IsNullOrWhiteSpace(dto.Sifre))
-        {
-            return BadRequest("AdSoyad, Email ve Sifre zorunludur.");
-        }
-
         var (kayit, hata) = await _servis.OlusturAsync(dto);
         if (hata is not null)
         {
@@ -67,11 +60,6 @@ public class SistemYoneticisiController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult<SistemYoneticisiDto>> Guncelle(int id, [FromBody] SistemYoneticisiGuncelleDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.AdSoyad) || string.IsNullOrWhiteSpace(dto.Email))
-        {
-            return BadRequest("AdSoyad ve Email zorunludur.");
-        }
-
         var (kayit, hata) = await _servis.GuncelleAsync(id, dto);
         if (hata is not null)
         {

@@ -1,4 +1,4 @@
-import { DatePicker, Input, Select } from '../ui'
+import { AramaKutusu, DatePicker, Select } from '../ui'
 import type { SelectOption } from '../ui'
 import { TAMIR_DURUMLARI } from '../../models/Tamir'
 import type { FirmaSubeOzet } from '../../models/FirmaOturum'
@@ -41,11 +41,11 @@ function TamirFiltre({
 
   return (
     <div className="ax-filtre-satir ax-tamir-filtre">
-      <Input
+      <AramaKutusu
         className="ax-tamir-filtre__arama"
         placeholder="Tamir no, müşteri, ürün…"
         value={arama}
-        onChange={(e) => onArama(e.target.value)}
+        onChange={onArama}
         aria-label="Tamir ara"
       />
       <Select

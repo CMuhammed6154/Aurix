@@ -1,10 +1,11 @@
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import {
   AppShell,
   IkonAlis,
   IkonAyar,
+  IkonBanka,
   IkonBildirim,
   IkonCari,
   IkonCikis,
@@ -18,14 +19,22 @@ import {
   IkonUrun,
   type SidebarMenuOgesi,
 } from '../components/layout'
-import { Avatar, Button } from '../components/ui'
+import { Avatar, Button, Dropdown } from '../components/ui'
 import BildirimPaneli from '../components/BildirimPaneli'
 import { loginYoluOlustur } from '../utils/altAlanAdi'
-import { SayfaKodlari, firmaYoneticiMi, sayfaGorebilirMi } from '../utils/yetkiYardimcisi'
+import {
+  SayfaKodlari,
+  firmaYoneticiMi,
+  sayfaGorebilirMi,
+  modulLisansliMi,
+} from '../utils/yetkiYardimcisi'
+import { temaUygula, temaYerelKaydet, temaYerelOku } from '../utils/temaUygula'
+import { kullaniciTercihiGetir } from '../services/KullaniciTercihiService'
 
 const sayfaBasliklari: Record<string, string> = {
   '/firma/dashboard': 'Dashboard',
   '/firma/duyurular': 'Duyurular',
+  '/firma/profil/gorunum': 'Görünüm Tercihi',
   '/firma/ayarlar/firma': 'Firma Bilgisi',
   '/firma/ayarlar/kullanicilar': 'Kullanıcılar',
   '/firma/ayarlar/roller': 'Roller',
@@ -37,6 +46,7 @@ const sayfaBasliklari: Record<string, string> = {
   '/firma/alis': 'Alış',
   '/firma/satis': 'Satış',
   '/firma/kasa': 'Kasa',
+  '/firma/banka': 'Banka',
   '/firma/kur': 'Canlı Kurlar',
   '/firma/kur/yonetim': 'Firma Kur Yönetimi',
   '/firma/raporlar': 'Raporlar — Genel Bakış',
@@ -94,11 +104,45 @@ function FirmaLayout() {
   const cokluSube = (oturum?.Subeler.length ?? 0) > 1
 
   const yoneticiMi = firmaYoneticiMi(oturum?.Roller)
+  // Lisans modül kısıtı, rol/yönetici durumundan bağımsız ayrı bir koşuldur (C-14, madde 6).
   const ayarlarGorebilir =
-    yoneticiMi || sayfaGorebilirMi(oturum?.Yetkiler, SayfaKodlari.AYARLAR)
+    modulLisansliMi(oturum?.LisansModulleri, SayfaKodlari.AYARLAR) &&
+    (yoneticiMi || sayfaGorebilirMi(oturum?.Yetkiler, SayfaKodlari.AYARLAR))
+
+  useEffect(() => {
+    const kullaniciId = oturum?.KullaniciId
+    if (!kullaniciId) {
+      return
+    }
+
+    const yerel = temaYerelOku(kullaniciId)
+    if (yerel) {
+      temaUygula(yerel.tema, yerel.yogunluk)
+    }
+
+    let aktif = true
+    kullaniciTercihiGetir()
+      .then((t) => {
+        if (!aktif) return
+        temaUygula(t.Tema, t.Yogunluk)
+        temaYerelKaydet(kullaniciId, t.Tema, t.Yogunluk)
+      })
+      .catch(() => {
+        // Tercih alınamazsa varsayılan tema ile devam edilir
+      })
+
+    return () => {
+      aktif = false
+    }
+  }, [oturum?.KullaniciId])
 
   const menu = useMemo(() => {
     const yetkiler = oturum?.Yetkiler
+    const moduller = oturum?.LisansModulleri
+    // Rol yetkisi VE lisans modülü bağımsız koşullardır; yönetici rol kontrolünü
+    // atlatabilir ama lisans modül kontrolünü asla atlatmaz (C-14, madde 6).
+    const gorebilir = (kod: string) =>
+      modulLisansliMi(moduller, kod) && (yoneticiMi || sayfaGorebilirMi(yetkiler, kod))
     const erpSayfalar: {
       yol: string
       etiket: string
@@ -109,6 +153,7 @@ function FirmaLayout() {
       { yol: '/firma/alis', etiket: 'Alış', kod: SayfaKodlari.ALIS, ikon: <IkonAlis /> },
       { yol: '/firma/satis', etiket: 'Satış', kod: SayfaKodlari.SATIS, ikon: <IkonSatis /> },
       { yol: '/firma/kasa', etiket: 'Kasa', kod: SayfaKodlari.KASA, ikon: <IkonKasa /> },
+      { yol: '/firma/banka', etiket: 'Banka', kod: SayfaKodlari.BANKA, ikon: <IkonBanka /> },
     ]
 
     const ogeler: SidebarMenuOgesi[] = [
@@ -120,7 +165,7 @@ function FirmaLayout() {
       },
     ]
 
-    if (yoneticiMi || sayfaGorebilirMi(yetkiler, SayfaKodlari.KUR)) {
+    if (gorebilir(SayfaKodlari.KUR)) {
       ogeler.push({
         yol: '/firma/kur',
         etiket: 'Kurlar',
@@ -129,7 +174,7 @@ function FirmaLayout() {
       })
     }
 
-    if (yoneticiMi || sayfaGorebilirMi(yetkiler, SayfaKodlari.CARI)) {
+    if (gorebilir(SayfaKodlari.CARI)) {
       ogeler.push({
         yol: '/firma/cari',
         etiket: 'Cari',
@@ -142,7 +187,7 @@ function FirmaLayout() {
       })
     }
 
-    if (yoneticiMi || sayfaGorebilirMi(yetkiler, SayfaKodlari.URUN)) {
+    if (gorebilir(SayfaKodlari.URUN)) {
       ogeler.push({
         yol: '/firma/urunler',
         etiket: 'Ürünler',
@@ -155,7 +200,7 @@ function FirmaLayout() {
       })
     }
 
-    if (yoneticiMi || sayfaGorebilirMi(yetkiler, SayfaKodlari.TAMIR)) {
+    if (gorebilir(SayfaKodlari.TAMIR)) {
       ogeler.push({
         yol: '/firma/tamir',
         etiket: 'Tamir / Servis',
@@ -169,12 +214,12 @@ function FirmaLayout() {
     }
 
     for (const s of erpSayfalar) {
-      if (yoneticiMi || sayfaGorebilirMi(yetkiler, s.kod)) {
+      if (gorebilir(s.kod)) {
         ogeler.push({ yol: s.yol, etiket: s.etiket, ikon: s.ikon })
       }
     }
 
-    if (yoneticiMi || sayfaGorebilirMi(yetkiler, SayfaKodlari.RAPOR)) {
+    if (gorebilir(SayfaKodlari.RAPOR)) {
       ogeler.push({
         yol: '/firma/raporlar',
         etiket: 'Raporlar',
@@ -213,7 +258,7 @@ function FirmaLayout() {
     }
 
     return ogeler
-  }, [ayarlarGorebilir, yoneticiMi, oturum?.Yetkiler])
+  }, [ayarlarGorebilir, yoneticiMi, oturum?.Yetkiler, oturum?.LisansModulleri])
 
   async function cikis() {
     const loginYolu = loginYoluOlustur(oturum?.AltAlanAdi)
@@ -250,15 +295,29 @@ function FirmaLayout() {
             </div>
           )}
 
-          <div
-            className="ax-topbar__profil"
-            title={oturum?.Email ?? oturum?.KullaniciAdi ?? ''}
-          >
-            <Avatar ad={oturum?.AdSoyad || oturum?.KullaniciAdi || 'Kullanıcı'} size="sm" />
-            <span className="ax-topbar__aksiyon-metin">
-              {oturum?.AdSoyad || oturum?.KullaniciAdi || 'Profil'}
-            </span>
-          </div>
+          <Dropdown
+            ariaLabel="Profil menüsü"
+            hizalama="right"
+            hamMi
+            tetikleyici={
+              <span
+                className="ax-topbar__profil"
+                title={oturum?.Email ?? oturum?.KullaniciAdi ?? ''}
+              >
+                <Avatar ad={oturum?.AdSoyad || oturum?.KullaniciAdi || 'Kullanıcı'} size="sm" />
+                <span className="ax-topbar__aksiyon-metin">
+                  {oturum?.AdSoyad || oturum?.KullaniciAdi || 'Profil'}
+                </span>
+              </span>
+            }
+            ogeler={[
+              {
+                id: 'gorunum',
+                label: 'Görünüm Tercihi',
+                onClick: () => navigate('/firma/profil/gorunum'),
+              },
+            ]}
+          />
 
           <Button
             variant="secondary"

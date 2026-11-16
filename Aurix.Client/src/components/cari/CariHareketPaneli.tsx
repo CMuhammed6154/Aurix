@@ -11,6 +11,7 @@ import {
   FormField,
   Input,
   Loading,
+  Sayfalama,
   Select,
   Table,
   Textarea,
@@ -288,29 +289,12 @@ function CariHareketPaneli({
       ) : (
         <>
           <Table kolonlar={kolonlar} veriler={hareketler} anahtar={(h) => h.Id} />
-          {toplam > 20 && (
-            <div className="ax-sayfalama">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={sayfa <= 1}
-                onClick={() => onSayfa(sayfa - 1)}
-              >
-                Önceki
-              </Button>
-              <span className="ax-text-muted">
-                Sayfa {sayfa} · {toplam} kayıt
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={sayfa * 20 >= toplam}
-                onClick={() => onSayfa(sayfa + 1)}
-              >
-                Sonraki
-              </Button>
-            </div>
-          )}
+          <Sayfalama
+            toplamKayit={toplam}
+            sayfa={sayfa}
+            toplamSayfa={Math.ceil(toplam / 20)}
+            onSayfa={onSayfa}
+          />
         </>
       )}
     </div>

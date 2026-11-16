@@ -1,6 +1,7 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Aurix.Domain.Entities;
 using Aurix.Infrastructure.Data;
 using Aurix.Application.DTOs;
 using Aurix.Application.Helpers;
@@ -16,15 +17,18 @@ public class KimlikDogrulamaServisi : IKimlikDogrulamaServisi
     private readonly AurixMerkezDbContext _db;
     private readonly IConfiguration _configuration;
     private readonly GirisGuvenlikAyarlari _guvenlik;
+    private readonly ISistemYoneticisiRefreshTokenServisi _refreshTokenServisi;
 
     public KimlikDogrulamaServisi(
         AurixMerkezDbContext db,
         IConfiguration configuration,
-        IOptions<GirisGuvenlikAyarlari> guvenlik)
+        IOptions<GirisGuvenlikAyarlari> guvenlik,
+        ISistemYoneticisiRefreshTokenServisi refreshTokenServisi)
     {
         _db = db;
         _configuration = configuration;
         _guvenlik = guvenlik.Value;
+        _refreshTokenServisi = refreshTokenServisi;
     }
 
     public async Task<AdminGirisSonucDto> GirisYapAsync(GirisIstekDto istek)
@@ -80,13 +84,67 @@ public class KimlikDogrulamaServisi : IKimlikDogrulamaServisi
         yonetici.KilitBitisTarihi = null;
         await _db.SaveChangesAsync();
 
+        return await OturumYanitiOlusturAsync(yonetici);
+    }
+
+    public async Task<AdminGirisSonucDto> TokenYenileAsync(AdminRefreshIstekDto istek)
+    {
+        if (string.IsNullOrWhiteSpace(istek.RefreshToken))
+        {
+            return AdminGirisSonucDto.Hata("Refresh token zorunludur.");
+        }
+
+        var dogrulama = await _refreshTokenServisi.DogrulaAsync(istek.RefreshToken);
+
+        if (dogrulama.Durum == AdminRefreshTokenDurum.Kullanilmis)
+        {
+            // Çalınmış / tekrar kullanılan token — adminin tüm refresh oturumları güvenlik nedeniyle iptal edilir.
+            if (dogrulama.SistemYoneticisiId > 0)
+            {
+                await _refreshTokenServisi.TumunuIptalEtAsync(dogrulama.SistemYoneticisiId);
+            }
+
+            return AdminGirisSonucDto.Hata(
+                "Refresh token geçersiz. Güvenlik nedeniyle oturumlar sonlandırıldı; yeniden giriş yapın.");
+        }
+
+        if (dogrulama.Durum is not AdminRefreshTokenDurum.Gecerli)
+        {
+            return AdminGirisSonucDto.Hata("Refresh token geçersiz veya süresi dolmuş.");
+        }
+
+        var yonetici = await _db.SistemYoneticisi.FindAsync(dogrulama.SistemYoneticisiId);
+        if (yonetici is null || !yonetici.AktifMi)
+        {
+            return AdminGirisSonucDto.Hata("Kullanıcı bulunamadı veya pasif.");
+        }
+
+        // Rotation: eski token kullanıldı olarak işaretlenir; yeni token çifti üretilir.
+        await _refreshTokenServisi.KullanildiIsaretleAsync(dogrulama.Id);
+        return await OturumYanitiOlusturAsync(yonetici);
+    }
+
+    public Task CikisYapAsync(int sistemYoneticisiId)
+    {
+        if (sistemYoneticisiId <= 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _refreshTokenServisi.TumunuIptalEtAsync(sistemYoneticisiId);
+    }
+
+    private async Task<AdminGirisSonucDto> OturumYanitiOlusturAsync(SistemYoneticisi yonetici)
+    {
         var sureDakika = int.Parse(_configuration["Jwt:TokenSuresiDakika"] ?? "480");
         var sonKullanma = DateTime.UtcNow.AddMinutes(sureDakika);
         var token = TokenUret(yonetici.Id, yonetici.Email, yonetici.AdSoyad, sonKullanma);
+        var refreshToken = await _refreshTokenServisi.OlusturAsync(yonetici.Id);
 
         return AdminGirisSonucDto.Ok(new GirisYanitDto
         {
             Token = token,
+            RefreshToken = refreshToken,
             SonKullanma = sonKullanma,
             SistemYoneticisiId = yonetici.Id,
             Email = yonetici.Email,

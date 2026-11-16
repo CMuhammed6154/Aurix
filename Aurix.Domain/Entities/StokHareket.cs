@@ -36,6 +36,26 @@ public class StokHareket : ISubeBaglamli
     public int OlusturanKullaniciId { get; set; }
     public DateTime OlusturmaTarihi { get; set; } = DateTime.UtcNow;
 
+    /// <summary>
+    /// Hareketin TRY birim maliyeti (C-18). Giriş hareketlerinde (örn. AlisGirisi) belge
+    /// kaleminden hesaplanıp verilir; çıkış hareketlerinde <see cref="Stok.MaliyetliHareketUygula"/>
+    /// tarafından işlem anındaki ağırlıklı ortalama ile doldurulur. Dondurulmuş kayıttır, sonradan
+    /// güncellenmez.
+    /// </summary>
+    public decimal? BirimMaliyet { get; set; }
+    /// <summary>BirimMaliyet × Miktar. <see cref="MaliyetSonucunuAta"/> ile set edilir.</summary>
+    public decimal? ToplamMaliyet { get; set; }
+    /// <summary>Has/altın maliyet bileşeni (TRY, satır toplamı) — yalnızca alış kaynaklı girişlerde.</summary>
+    public decimal? HasMaliyeti { get; set; }
+    /// <summary>İşçilik maliyet bileşeni (TRY, satır toplamı).</summary>
+    public decimal? IscilikMaliyeti { get; set; }
+    /// <summary>Taş maliyet bileşeni (TRY, satır toplamı).</summary>
+    public decimal? TasMaliyeti { get; set; }
+    /// <summary>Diğer ek maliyet bileşeni (TRY, satır toplamı).</summary>
+    public decimal? DigerMaliyet { get; set; }
+    /// <summary>Dövizli alışta TRY'ye çevrimde kullanılan kur (işlem anındaki) — yalnızca audit.</summary>
+    public decimal? KurDegeri { get; set; }
+
     public static StokHareket Olustur(
         int firmaId,
         int subeId,
@@ -51,7 +71,13 @@ public class StokHareket : ISubeBaglamli
         int? kaynakId = null,
         bool urunAktifMi = true,
         int? ayarId = null,
-        int? ilgiliHareketId = null)
+        int? ilgiliHareketId = null,
+        decimal? birimMaliyet = null,
+        decimal? hasMaliyeti = null,
+        decimal? iscilikMaliyeti = null,
+        decimal? tasMaliyeti = null,
+        decimal? digerMaliyet = null,
+        decimal? kurDegeri = null)
     {
         StokHareketKurallari.BaglamDogrula(firmaId, subeId, urunId, olusturanKullaniciId);
         StokHareketKurallari.YeniHareketIcinUrunAktifOlmali(urunAktifMi);
@@ -62,6 +88,12 @@ public class StokHareket : ISubeBaglamli
         if (hareketTarihi == default)
         {
             throw new DomainDogrulamaException("Hareket tarihi zorunludur.");
+        }
+
+        if (birimMaliyet is < 0 || hasMaliyeti is < 0 || iscilikMaliyeti is < 0 ||
+            tasMaliyeti is < 0 || digerMaliyet is < 0 || kurDegeri is < 0)
+        {
+            throw new DomainDogrulamaException("Maliyet bileşenleri negatif olamaz.");
         }
 
         if (ayarId is <= 0)
@@ -94,8 +126,26 @@ public class StokHareket : ISubeBaglamli
             KaynakTipi = kaynak,
             KaynakId = kaynakId,
             OlusturanKullaniciId = olusturanKullaniciId,
-            OlusturmaTarihi = DateTime.UtcNow
+            OlusturmaTarihi = DateTime.UtcNow,
+            BirimMaliyet = birimMaliyet,
+            HasMaliyeti = hasMaliyeti,
+            IscilikMaliyeti = iscilikMaliyeti,
+            TasMaliyeti = tasMaliyeti,
+            DigerMaliyet = digerMaliyet,
+            KurDegeri = kurDegeri
         };
+    }
+
+    /// <summary>
+    /// <see cref="Stok.MaliyetliHareketUygula"/>'nın döndürdüğü nihai birim maliyeti hareket
+    /// satırına yazar (ToplamMaliyet otomatik hesaplanır). Maliyet bilinmiyorsa null kalır.
+    /// </summary>
+    public void MaliyetSonucunuAta(decimal? uygulananBirimMaliyet)
+    {
+        BirimMaliyet = uygulananBirimMaliyet;
+        ToplamMaliyet = uygulananBirimMaliyet is decimal b
+            ? StokMaliyetKurallari.Yuvarla(b * Miktar)
+            : null;
     }
 
     public void BakiyeAnliklariniAta(decimal oncekiStok, decimal sonrakiStok)

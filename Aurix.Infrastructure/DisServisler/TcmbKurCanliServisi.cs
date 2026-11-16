@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Xml.Linq;
 using Aurix.Application.DTOs;
+using Aurix.Application.Exceptions;
 using Aurix.Application.Interfaces;
 using Aurix.Domain.Rules;
 using Microsoft.Extensions.Caching.Memory;
@@ -93,10 +94,10 @@ public sealed class TcmbKurCanliServisi : IKurCanliServisi
         CancellationToken ct)
     {
         var xml = await GetMetinAsync(client, _ayar.TcmbTodayUrl, ct)
-            ?? throw new InvalidOperationException("TCMB günlük kur bülteni alınamadı.");
+            ?? throw new AurixDisServisException("TCMB günlük kur bülteni alınamadı.");
 
         var doc = XDocument.Parse(xml);
-        var root = doc.Root ?? throw new InvalidOperationException("TCMB XML geçersiz.");
+        var root = doc.Root ?? throw new AurixDisServisException("TCMB XML geçersiz.");
         var tarih = (string?)root.Attribute("Tarih") ?? (string?)root.Attribute("Date");
         var no = (string?)root.Attribute("Bulten_No");
 
@@ -135,7 +136,7 @@ public sealed class TcmbKurCanliServisi : IKurCanliServisi
 
         liste.Sort((a, b) => Array.IndexOf(HedefDovizler, a.Kod).CompareTo(Array.IndexOf(HedefDovizler, b.Kod)));
         if (liste.Count == 0)
-            throw new InvalidOperationException("TCMB bülteninde hedef döviz bulunamadı.");
+            throw new AurixDisServisException("TCMB bülteninde hedef döviz bulunamadı.");
 
         return (liste, tarih, no);
     }

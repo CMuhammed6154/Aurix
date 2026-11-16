@@ -24,24 +24,19 @@ public sealed class KurController : ControllerBase
         _canli = canli;
     }
 
-    /// <summary>TCMB canlı kur paneli (DB'ye yazılmaz).</summary>
+    /// <summary>
+    /// TCMB canlı kur paneli (DB'ye yazılmaz). Dış servise erişilemezse (bağlantı hatası,
+    /// timeout, geçersiz veri) <see cref="Aurix.Application.Exceptions.AurixDisServisException"/>
+    /// fırlatılır ve merkezi GlobalExceptionHandler tarafından standart hata formatında (502)
+    /// yanıtlanır — burada ayrıca yakalanmaz, böylece beklenmeyen hatalar da aynı merkezi
+    /// loglama/yanıt yoluna düşer.
+    /// </summary>
     [HttpGet("canli")]
     [FirmaYetkiGerekli(YetkiKodlari.Kur.Goruntule)]
     [ProducesResponseType(typeof(KurCanliSonucDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status502BadGateway)]
-    public async Task<ActionResult<KurCanliSonucDto>> CanliGetir(CancellationToken iptalToken = default)
-    {
-        try
-        {
-            return Ok(await _canli.CanliGetirAsync(iptalToken));
-        }
-        catch (Exception)
-        {
-            return StatusCode(
-                StatusCodes.Status502BadGateway,
-                new { mesaj = "Merkez Bankası kurları şu an alınamadı. Lütfen tekrar deneyin." });
-        }
-    }
+    public async Task<ActionResult<KurCanliSonucDto>> CanliGetir(CancellationToken iptalToken = default) =>
+        Ok(await _canli.CanliGetirAsync(iptalToken));
 
     [HttpGet("guncel")]
     [FirmaYetkiGerekli(YetkiKodlari.Kur.Goruntule)]

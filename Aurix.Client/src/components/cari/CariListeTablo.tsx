@@ -4,6 +4,7 @@ import {
   Dropdown,
   EmptyState,
   Loading,
+  Sayfalama,
   Table,
   type DropdownItem,
   type TableColumn,
@@ -199,34 +200,13 @@ function CariListeTablo({
           />
         }
       />
-      {(toplamSayfa > 1 || toplamKayit > 0) && (
-        <div className="ax-sayfalama">
-          <span className="ax-text-muted ax-sayfalama__ozet">
-            {toplamKayit} kayıt
-            {toplamSayfa > 1 ? ` · Sayfa ${sayfa} / ${toplamSayfa}` : ''}
-          </span>
-          {toplamSayfa > 1 && (
-            <div className="ax-sayfalama__aksiyonlar">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={sayfa <= 1}
-                onClick={() => onSayfa(sayfa - 1)}
-              >
-                Önceki
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={sayfa >= toplamSayfa}
-                onClick={() => onSayfa(sayfa + 1)}
-              >
-                Sonraki
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
+      <Sayfalama
+        toplamKayit={toplamKayit}
+        sayfa={sayfa}
+        toplamSayfa={toplamSayfa}
+        yukleniyor={yukleniyor}
+        onSayfa={onSayfa}
+      />
     </div>
   )
 }

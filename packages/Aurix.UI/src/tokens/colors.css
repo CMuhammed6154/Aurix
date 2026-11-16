@@ -15,13 +15,13 @@
   --ax-gold-800: #5c4812;
 
   /* —— Koyu lacivert (yapı / menü) —— */
-  --ax-navy-950: #070f1a;
-  --ax-navy-900: #0a1628;
-  --ax-navy-800: #0f1c2a;
-  --ax-navy-700: #152238;
-  --ax-navy-600: #1a2f4a;
-  --ax-navy-500: #243d5c;
-  --ax-navy-400: #3d5a7a;
+  --ax-navy-950: #0b1726;
+  --ax-navy-900: #101f33;
+  --ax-navy-800: #142437;
+  --ax-navy-700: #1b2d42;
+  --ax-navy-600: #223a53;
+  --ax-navy-500: #2c4a68;
+  --ax-navy-400: #44658a;
 
   /* —— Nötr —— */
   --ax-white: #ffffff;
@@ -83,4 +83,28 @@
   --hata: var(--ax-error);
   --basari: var(--ax-success);
   --menu-kenar: var(--ax-color-border-subtle);
+}
+
+/**
+ * Kullanıcı tema tercihi — <html data-tema="..."> ile seçilir.
+ * KlasikAltin: yukarıdaki varsayılan paleti kullanır (ek kural yok).
+ */
+:root[data-tema='SadeLacivert'] {
+  --ax-color-primary: var(--ax-navy-600);
+  --ax-color-primary-hover: var(--ax-navy-700);
+  --ax-color-primary-active: var(--ax-navy-800);
+  --ax-color-primary-contrast: var(--ax-white);
+  --ax-color-sidebar-active: #9fb6cc;
+  --ax-color-focus-ring: rgba(34, 58, 83, 0.35);
+}
+
+:root[data-tema='YuksekKontrast'] {
+  --ax-color-text: #000000;
+  --ax-color-text-muted: #2b2b2b;
+  --ax-color-border: #4d4d4d;
+  --ax-color-border-subtle: #6b6b6b;
+  --ax-color-primary: #705000;
+  --ax-color-primary-hover: #503900;
+  --ax-color-primary-contrast: #ffffff;
+  --ax-color-focus-ring: rgba(0, 0, 0, 0.55);
 }

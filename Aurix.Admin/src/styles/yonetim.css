@@ -77,6 +77,68 @@ a {
   width: 100%;
 }
 
+.notfound-sayfa {
+  min-height: 70vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.notfound-kutu {
+  width: min(100%, 480px);
+  text-align: center;
+  background: var(--beyaz);
+  border: 1px solid var(--kenar);
+  border-radius: var(--ax-radius-lg);
+  padding: 48px 36px;
+  box-shadow: var(--ax-shadow-lg);
+}
+
+.notfound-kod {
+  font-family: var(--ax-font-display);
+  font-size: 4.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--ax-gold-600);
+}
+
+.notfound-kutu h1 {
+  margin: 12px 0 0;
+  font-size: 1.5rem;
+}
+
+.notfound-kutu .aciklama {
+  margin: 10px auto 0;
+  max-width: 38ch;
+}
+
+.notfound-aksiyonlar {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.notfound-aksiyonlar .ax-btn {
+  min-width: 170px;
+}
+
+@media (max-width: 480px) {
+  .notfound-kod {
+    font-size: 3.25rem;
+  }
+
+  .notfound-kutu {
+    padding: 36px 20px;
+  }
+
+  .notfound-aksiyonlar .ax-btn {
+    width: 100%;
+  }
+}
+
 .panel-sayfa {
   min-height: 100vh;
   display: grid;

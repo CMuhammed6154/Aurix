@@ -18,6 +18,8 @@ export type FirmaOturum = {
   Email: string
   Roller: string[]
   Yetkiler: string[]
+  /** Firmanın geçerli lisans paketindeki modül listesi. Boş = kısıt yok. */
+  LisansModulleri: string[]
   Subeler: FirmaSubeOzet[]
   AktifSubeId: number | null
   GirisTarihi: string

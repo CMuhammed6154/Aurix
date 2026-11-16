@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import type { LisansPaketi } from '../models/LisansPaketi'
+import { kanonikModulAdi, type LisansPaketi } from '../models/LisansPaketi'
 import {
   lisansPaketiGuncelle,
+  lisansPaketiModulleriniGetir,
   lisansPaketiOlustur,
   lisansPaketiPasifYap,
   lisansPaketiSil,
@@ -11,6 +12,7 @@ import {
 
 export function useLisansPaketleri() {
   const [paketler, setPaketler] = useState<LisansPaketi[]>([])
+  const [modulSecenekleri, setModulSecenekleri] = useState<string[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState('')
   const [basari, setBasari] = useState('')
@@ -40,6 +42,17 @@ export function useLisansPaketleri() {
   useEffect(() => {
     void yukle()
   }, [yukle])
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        setModulSecenekleri(await lisansPaketiModulleriniGetir())
+      } catch {
+        // Modül listesi alınamazsa form boş seçenekle açılır; paket işlemleri etkilenmez.
+        setModulSecenekleri([])
+      }
+    })()
+  }, [])
 
   function formuSifirla() {
     setFormAcik(false)
@@ -73,8 +86,12 @@ export function useLisansPaketleri() {
   }
 
   function modulToggle(modul: string, secili: boolean) {
+    // Kapatılırken, eski paketlerde kalmış olabilecek görünen-ad biçimli kopyalar da
+    // (örn. "Ürün") aynı kanonik koda eşleniyorsa birlikte temizlenir.
     setModulListesi((onceki) =>
-      secili ? [...onceki, modul] : onceki.filter((m) => m !== modul),
+      secili
+        ? [...onceki.filter((m) => kanonikModulAdi(m) !== modul), modul]
+        : onceki.filter((m) => kanonikModulAdi(m) !== modul),
     )
   }
 
@@ -156,6 +173,7 @@ export function useLisansPaketleri() {
 
   return {
     paketler,
+    modulSecenekleri,
     yukleniyor,
     hata,
     basari,

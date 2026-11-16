@@ -5,6 +5,7 @@ import type { CariListe } from '../../models/Cari'
 import type { KasaListe } from '../../models/Kasa'
 import type { UrunListe } from '../../models/Urun'
 import { PARA_BIRIMLERI, alisDurumEtiket, alisKalemSatirToplami } from '../../models/Alis'
+import { ODEME_TIPLERI } from '../../utils/odemeTipleri'
 import type {
   AlisFormState,
   AlisKalemFormSatir,
@@ -47,7 +48,10 @@ function satirToplam(k: AlisKalemFormSatir): number {
   const miktar = Number(String(k.Miktar).replace(',', '.')) || 0
   const birim = Number(String(k.BirimFiyat).replace(',', '.')) || 0
   const indirim = Number(String(k.IndirimTutari).replace(',', '.')) || 0
-  return alisKalemSatirToplami(miktar, birim, indirim)
+  const iscilik = Number(String(k.IscilikTutari).replace(',', '.')) || 0
+  const tas = Number(String(k.TasMaliyeti).replace(',', '.')) || 0
+  const diger = Number(String(k.DigerMaliyet).replace(',', '.')) || 0
+  return alisKalemSatirToplami(miktar, birim, indirim, iscilik, tas, diger)
 }
 
 function AlisForm({
@@ -95,15 +99,19 @@ function AlisForm({
       label: `${u.UrunNo} — ${u.UrunAdi}`,
     })),
   ]
+  // Kasa para birimi alış para biriminden farklı olabilir — ödeme anında kur üzerinden
+  // çevrilir (bkz. detay sayfasındaki "Kasa Karşılığı" ve "Kur" kolonları).
   const kasaSecenekleri: SelectOption[] = [
     { value: '', label: 'Kasa seçin' },
-    ...kasalar
-      .filter((k) => !form.ParaBirimi || k.ParaBirimi === form.ParaBirimi)
-      .map((k) => ({
-        value: String(k.Id),
-        label: `${k.KasaKodu} — ${k.KasaAdi} (${k.ParaBirimi})`,
-      })),
+    ...kasalar.map((k) => ({
+      value: String(k.Id),
+      label: `${k.KasaKodu} — ${k.KasaAdi} (${k.ParaBirimi})`,
+    })),
   ]
+  const odemeTipiSecenekleri: SelectOption[] = ODEME_TIPLERI.map((o) => ({
+    value: o.value,
+    label: o.label,
+  }))
   const paraSecenekleri: SelectOption[] = PARA_BIRIMLERI.map((p) => ({
     value: p,
     label: p,
@@ -215,9 +223,16 @@ function AlisForm({
                   id={`kalemUrun_${i}`}
                   options={urunSecenekleri}
                   value={k.UrunId === '' ? '' : String(k.UrunId)}
-                  onChange={(e) =>
-                    onKalem(i, 'UrunId', e.target.value ? Number(e.target.value) : '')
-                  }
+                  onChange={(e) => {
+                    const yeniUrunId = e.target.value ? Number(e.target.value) : ''
+                    onKalem(i, 'UrunId', yeniUrunId)
+                    if (yeniUrunId !== '' && !k.IscilikTutari) {
+                      const urun = urunler.find((u) => u.Id === yeniUrunId)
+                      if (urun?.IscilikTutari != null) {
+                        onKalem(i, 'IscilikTutari', String(urun.IscilikTutari))
+                      }
+                    }
+                  }}
                   disabled={kaydediliyor}
                   hataMi={Boolean(alanHatalari[`Kalem_${i}_UrunId`])}
                 />
@@ -260,6 +275,51 @@ function AlisForm({
                   value={k.BirimFiyat}
                   onChange={(e) => onKalem(i, 'BirimFiyat', e.target.value)}
                   disabled={kaydediliyor}
+                />
+              </FormField>
+              <FormField
+                label="İşçilik"
+                htmlFor={`kalemIscilik_${i}`}
+                aciklama="Adet başına — ürün kartından gelir, değiştirilebilir"
+                hata={alanHatalari[`Kalem_${i}_IscilikTutari`]}
+              >
+                <Input
+                  id={`kalemIscilik_${i}`}
+                  inputMode="decimal"
+                  value={k.IscilikTutari}
+                  onChange={(e) => onKalem(i, 'IscilikTutari', e.target.value)}
+                  disabled={kaydediliyor}
+                  hataMi={Boolean(alanHatalari[`Kalem_${i}_IscilikTutari`])}
+                />
+              </FormField>
+              <FormField
+                label="Taş Maliyeti"
+                htmlFor={`kalemTas_${i}`}
+                aciklama="Adet başına — C-18 stok maliyeti bileşeni"
+                hata={alanHatalari[`Kalem_${i}_TasMaliyeti`]}
+              >
+                <Input
+                  id={`kalemTas_${i}`}
+                  inputMode="decimal"
+                  value={k.TasMaliyeti}
+                  onChange={(e) => onKalem(i, 'TasMaliyeti', e.target.value)}
+                  disabled={kaydediliyor}
+                  hataMi={Boolean(alanHatalari[`Kalem_${i}_TasMaliyeti`])}
+                />
+              </FormField>
+              <FormField
+                label="Diğer Maliyet"
+                htmlFor={`kalemDiger_${i}`}
+                aciklama="Adet başına — C-18 stok maliyeti bileşeni"
+                hata={alanHatalari[`Kalem_${i}_DigerMaliyet`]}
+              >
+                <Input
+                  id={`kalemDiger_${i}`}
+                  inputMode="decimal"
+                  value={k.DigerMaliyet}
+                  onChange={(e) => onKalem(i, 'DigerMaliyet', e.target.value)}
+                  disabled={kaydediliyor}
+                  hataMi={Boolean(alanHatalari[`Kalem_${i}_DigerMaliyet`])}
                 />
               </FormField>
               <FormField
@@ -327,6 +387,15 @@ function AlisForm({
                   hataMi={Boolean(alanHatalari[`Odeme_${i}_KasaId`])}
                 />
               </FormField>
+              <FormField label="Ödeme Tipi" htmlFor={`odemeTipi_${i}`}>
+                <Select
+                  id={`odemeTipi_${i}`}
+                  options={odemeTipiSecenekleri}
+                  value={o.OdemeTipi}
+                  onChange={(e) => onOdeme(i, 'OdemeTipi', e.target.value)}
+                  disabled={kaydediliyor}
+                />
+              </FormField>
               <FormField label="Tutar" htmlFor={`odemeTutar_${i}`} hata={alanHatalari[`Odeme_${i}_Tutar`]}>
                 <Input
                   id={`odemeTutar_${i}`}
@@ -381,7 +450,7 @@ function AlisForm({
       </section>
 
       <div className="ax-urun-form__aksiyonlar">
-        <Button type="button" variant="outline" onClick={onIptal} disabled={kaydediliyor}>
+        <Button type="button" variant="ghost" onClick={onIptal} disabled={kaydediliyor}>
           Vazgeç
         </Button>
         <Button type="submit" variant="secondary" disabled={kaydediliyor}>

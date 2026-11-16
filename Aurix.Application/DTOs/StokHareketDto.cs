@@ -22,6 +22,13 @@ public sealed class StokHareketListeDto
     public int? KaynakId { get; set; }
     public string Aciklama { get; set; } = string.Empty;
     public int OlusturanKullaniciId { get; set; }
+    public decimal? BirimMaliyet { get; set; }
+    public decimal? ToplamMaliyet { get; set; }
+    public decimal? HasMaliyeti { get; set; }
+    public decimal? IscilikMaliyeti { get; set; }
+    public decimal? TasMaliyeti { get; set; }
+    public decimal? DigerMaliyet { get; set; }
+    public decimal? KurDegeri { get; set; }
 }
 
 public sealed class StokHareketDto
@@ -48,6 +55,13 @@ public sealed class StokHareketDto
     public int? KaynakId { get; set; }
     public int OlusturanKullaniciId { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
+    public decimal? BirimMaliyet { get; set; }
+    public decimal? ToplamMaliyet { get; set; }
+    public decimal? HasMaliyeti { get; set; }
+    public decimal? IscilikMaliyeti { get; set; }
+    public decimal? TasMaliyeti { get; set; }
+    public decimal? DigerMaliyet { get; set; }
+    public decimal? KurDegeri { get; set; }
 }
 
 public sealed class StokHareketFiltreDto
@@ -71,6 +85,11 @@ public sealed class StokHareketManuelDto
     public decimal? HasGram { get; set; }
     public DateTime HareketTarihi { get; set; }
     public string? Aciklama { get; set; }
+    /// <summary>
+    /// Manuel giriş için isteğe bağlı TRY birim maliyet (C-18). Yalnızca giriş hareketlerinde
+    /// (ManuelGiris) kullanılır; verilmezse ağırlıklı ortalama maliyet değişmez.
+    /// </summary>
+    public decimal? BirimMaliyet { get; set; }
 }
 
 public sealed class StokTransferDto

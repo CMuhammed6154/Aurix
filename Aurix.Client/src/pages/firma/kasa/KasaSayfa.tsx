@@ -181,7 +181,7 @@ function KasaSayfa() {
           Aciklama: form.Aciklama,
           AktifMi: form.AktifMi,
         })
-        toast.success('Kasa güncellendi.')
+        toast.basari('Kasa güncellendi.')
       } else {
         await kasaOlustur({
           SubeId: form.SubeId as number,
@@ -190,7 +190,7 @@ function KasaSayfa() {
           ParaBirimi: form.ParaBirimi,
           Aciklama: form.Aciklama,
         })
-        toast.success('Kasa oluşturuldu.')
+        toast.basari('Kasa oluşturuldu.')
       }
       setFormAcik(false)
       const kas = await kasalariGetir({ aktifMi: true, sayfa: 1, sayfaBoyutu: 200 })
@@ -229,7 +229,7 @@ function KasaSayfa() {
         CariId: islemForm.CariId === '' ? null : islemForm.CariId,
         Aciklama: islemForm.Aciklama,
       })
-      toast.success('Kasa hareketi kaydedildi.')
+      toast.basari('Kasa hareketi kaydedildi.')
       setIslemAcik(false)
       const kas = await kasalariGetir({ aktifMi: true, sayfa: 1, sayfaBoyutu: 200 })
       setTumKasalar(kas.veriler)
@@ -268,7 +268,7 @@ function KasaSayfa() {
         HareketTarihi: transferForm.HareketTarihi,
         Aciklama: transferForm.Aciklama,
       })
-      toast.success('Transfer tamamlandı.')
+      toast.basari('Transfer tamamlandı.')
       setTransferAcik(false)
       const kas = await kasalariGetir({ aktifMi: true, sayfa: 1, sayfaBoyutu: 200 })
       setTumKasalar(kas.veriler)

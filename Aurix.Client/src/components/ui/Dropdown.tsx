@@ -28,6 +28,8 @@ type Props = {
   ariaLabel?: string
   /** Sessiz ikon tetikleyici — tablo satır işlemleri için */
   ikonMu?: boolean
+  /** Tetikleyiciye varsayılan buton stilini ekleme — tetikleyici kendi görünümünü getirir */
+  hamMi?: boolean
   /** Menü yönü tercihi: auto (varsayılan), up, down — yer yoksa tersine döner */
   yon?: 'auto' | 'up' | 'down'
 }
@@ -39,6 +41,7 @@ function Dropdown({
   className,
   ariaLabel = 'Menü',
   ikonMu = false,
+  hamMi = false,
   yon = 'auto',
 }: Props) {
   const [acik, setAcik] = useState(false)
@@ -136,7 +139,7 @@ function Dropdown({
       <button
         type="button"
         className={sinifBirlestir(
-          ikonMu ? 'ax-dropdown__tetik' : 'ax-btn ax-btn--secondary ax-btn--sm',
+          hamMi ? 'ax-dropdown__tetik-ham' : ikonMu ? 'ax-dropdown__tetik' : 'ax-btn ax-btn--secondary ax-btn--sm',
           acik && ikonMu && 'ax-dropdown__tetik--acik',
         )}
         aria-haspopup="menu"

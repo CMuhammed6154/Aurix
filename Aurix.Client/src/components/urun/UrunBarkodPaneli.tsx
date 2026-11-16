@@ -126,7 +126,7 @@ function UrunBarkodPaneli({ barkodlar, onDegistir, saltOkunurMu }: Props) {
                 {duzenlenenIndex != null ? 'Güncelle' : '+ Ekle'}
               </Button>
               {duzenlenenIndex != null ? (
-                <Button type="button" variant="outline" size="sm" onClick={iptalDuzenle}>
+                <Button type="button" variant="ghost" size="sm" onClick={iptalDuzenle}>
                   Vazgeç
                 </Button>
               ) : null}

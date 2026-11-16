@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -9,6 +10,7 @@ import {
 import type { FirmaOturum, FirmaSubeOzet } from '../models/FirmaOturum'
 import { logout as authLogout } from '../services/AuthService'
 import { oturumGetir, oturumKaydet, tokenVarMi } from '../services/oturumDeposu'
+import { kullaniciYetkileriniGetir } from '../services/YetkiService'
 import { yetkiVarMi } from '../utils/yetkiYardimcisi'
 
 type AuthContextDegeri = {
@@ -19,6 +21,7 @@ type AuthContextDegeri = {
   oturumuAyarla: (oturum: FirmaOturum) => void
   aktifSubeSec: (subeId: number) => void
   cikisYap: () => Promise<void>
+  yetkileriYenile: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextDegeri | null>(null)
@@ -66,17 +69,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [oturum],
   )
 
+  const girisYapildi = oturum !== null && tokenVarMi()
+
+  /**
+   * Güncel yetkileri backend'den (GET /api/yetki) çeker ve mevcut oturuma işler.
+   * Hata durumunda (ağ sorunu, oturum geçersizliği vb.) mevcut yetkileri OLDUĞU GİBİ
+   * bırakır — asla daha geniş/varsayılan bir izin kümesine düşmez (fail-closed).
+   * apiIstek 401'de otomatik refresh deneyip başarısız olursa oturumu zaten temizler;
+   * bu durumda yerel state de senkronize edilip erişim kapatılır.
+   */
+  const yetkileriYenile = useCallback(async () => {
+    try {
+      const yetkiler = await kullaniciYetkileriniGetir()
+      setOturum((onceki) => {
+        if (!onceki) {
+          return onceki
+        }
+        const guncel: FirmaOturum = { ...onceki, Yetkiler: yetkiler }
+        oturumKaydet(guncel)
+        return guncel
+      })
+    } catch {
+      if (!oturumGetir({ suresiDolanlariAl: true })) {
+        setOturum(null)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!girisYapildi) {
+      return
+    }
+    void yetkileriYenile()
+    // Yalnızca oturum açıldığında (mount / yeniden giriş) bir kez çalışır.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [girisYapildi])
+
   const deger = useMemo(
     () => ({
       oturum,
-      girisYapildi: oturum !== null && tokenVarMi(),
+      girisYapildi,
       aktifSube,
       yetkiKontrol,
       oturumuAyarla,
       aktifSubeSec,
       cikisYap,
+      yetkileriYenile,
     }),
-    [oturum, aktifSube, yetkiKontrol, oturumuAyarla, aktifSubeSec, cikisYap],
+    [oturum, girisYapildi, aktifSube, yetkiKontrol, oturumuAyarla, aktifSubeSec, cikisYap, yetkileriYenile],
   )
 
   return <AuthContext.Provider value={deger}>{children}</AuthContext.Provider>
