@@ -120,13 +120,17 @@ public sealed class SatisRepository : FirmaDbRepositoryTemeli, ISatisRepository
         await using var oturum = await OturumAcAsync(iptalToken);
         var liste = await oturum.SorgulaAsync<SatisKalemSatir>(
             """
-            SELECT k."Id", k."UrunId", u."UrunNo", u."UrunAdi", u."AyarId",
+            SELECT k."Id", k."UrunId", u."UrunNo", u."UrunAdi",
                    k."Miktar", k."Gram", k."HasGram", k."BirimFiyat",
-                   k."IndirimTutari", k."KdvOrani", k."IscilikTutari", k."SatirToplami", k."SiraNo",
-                   k."Maliyet", k."BrutKar"
+                   k."IndirimTutari", k."KdvOrani", k."IscilikTutari",
+                   k."TasMaliyeti", k."DigerMaliyet", k."SatirToplami", k."SiraNo",
+                   k."Maliyet", k."BrutKar",
+                   k."AyarId", a."Ad" AS "AyarAdi", k."Milyem", k."BrutGram", k."TasGram",
+                   k."FireMiktari", k."AltinKuru", k."DovizKuru"
             FROM "SatisKalem" k
             INNER JOIN "Satis" s ON s."Id" = k."SatisId"
             INNER JOIN "Urun" u ON u."Id" = k."UrunId"
+            LEFT JOIN "Ayar" a ON a."Id" = k."AyarId"
             WHERE k."SatisId" = @satisId AND s."FirmaId" = @firmaId
             ORDER BY k."SiraNo", k."Id"
             """,
@@ -463,12 +467,16 @@ public sealed class SatisRepository : FirmaDbRepositoryTemeli, ISatisRepository
                 INSERT INTO "SatisKalem"
                 (
                     "SatisId", "UrunId", "Miktar", "Gram", "HasGram",
-                    "BirimFiyat", "IndirimTutari", "KdvOrani", "IscilikTutari", "SatirToplami", "SiraNo"
+                    "BirimFiyat", "IndirimTutari", "KdvOrani", "IscilikTutari",
+                    "TasMaliyeti", "DigerMaliyet", "SatirToplami", "SiraNo",
+                    "AyarId", "Milyem", "BrutGram", "TasGram", "FireMiktari", "AltinKuru", "DovizKuru"
                 )
                 VALUES
                 (
                     @SatisId, @UrunId, @Miktar, @Gram, @HasGram,
-                    @BirimFiyat, @IndirimTutari, @KdvOrani, @IscilikTutari, @SatirToplami, @SiraNo
+                    @BirimFiyat, @IndirimTutari, @KdvOrani, @IscilikTutari,
+                    @TasMaliyeti, @DigerMaliyet, @SatirToplami, @SiraNo,
+                    @AyarId, @Milyem, @BrutGram, @TasGram, @FireMiktari, @AltinKuru, @DovizKuru
                 )
                 RETURNING "Id"
                 """,
@@ -532,7 +540,9 @@ public sealed class SatisRepository : FirmaDbRepositoryTemeli, ISatisRepository
         var liste = await kapsam.SorgulaAsync<SatisKalem>(
             """
             SELECT "Id", "SatisId", "UrunId", "Miktar", "Gram", "HasGram",
-                   "BirimFiyat", "IndirimTutari", "KdvOrani", "IscilikTutari", "SatirToplami", "SiraNo"
+                   "BirimFiyat", "IndirimTutari", "KdvOrani", "IscilikTutari",
+                   "TasMaliyeti", "DigerMaliyet", "SatirToplami", "SiraNo",
+                   "AyarId", "Milyem", "BrutGram", "TasGram", "FireMiktari", "AltinKuru", "DovizKuru"
             FROM "SatisKalem" WHERE "SatisId" = @satisId ORDER BY "SiraNo", "Id"
             """,
             new { satisId },

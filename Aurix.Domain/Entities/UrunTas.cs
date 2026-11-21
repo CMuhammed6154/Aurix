@@ -18,6 +18,11 @@ public class UrunTas
     public string Berraklik { get; set; } = string.Empty;
     public string Kesim { get; set; } = string.Empty;
     public string Aciklama { get; set; } = string.Empty;
+    /// <summary>Taş başına birim maliyet (TRY, C9) — opsiyonel; ürün kartındaki TasMaliyeti toplamı ayrıca tutulur.</summary>
+    public decimal? BirimMaliyet { get; set; }
+
+    /// <summary>Adet × BirimMaliyet — satırda saklanmaz, her zaman bu iki alandan türetilir.</summary>
+    public decimal? ToplamMaliyet => BirimMaliyet is { } bm ? KuyumculukHesapKurallari.ParaYuvarla(bm * Adet) : null;
 
     public static UrunTas Olustur(
         int urunId,
@@ -28,7 +33,8 @@ public class UrunTas
         string? renk = null,
         string? berraklik = null,
         string? kesim = null,
-        string? aciklama = null)
+        string? aciklama = null,
+        decimal? birimMaliyet = null)
     {
         if (urunId <= 0)
         {
@@ -46,6 +52,7 @@ public class UrunTas
         }
 
         UrunKurallari.TasSatiriDogrula(adet, karat, renk, berraklik, kesim, aciklama);
+        BirimMaliyetDogrula(birimMaliyet);
 
         return new UrunTas
         {
@@ -56,7 +63,8 @@ public class UrunTas
             Renk = (renk ?? string.Empty).Trim(),
             Berraklik = (berraklik ?? string.Empty).Trim(),
             Kesim = (kesim ?? string.Empty).Trim(),
-            Aciklama = (aciklama ?? string.Empty).Trim()
+            Aciklama = (aciklama ?? string.Empty).Trim(),
+            BirimMaliyet = birimMaliyet
         };
     }
 
@@ -67,7 +75,8 @@ public class UrunTas
         string? renk = null,
         string? berraklik = null,
         string? kesim = null,
-        string? aciklama = null)
+        string? aciklama = null,
+        decimal? birimMaliyet = null)
     {
         if (tasId <= 0)
         {
@@ -75,6 +84,7 @@ public class UrunTas
         }
 
         UrunKurallari.TasSatiriDogrula(adet, karat, renk, berraklik, kesim, aciklama);
+        BirimMaliyetDogrula(birimMaliyet);
 
         TasId = tasId;
         Adet = adet;
@@ -83,5 +93,14 @@ public class UrunTas
         Berraklik = (berraklik ?? string.Empty).Trim();
         Kesim = (kesim ?? string.Empty).Trim();
         Aciklama = (aciklama ?? string.Empty).Trim();
+        BirimMaliyet = birimMaliyet;
+    }
+
+    private static void BirimMaliyetDogrula(decimal? birimMaliyet)
+    {
+        if (birimMaliyet is < 0)
+        {
+            throw new DomainDogrulamaException("Birim maliyet negatif olamaz.");
+        }
     }
 }

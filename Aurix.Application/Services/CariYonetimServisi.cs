@@ -18,17 +18,20 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
 {
     private readonly ICariRepository _cariRepository;
     private readonly ICariGrubuRepository _cariGrubuRepository;
+    private readonly IFiyatListesiRepository _fiyatListesiRepository;
     private readonly IFirmaCalismaContextAccessor _calismaContext;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
     public CariYonetimServisi(
         ICariRepository cariRepository,
         ICariGrubuRepository cariGrubuRepository,
+        IFiyatListesiRepository fiyatListesiRepository,
         IFirmaCalismaContextAccessor calismaContext,
         IHttpContextAccessor httpContextAccessor)
     {
         _cariRepository = cariRepository;
         _cariGrubuRepository = cariGrubuRepository;
+        _fiyatListesiRepository = fiyatListesiRepository;
         _calismaContext = calismaContext;
         _httpContextAccessor = httpContextAccessor;
     }
@@ -86,7 +89,7 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         var (borc, alacak) = await _cariRepository.BakiyeHesaplaAsync(ctx.FirmaId, id, iptalToken: iptalToken);
 
         var grupAdlari = await GrupAdlariYukleAsync(ctx.FirmaId, iptalToken);
-        var cariDto = CariDtoMap(cari, grupAdlari);
+        var cariDto = await CariDtoMapAsync(cari, grupAdlari, ctx.FirmaId, iptalToken);
         cariDto.Bakiye = borc - alacak;
 
         return new CariDetayDto
@@ -106,6 +109,7 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         {
             var cariNo = await _cariRepository.SonrakiCariNoUretAsync(ctx.FirmaId, iptalToken);
             await CariGrubuDogrulaAsync(ctx.FirmaId, dto.CariGrubuId, yeniKayitIcinAktifOlmali: true, iptalToken);
+            await FiyatListesiDogrulaAsync(ctx.FirmaId, dto.FiyatListesiId, iptalToken);
 
             var cari = Cari.Olustur(
                 ctx.FirmaId,
@@ -130,13 +134,15 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
                 dto.VadeGun,
                 dto.Aciklama,
                 dto.MusteriMi,
-                dto.TedarikciMi);
+                dto.TedarikciMi,
+                dto.FiyatListesiId,
+                dto.OzelIndirimOrani);
 
             await _cariRepository.EkleAsync(cari, iptalToken);
             var kayit = await _cariRepository.GetirAsync(ctx.FirmaId, cari.Id, iptalToken)
                 ?? throw new AurixBusinessException("Cari oluşturuldu ancak okunamadı.");
             var grupAdlari = await GrupAdlariYukleAsync(ctx.FirmaId, iptalToken);
-            return CariDtoMap(kayit, grupAdlari);
+            return await CariDtoMapAsync(kayit, grupAdlari, ctx.FirmaId, iptalToken);
         }
         catch (DomainException ex)
         {
@@ -157,6 +163,7 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         {
             CariKurallari.IslemIcinAktifOlmali(cari);
             await CariGrubuDogrulaAsync(ctx.FirmaId, dto.CariGrubuId, yeniKayitIcinAktifOlmali: false, iptalToken);
+            await FiyatListesiDogrulaAsync(ctx.FirmaId, dto.FiyatListesiId, iptalToken);
 
             cari.BilgileriGuncelle(
                 dto.CariTipi,
@@ -179,7 +186,9 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
                 dto.VadeGun,
                 dto.Aciklama,
                 dto.MusteriMi,
-                dto.TedarikciMi);
+                dto.TedarikciMi,
+                dto.FiyatListesiId,
+                dto.OzelIndirimOrani);
 
             var ok = await _cariRepository.GuncelleAsync(cari, iptalToken);
             if (!ok)
@@ -190,7 +199,7 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
             var kayit = await _cariRepository.GetirAsync(ctx.FirmaId, id, iptalToken)
                 ?? throw new AurixNotFoundException();
             var grupAdlari = await GrupAdlariYukleAsync(ctx.FirmaId, iptalToken);
-            return CariDtoMap(kayit, grupAdlari);
+            return await CariDtoMapAsync(kayit, grupAdlari, ctx.FirmaId, iptalToken);
         }
         catch (DomainException ex)
         {
@@ -231,7 +240,7 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
             var kayit = await _cariRepository.GetirAsync(ctx.FirmaId, id, iptalToken)
                 ?? throw new AurixNotFoundException();
             var grupAdlari = await GrupAdlariYukleAsync(ctx.FirmaId, iptalToken);
-            return CariDtoMap(kayit, grupAdlari);
+            return await CariDtoMapAsync(kayit, grupAdlari, ctx.FirmaId, iptalToken);
         }
         catch (DomainException ex)
         {
@@ -610,42 +619,57 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         AktifMi = c.AktifMi
     };
 
-    private static CariDto CariDtoMap(
+    private async Task<CariDto> CariDtoMapAsync(
         Cari c,
-        IReadOnlyDictionary<int, string> grupAdlari) => new()
+        IReadOnlyDictionary<int, string> grupAdlari,
+        int firmaId,
+        CancellationToken iptalToken)
     {
-        Id = c.Id,
-        FirmaId = c.FirmaId,
-        CariNo = c.CariNo,
-        CariTipi = c.CariTipi,
-        MusteriMi = c.MusteriMi,
-        TedarikciMi = c.TedarikciMi,
-        TicariRolEtiket = c.TicariRolEtiket,
-        AdSoyad = c.AdSoyad,
-        FirmaAdi = c.FirmaAdi,
-        Unvan = c.Unvan,
-        KisaAdi = c.KisaAdi,
-        GorunenAd = c.GorunenAd,
-        VergiDairesi = c.VergiDairesi,
-        VergiNumarasi = c.VergiNumarasi,
-        TcKimlikNo = c.TcKimlikNo,
-        Telefon = c.Telefon,
-        Telefon2 = c.Telefon2,
-        Email = c.Email,
-        WebSitesi = c.WebSitesi,
-        CariGrubuId = c.CariGrubuId,
-        CariGrubuAdi = GrupAdiAl(grupAdlari, c.CariGrubuId),
-        OzelKod1 = c.OzelKod1,
-        OzelKod2 = c.OzelKod2,
-        RiskLimiti = c.RiskLimiti,
-        VadeGun = c.VadeGun,
-        Aciklama = c.Aciklama,
-        AktifMi = c.AktifMi,
-        OlusturanKullaniciId = c.OlusturanKullaniciId,
-        OlusturmaTarihi = c.OlusturmaTarihi,
-        GuncelleyenKullaniciId = c.GuncelleyenKullaniciId,
-        GuncellemeTarihi = c.GuncellemeTarihi
-    };
+        string? fiyatListesiAdi = null;
+        if (c.FiyatListesiId is > 0)
+        {
+            var fl = await _fiyatListesiRepository.GetirAsync(firmaId, c.FiyatListesiId.Value, iptalToken);
+            fiyatListesiAdi = fl?.Ad;
+        }
+
+        return new CariDto
+        {
+            Id = c.Id,
+            FirmaId = c.FirmaId,
+            CariNo = c.CariNo,
+            CariTipi = c.CariTipi,
+            MusteriMi = c.MusteriMi,
+            TedarikciMi = c.TedarikciMi,
+            TicariRolEtiket = c.TicariRolEtiket,
+            AdSoyad = c.AdSoyad,
+            FirmaAdi = c.FirmaAdi,
+            Unvan = c.Unvan,
+            KisaAdi = c.KisaAdi,
+            GorunenAd = c.GorunenAd,
+            VergiDairesi = c.VergiDairesi,
+            VergiNumarasi = c.VergiNumarasi,
+            TcKimlikNo = c.TcKimlikNo,
+            Telefon = c.Telefon,
+            Telefon2 = c.Telefon2,
+            Email = c.Email,
+            WebSitesi = c.WebSitesi,
+            CariGrubuId = c.CariGrubuId,
+            CariGrubuAdi = GrupAdiAl(grupAdlari, c.CariGrubuId),
+            OzelKod1 = c.OzelKod1,
+            OzelKod2 = c.OzelKod2,
+            RiskLimiti = c.RiskLimiti,
+            VadeGun = c.VadeGun,
+            FiyatListesiId = c.FiyatListesiId,
+            FiyatListesiAdi = fiyatListesiAdi,
+            OzelIndirimOrani = c.OzelIndirimOrani,
+            Aciklama = c.Aciklama,
+            AktifMi = c.AktifMi,
+            OlusturanKullaniciId = c.OlusturanKullaniciId,
+            OlusturmaTarihi = c.OlusturmaTarihi,
+            GuncelleyenKullaniciId = c.GuncelleyenKullaniciId,
+            GuncellemeTarihi = c.GuncellemeTarihi
+        };
+    }
 
     private async Task<IReadOnlyDictionary<int, string>> GrupAdlariYukleAsync(
         int firmaId,
@@ -682,6 +706,21 @@ public sealed class CariYonetimServisi : ICariYonetimServisi
         if (yeniKayitIcinAktifOlmali && !grup.AktifMi)
         {
             throw new AurixValidationException("Pasif cari grubu ile yeni cari oluşturulamaz.");
+        }
+    }
+
+    /// <summary>Tenant izolasyonu: fiyat listesi bu firmaya ait olmalı (C7).</summary>
+    private async Task FiyatListesiDogrulaAsync(int firmaId, int? fiyatListesiId, CancellationToken iptalToken)
+    {
+        if (fiyatListesiId is null or <= 0)
+        {
+            return;
+        }
+
+        var fl = await _fiyatListesiRepository.GetirAsync(firmaId, fiyatListesiId.Value, iptalToken);
+        if (fl is null)
+        {
+            throw new AurixValidationException("Seçilen fiyat listesi bulunamadı.");
         }
     }
 

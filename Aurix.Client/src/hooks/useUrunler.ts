@@ -24,6 +24,7 @@ export function useUrunler() {
   const [aramaUygulanan, setAramaUygulanan] = useState('')
   const [tipFiltresi, setTipFiltresi] = useState('')
   const [grupFiltresi, setGrupFiltresi] = useState<number | ''>('')
+  const [kategoriFiltresi, setKategoriFiltresi] = useState<number | ''>('')
   const [madenFiltresi, setMadenFiltresi] = useState<number | ''>('')
   const [ayarFiltresi, setAyarFiltresi] = useState<number | ''>('')
   const [durumFiltresi, setDurumFiltresi] = useState<UrunDurumFiltresi>('aktif')
@@ -66,6 +67,7 @@ export function useUrunler() {
         arama: aramaUygulanan || undefined,
         urunTipi: tipFiltresi || undefined,
         urunGrubuId: grupFiltresi === '' ? undefined : grupFiltresi,
+        kategoriId: kategoriFiltresi === '' ? undefined : kategoriFiltresi,
         madenId: madenFiltresi === '' ? undefined : madenFiltresi,
         ayarId: ayarFiltresi === '' ? undefined : ayarFiltresi,
         aktifMi,
@@ -85,6 +87,7 @@ export function useUrunler() {
     aramaUygulanan,
     tipFiltresi,
     grupFiltresi,
+    kategoriFiltresi,
     madenFiltresi,
     ayarFiltresi,
     durumFiltresi,
@@ -139,6 +142,11 @@ export function useUrunler() {
     grupFiltresi,
     setGrupFiltresi: (v: number | '') => {
       setGrupFiltresi(v)
+      setSayfa(1)
+    },
+    kategoriFiltresi,
+    setKategoriFiltresi: (v: number | '') => {
+      setKategoriFiltresi(v)
       setSayfa(1)
     },
     madenFiltresi,

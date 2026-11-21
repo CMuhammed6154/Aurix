@@ -19,12 +19,18 @@ public interface IUrunRepository : IFirmaDbRepository<Urun>
         string? urunAdi = null,
         string? urunTipi = null,
         int? urunGrubuId = null,
+        int? kategoriId = null,
         int? madenId = null,
         int? ayarId = null,
+        string? barkod = null,
         bool? aktifMi = true,
         int limit = 50,
         int offset = 0,
         CancellationToken iptalToken = default);
+
+    /// <summary>Bu ürünü ana ürün olarak gösteren varyantları döner (C9).</summary>
+    Task<IReadOnlyList<Urun>> VaryantlariGetirAsync(
+        int firmaId, int anaUrunId, CancellationToken iptalToken = default);
 
     Task<Urun?> GetirAsync(
         int firmaId,
@@ -56,6 +62,43 @@ public interface IUrunRepository : IFirmaDbRepository<Urun>
     /// <summary>Mevcut ürün kartını günceller (FirmaId doğrulamalı). UrunNo değişmez.</summary>
     Task<bool> GuncelleAsync(
         Urun urun,
+        CancellationToken iptalToken = default);
+
+    /// <summary>
+    /// Yalnızca fiyatlandırma alanlarını günceller (C3) — SatisFiyatiTipi/Degeri ve
+    /// GuncelSatisFiyati/GuncelMaliyet/FiyatGuncellemeTarihi. Kart bilgilerinin diğer
+    /// alanlarına dokunmaz.
+    /// </summary>
+    Task<bool> FiyatGuncelleAsync(
+        Urun urun,
+        CancellationToken iptalToken = default);
+
+    /// <summary>Fiyat/maliyet değişikliğini geçmişe (append-only) yazar.</summary>
+    Task FiyatGecmisiEkleAsync(
+        int firmaId,
+        int urunId,
+        string satisFiyatiTipi,
+        decimal? eskiMaliyet,
+        decimal? yeniMaliyet,
+        decimal? eskiSatisFiyati,
+        decimal? yeniSatisFiyati,
+        string kaynak,
+        int? olusturanKullaniciId,
+        CancellationToken iptalToken = default);
+
+    /// <summary>Bir ürünün fiyat geçmişini en yeniden eskiye döner.</summary>
+    Task<IReadOnlyList<Application.DTOs.UrunFiyatGecmisiDto>> FiyatGecmisiListeleAsync(
+        int firmaId,
+        int urunId,
+        int limit = 50,
+        CancellationToken iptalToken = default);
+
+    /// <summary>
+    /// Toplu fiyat güncellemede dokunulabilecek (Sabit hariç — <see cref="Domain.ValueObjects.UrunSatisFiyatiTipleri.OtomatikGuncellenebilir"/>)
+    /// aktif ürünleri döner.
+    /// </summary>
+    Task<IReadOnlyList<Urun>> OtomatikFiyatliUrunleriGetirAsync(
+        int firmaId,
         CancellationToken iptalToken = default);
 
     /// <summary>Ürünü pasife alır.</summary>
@@ -96,6 +139,10 @@ public interface IUrunRepository : IFirmaDbRepository<Urun>
         int firmaId,
         int urunId,
         CancellationToken iptalToken = default);
+
+    /// <summary>Aynı firma içinde (başka bir üründe) bu barkod kullanılıyor mu?</summary>
+    Task<bool> BarkodVarMiAsync(
+        int firmaId, string barkod, int? haricUrunId = null, CancellationToken iptalToken = default);
 
     Task<int> BarkodEkleAsync(
         int firmaId,
@@ -158,6 +205,38 @@ public interface IUrunRepository : IFirmaDbRepository<Urun>
         int firmaId,
         int urunId,
         IReadOnlyList<UrunTas> taslar,
+        CancellationToken iptalToken = default);
+
+    // —— Taş dışı bileşenler (altın dışı metal / diğer malzeme) ——
+
+    Task<IReadOnlyList<UrunBilesen>> BilesenleriGetirAsync(
+        int firmaId,
+        int urunId,
+        CancellationToken iptalToken = default);
+
+    Task<int> BilesenEkleAsync(
+        int firmaId,
+        UrunBilesen bilesen,
+        CancellationToken iptalToken = default);
+
+    Task<bool> BilesenGuncelleAsync(
+        int firmaId,
+        UrunBilesen bilesen,
+        CancellationToken iptalToken = default);
+
+    Task<bool> BilesenSilAsync(
+        int firmaId,
+        int urunId,
+        int bilesenId,
+        CancellationToken iptalToken = default);
+
+    /// <summary>
+    /// Ürünün taş dışı bileşenlerini transaction içinde değiştirir (sil + ekle).
+    /// </summary>
+    Task BilesenleriGuncelleAsync(
+        int firmaId,
+        int urunId,
+        IReadOnlyList<UrunBilesen> bilesenler,
         CancellationToken iptalToken = default);
 
     // —— Sertifika ——
@@ -237,6 +316,17 @@ public interface IUrunRepository : IFirmaDbRepository<Urun>
         int? madenId = null,
         bool? aktifMi = true,
         CancellationToken iptalToken = default);
+
+    Task<Ayar?> AyarGetirAsync(int firmaId, int id, CancellationToken iptalToken = default);
+
+    /// <summary>Aynı firma + maden içinde (büyük/küçük harf duyarsız) mükerrer ayar kodu var mı?</summary>
+    Task<bool> AyarKoduVarMiAsync(
+        int firmaId, int madenId, string kod, int? haricId = null, CancellationToken iptalToken = default);
+
+    Task<int> AyarOlusturAsync(Ayar ayar, CancellationToken iptalToken = default);
+
+    /// <summary>VarsayilanMi true ise aynı madendeki diğer ayarların varsayılanlığını temizler.</summary>
+    Task<bool> AyarGuncelleAsync(Ayar ayar, CancellationToken iptalToken = default);
 
     Task<IReadOnlyList<Birim>> BirimleriGetirAsync(
         int firmaId,

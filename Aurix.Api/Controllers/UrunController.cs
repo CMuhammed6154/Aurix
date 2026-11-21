@@ -15,10 +15,12 @@ namespace Aurix.Api.Controllers;
 public sealed class UrunController : ControllerBase
 {
     private readonly IUrunYonetimServisi _servis;
+    private readonly IUrunFiyatlandirmaServisi _fiyatServisi;
 
-    public UrunController(IUrunYonetimServisi servis)
+    public UrunController(IUrunYonetimServisi servis, IUrunFiyatlandirmaServisi fiyatServisi)
     {
         _servis = servis;
+        _fiyatServisi = fiyatServisi;
     }
 
     // —— Ürün kart ——
@@ -94,6 +96,46 @@ public sealed class UrunController : ControllerBase
         var kayit = await _servis.GuncelleAsync(id, dto, iptalToken);
         return Ok(kayit);
     }
+
+    /// <summary>
+    /// Ürün maliyeti + satış fiyatı + kârlılık önizlemesi (C3) — merkezi hesaplama motorunu
+    /// kullanır, hiçbir kalıcı yazma yapmaz.
+    /// </summary>
+    [HttpGet("{id:int}/fiyat-hesapla")]
+    [FirmaYetkiGerekli(YetkiKodlari.Urun.Goruntule)]
+    [ProducesResponseType(typeof(UrunMaliyetFiyatDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<UrunMaliyetFiyatDto>> FiyatHesapla(
+        int id, CancellationToken iptalToken = default) =>
+        Ok(await _fiyatServisi.HesaplaAsync(id, iptalToken));
+
+    /// <summary>Satış fiyatı tipini/değerini kullanıcı onayıyla günceller ve geçmişe yazar.</summary>
+    [HttpPut("{id:int}/fiyat")]
+    [FirmaYetkiGerekli(YetkiKodlari.Urun.Guncelle)]
+    [ProducesResponseType(typeof(UrunDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<UrunDto>> FiyatGuncelle(
+        int id, [FromBody] UrunFiyatGuncelleDto dto, CancellationToken iptalToken = default) =>
+        Ok(await _fiyatServisi.FiyatGuncelleAsync(id, dto, iptalToken));
+
+    /// <summary>Bir ürünün fiyat/maliyet değişiklik geçmişi (en yeniden eskiye).</summary>
+    [HttpGet("{id:int}/fiyat-gecmisi")]
+    [FirmaYetkiGerekli(YetkiKodlari.Urun.Goruntule)]
+    [ProducesResponseType(typeof(IReadOnlyList<UrunFiyatGecmisiDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<UrunFiyatGecmisiDto>>> FiyatGecmisi(
+        int id, CancellationToken iptalToken = default) =>
+        Ok(await _fiyatServisi.GecmisGetirAsync(id, iptalToken));
+
+    /// <summary>
+    /// Otomatik/MaliyetYuzdeKar/MaliyetSabitKar tipli aktif ürünleri güncel kur ve maliyetle
+    /// yeniden hesaplar. Sabit (manuel) tipli ürünlere dokunmaz.
+    /// </summary>
+    [HttpPost("fiyat/toplu-guncelle")]
+    [FirmaYetkiGerekli(YetkiKodlari.Urun.Guncelle)]
+    [ProducesResponseType(typeof(UrunTopluFiyatGuncelleSonucDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<UrunTopluFiyatGuncelleSonucDto>> TopluFiyatGuncelle(
+        CancellationToken iptalToken = default) =>
+        Ok(await _fiyatServisi.TopluGuncelleAsync(iptalToken));
 
     /// <summary>Ürünü pasife alır (fiziksel silme yok).</summary>
     [HttpPatch("{id:int}/pasif")]
@@ -181,6 +223,44 @@ public sealed class UrunController : ControllerBase
         CancellationToken iptalToken = default)
     {
         return Ok(await _servis.TaslariKaydetAsync(id, taslar, iptalToken));
+    }
+
+    // —— Bileşen (taş dışı: altın dışı metal / diğer malzeme) ——
+
+    /// <summary>Ürünün taş dışı bileşenlerini listeler.</summary>
+    [HttpGet("{id:int}/bilesenler")]
+    [FirmaYetkiGerekli(YetkiKodlari.Urun.Goruntule)]
+    [ProducesResponseType(typeof(IReadOnlyList<UrunBilesenDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<UrunBilesenDto>>> BilesenListele(
+        int id,
+        CancellationToken iptalToken = default)
+    {
+        return Ok(await _servis.BilesenListeleAsync(id, iptalToken));
+    }
+
+    /// <summary>Ürünün taş dışı bileşenlerini değiştirir (toplu).</summary>
+    [HttpPut("{id:int}/bilesenler")]
+    [FirmaYetkiGerekli(YetkiKodlari.Urun.Guncelle)]
+    [ProducesResponseType(typeof(IReadOnlyList<UrunBilesenDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<UrunBilesenDto>>> BilesenleriKaydet(
+        int id,
+        [FromBody] IReadOnlyList<UrunBilesenOlusturDto> bilesenler,
+        CancellationToken iptalToken = default)
+    {
+        return Ok(await _servis.BilesenleriKaydetAsync(id, bilesenler, iptalToken));
+    }
+
+    // —— Varyant ——
+
+    /// <summary>Bir ana ürüne bağlı varyantları listeler.</summary>
+    [HttpGet("{id:int}/varyantlar")]
+    [FirmaYetkiGerekli(YetkiKodlari.Urun.Goruntule)]
+    [ProducesResponseType(typeof(IReadOnlyList<UrunListeDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<UrunListeDto>>> VaryantListele(
+        int id,
+        CancellationToken iptalToken = default)
+    {
+        return Ok(await _servis.VaryantListeleAsync(id, iptalToken));
     }
 
     // —— Sertifika ——
@@ -315,6 +395,27 @@ public sealed class UrunController : ControllerBase
         CancellationToken iptalToken = default)
     {
         return Ok(await _servis.AyarlariListeleAsync(madenId, aktifMi, iptalToken));
+    }
+
+    [HttpPost("tanimlar/ayarlar")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Ekle)]
+    [ProducesResponseType(typeof(AyarDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<AyarDto>> AyarOlustur(
+        [FromBody] AyarOlusturDto dto,
+        CancellationToken iptalToken = default)
+    {
+        return Ok(await _servis.AyarOlusturAsync(dto, iptalToken));
+    }
+
+    [HttpPut("tanimlar/ayarlar/{id:int}")]
+    [FirmaYetkiGerekli(YetkiKodlari.Ayarlar.Guncelle)]
+    [ProducesResponseType(typeof(AyarDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<AyarDto>> AyarGuncelle(
+        int id,
+        [FromBody] AyarGuncelleDto dto,
+        CancellationToken iptalToken = default)
+    {
+        return Ok(await _servis.AyarGuncelleAsync(id, dto, iptalToken));
     }
 
     /// <summary>Firma birim tanımlarını listeler.</summary>

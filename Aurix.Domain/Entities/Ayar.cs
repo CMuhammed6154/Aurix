@@ -13,6 +13,9 @@ public class Ayar : IFirmaBaglamli, IAktiflikDurumlu
     public string Ad { get; set; } = string.Empty;
     /// <summary>0–1 arası saflik (örn. 14 ayar ≈ 0.5833). Has gram hesabı için.</summary>
     public decimal? Milyem { get; set; }
+    public string Aciklama { get; set; } = string.Empty;
+    /// <summary>Bu madende yeni kayıtlarda önerilen/varsayılan ayar — madende en fazla bir satırda true olabilir.</summary>
+    public bool VarsayilanMi { get; set; }
     public bool AktifMi { get; set; } = true;
     public DateTime OlusturmaTarihi { get; set; } = DateTime.UtcNow;
 
@@ -21,7 +24,9 @@ public class Ayar : IFirmaBaglamli, IAktiflikDurumlu
         int madenId,
         string kod,
         string ad,
-        decimal? milyem = null)
+        decimal? milyem = null,
+        string? aciklama = null,
+        bool varsayilanMi = false)
     {
         if (firmaId <= 0)
         {
@@ -55,12 +60,16 @@ public class Ayar : IFirmaBaglamli, IAktiflikDurumlu
             Kod = kod.Trim(),
             Ad = ad.Trim(),
             Milyem = milyem,
+            Aciklama = (aciklama ?? string.Empty).Trim(),
+            VarsayilanMi = varsayilanMi,
             AktifMi = true,
             OlusturmaTarihi = DateTime.UtcNow
         };
     }
 
-    public void Guncelle(int madenId, string kod, string ad, decimal? milyem = null)
+    public void Guncelle(
+        int madenId, string kod, string ad, decimal? milyem = null,
+        string? aciklama = null, bool varsayilanMi = false)
     {
         if (madenId <= 0)
         {
@@ -86,6 +95,8 @@ public class Ayar : IFirmaBaglamli, IAktiflikDurumlu
         Kod = kod.Trim();
         Ad = ad.Trim();
         Milyem = milyem;
+        Aciklama = (aciklama ?? string.Empty).Trim();
+        VarsayilanMi = varsayilanMi;
     }
 
     public void PasifeAl() => AktifMi = false;

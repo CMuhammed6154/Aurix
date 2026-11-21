@@ -38,6 +38,13 @@ public interface IKurYonetimServisi
     Task PasifeAlAsync(int id, CancellationToken ct = default);
 
     Task<KurHasHesapSonucDto> HasHesaplaAsync(KurHasHesapIstekDto dto, CancellationToken ct = default);
+
+    /// <summary>
+    /// Ayar bazlı kuyumculuk fiyatlandırması (C2) — merkezi hesaplama motorunu (C1) kullanır.
+    /// Has kuru + ayar oranı + işçilik + taş/ek maliyet ile alış/satış fiyatını ayırır.
+    /// </summary>
+    Task<KurAyarFiyatHesapSonucDto> AyarFiyatHesaplaAsync(
+        KurAyarFiyatHesapIstekDto dto, CancellationToken ct = default);
 }
 
 /// <summary>Firma geneli altın/döviz kurları. Güncel liste kısa süreli bellek önbelleği kullanır.</summary>
@@ -289,12 +296,80 @@ public sealed class KurYonetimServisi : IKurYonetimServisi
                 throw new AurixValidationException("Has hesabı için Milyem, AyarSayisi veya AyarId gerekli.");
             }
 
-            var has = KurKurallari.HasHesapla(dto.Gram, milyem);
+            var has = KuyumculukHesapKurallari.HasGramHesapla(dto.Gram, milyem)
+                ?? throw new AurixValidationException("Has gram hesaplanamadı.");
             return new KurHasHesapSonucDto
             {
                 Gram = dto.Gram,
                 Milyem = KurKurallari.KurYuvarla(milyem),
                 HasGram = has
+            };
+        }
+        catch (DomainException ex)
+        {
+            throw MapDomain(ex);
+        }
+    }
+
+    public async Task<KurAyarFiyatHesapSonucDto> AyarFiyatHesaplaAsync(
+        KurAyarFiyatHesapIstekDto dto, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var ctx = BaglamAl();
+
+        try
+        {
+            if (dto.HasKuruAlis <= 0 || dto.HasKuruSatis <= 0)
+            {
+                throw new AurixValidationException("Has kuru sıfırdan büyük olmalıdır.");
+            }
+
+            decimal milyem;
+            if (dto.AyarId is > 0)
+            {
+                milyem = await _repo.AyarMilyemGetirAsync(ctx.FirmaId, dto.AyarId.Value, ct)
+                    ?? throw new AurixValidationException("Ayar bulunamadı veya milyem tanımlı değil.");
+            }
+            else if (dto.Milyem.HasValue)
+            {
+                milyem = dto.Milyem.Value;
+            }
+            else if (dto.AyarSayisi.HasValue)
+            {
+                milyem = KurKurallari.AyarOraniHesapla(dto.AyarSayisi.Value);
+            }
+            else
+            {
+                throw new AurixValidationException("Fiyat hesabı için Milyem, AyarSayisi veya AyarId gerekli.");
+            }
+
+            var hasGram = KuyumculukHesapKurallari.HasGramHesapla(dto.Gram, milyem)
+                ?? throw new AurixValidationException("Has gram hesaplanamadı.");
+
+            var metalAlis = KuyumculukHesapKurallari.ParaYuvarla(hasGram * dto.HasKuruAlis);
+            var metalSatis = KuyumculukHesapKurallari.ParaYuvarla(hasGram * dto.HasKuruSatis);
+
+            var iscilikTutari = IscilikHesapTipleri.GecerliMi(dto.IscilikHesapTipi)
+                ? KuyumculukHesapKurallari.IscilikTutariHesapla(
+                    dto.IscilikHesapTipi!, dto.IscilikDegeri ?? 0m, dto.Gram, metalAlis)
+                : dto.IscilikTutari;
+
+            var alisFiyati = KuyumculukHesapKurallari.KalemBrutToplamHesapla(
+                1m, metalAlis, iscilikTutari, dto.TasMaliyeti, dto.DigerMaliyet);
+            var satisFiyati = KuyumculukHesapKurallari.KalemBrutToplamHesapla(
+                1m, metalSatis, iscilikTutari, dto.TasMaliyeti, dto.DigerMaliyet);
+
+            return new KurAyarFiyatHesapSonucDto
+            {
+                Gram = dto.Gram,
+                Milyem = KurKurallari.KurYuvarla(milyem),
+                HasGram = hasGram,
+                MetalAlisFiyati = metalAlis,
+                MetalSatisFiyati = metalSatis,
+                IscilikTutari = iscilikTutari,
+                TasVeDigerMaliyet = KuyumculukHesapKurallari.ParaYuvarla(dto.TasMaliyeti + dto.DigerMaliyet),
+                AlisFiyati = alisFiyati,
+                SatisFiyati = satisFiyati
             };
         }
         catch (DomainException ex)

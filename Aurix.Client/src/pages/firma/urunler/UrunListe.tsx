@@ -42,6 +42,7 @@ function UrunListe() {
         arama={u.arama}
         tipFiltresi={u.tipFiltresi}
         grupFiltresi={u.grupFiltresi}
+        kategoriFiltresi={u.kategoriFiltresi}
         madenFiltresi={u.madenFiltresi}
         ayarFiltresi={u.ayarFiltresi}
         durumFiltresi={u.durumFiltresi}
@@ -54,6 +55,7 @@ function UrunListe() {
         onArama={u.setArama}
         onTip={u.setTipFiltresi}
         onGrup={u.setGrupFiltresi}
+        onKategori={u.setKategoriFiltresi}
         onMaden={u.setMadenFiltresi}
         onAyar={u.setAyarFiltresi}
         onDurum={u.setDurumFiltresi}

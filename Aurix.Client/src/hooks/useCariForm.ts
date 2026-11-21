@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { CariFormSekme, CariGrubu, CariOlustur } from '../models/Cari'
+import type { FiyatListesi } from '../models/FiyatListesi'
 import {
   cariGetir,
   cariGruplariGetir,
   cariGuncelle,
   cariOlustur,
 } from '../services/CariService'
+import { fiyatListeleriGetir } from '../services/FiyatListesiService'
 
 const bosForm: CariOlustur = {
   CariTipi: 'Kisi',
@@ -29,6 +31,8 @@ const bosForm: CariOlustur = {
   OzelKod2: '',
   RiskLimiti: null,
   VadeGun: null,
+  FiyatListesiId: null,
+  OzelIndirimOrani: null,
   Aciklama: '',
 }
 
@@ -42,6 +46,7 @@ export function useCariForm(cariId?: number) {
   const [kaydediliyor, setKaydediliyor] = useState(false)
   const [hata, setHata] = useState('')
   const [gruplar, setGruplar] = useState<CariGrubu[]>([])
+  const [fiyatListeleri, setFiyatListeleri] = useState<FiyatListesi[]>([])
 
   useEffect(() => {
     let iptal = false
@@ -51,6 +56,14 @@ export function useCariForm(cariId?: number) {
         if (!iptal) setGruplar(liste)
       } catch {
         if (!iptal) setGruplar([])
+      }
+    })()
+    ;(async () => {
+      try {
+        const liste = await fiyatListeleriGetir(true)
+        if (!iptal) setFiyatListeleri(liste)
+      } catch {
+        if (!iptal) setFiyatListeleri([])
       }
     })()
     return () => {
@@ -96,6 +109,8 @@ export function useCariForm(cariId?: number) {
           OzelKod2: c.OzelKod2,
           RiskLimiti: c.RiskLimiti ?? null,
           VadeGun: c.VadeGun ?? null,
+          FiyatListesiId: c.FiyatListesiId ?? null,
+          OzelIndirimOrani: c.OzelIndirimOrani ?? null,
           Aciklama: c.Aciklama,
         })
       } catch (e) {
@@ -144,6 +159,7 @@ export function useCariForm(cariId?: number) {
     kaydediliyor,
     hata,
     gruplar,
+    fiyatListeleri,
     duzenlemeMi,
     alanGuncelle,
     kaydet,

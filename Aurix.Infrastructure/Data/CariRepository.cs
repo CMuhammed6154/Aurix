@@ -96,7 +96,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                    c."VergiDairesi", c."VergiNumarasi", c."TcKimlikNo",
                    c."Telefon", c."Telefon2", c."Email", c."WebSitesi",
                    c."CariGrubuId", c."OzelKod1", c."OzelKod2",
-                   c."RiskLimiti", c."VadeGun",
+                   c."RiskLimiti", c."VadeGun", c."FiyatListesiId", c."OzelIndirimOrani",
                    c."Aciklama", c."AktifMi", c."OlusturanKullaniciId", c."OlusturmaTarihi",
                    c."GuncelleyenKullaniciId", c."GuncellemeTarihi"
             FROM "Cari" c
@@ -130,7 +130,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                    "VergiDairesi", "VergiNumarasi", "TcKimlikNo",
                    "Telefon", "Telefon2", "Email", "WebSitesi",
                    "CariGrubuId", "OzelKod1", "OzelKod2",
-                   "RiskLimiti", "VadeGun",
+                   "RiskLimiti", "VadeGun", "FiyatListesiId", "OzelIndirimOrani",
                    "Aciklama", "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi",
                    "GuncelleyenKullaniciId", "GuncellemeTarihi"
             FROM "Cari"
@@ -205,7 +205,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         "VergiDairesi", "VergiNumarasi", "TcKimlikNo",
                         "Telefon", "Telefon2", "Email", "WebSitesi",
                         "CariGrubuId", "OzelKod1", "OzelKod2",
-                        "RiskLimiti", "VadeGun",
+                        "RiskLimiti", "VadeGun", "FiyatListesiId", "OzelIndirimOrani",
                         "Aciklama", "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi"
                     )
                     VALUES
@@ -215,7 +215,7 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         @VergiDairesi, @VergiNumarasi, @TcKimlikNo,
                         @Telefon, @Telefon2, @Email, @WebSitesi,
                         @CariGrubuId, @OzelKod1, @OzelKod2,
-                        @RiskLimiti, @VadeGun,
+                        @RiskLimiti, @VadeGun, @FiyatListesiId, @OzelIndirimOrani,
                         @Aciklama, @AktifMi, @OlusturanKullaniciId, COALESCE(@OlusturmaTarihi, NOW())
                     )
                     RETURNING "Id"
@@ -243,6 +243,8 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         cari.OzelKod2,
                         cari.RiskLimiti,
                         cari.VadeGun,
+                        cari.FiyatListesiId,
+                        cari.OzelIndirimOrani,
                         cari.Aciklama,
                         cari.AktifMi,
                         cari.OlusturanKullaniciId,
@@ -291,6 +293,8 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         "OzelKod2" = @OzelKod2,
                         "RiskLimiti" = @RiskLimiti,
                         "VadeGun" = @VadeGun,
+                        "FiyatListesiId" = @FiyatListesiId,
+                        "OzelIndirimOrani" = @OzelIndirimOrani,
                         "Aciklama" = @Aciklama,
                         "AktifMi" = @AktifMi,
                         "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
@@ -320,6 +324,8 @@ public sealed class CariRepository : FirmaDbRepositoryTemeli, ICariRepository
                         cari.OzelKod2,
                         cari.RiskLimiti,
                         cari.VadeGun,
+                        cari.FiyatListesiId,
+                        cari.OzelIndirimOrani,
                         cari.Aciklama,
                         cari.AktifMi,
                         cari.GuncelleyenKullaniciId,

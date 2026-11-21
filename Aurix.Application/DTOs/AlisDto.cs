@@ -55,6 +55,16 @@ public sealed class AlisKalemDto
     public decimal DigerMaliyet { get; set; }
     public decimal SatirToplami { get; set; }
     public int SiraNo { get; set; }
+
+    // ---- C6: belgeye özel hesaplama anlık görüntüsü (yalnızca görüntüleme; sunucu hesaplar) ----
+    public int? AyarId { get; set; }
+    public string? AyarAdi { get; set; }
+    public decimal? Milyem { get; set; }
+    public decimal? BrutGram { get; set; }
+    public decimal? TasGram { get; set; }
+    public decimal? FireMiktari { get; set; }
+    public decimal? AltinKuru { get; set; }
+    public decimal? DovizKuru { get; set; }
 }
 
 public sealed class AlisOdemeDto
@@ -98,6 +108,13 @@ public sealed class AlisKalemOlusturDto
     public decimal? KdvOrani { get; set; }
     /// <summary>Verilmezse ürün kartındaki işçilik tutarı kullanılır (kaleme sabitlenir).</summary>
     public decimal? IscilikTutari { get; set; }
+    /// <summary>
+    /// Verilirse (Sabit/GramBasi/Yuzde — C1) IscilikTutari bu tip+IscilikDegeri'nden merkezi
+    /// motorla hesaplanır ve IscilikTutari alanı varsa göz ardı edilir.
+    /// </summary>
+    public string? IscilikHesapTipi { get; set; }
+    /// <summary>IscilikHesapTipi ile birlikte kullanılır: Sabit→TRY, GramBasi→TRY/gram, Yuzde→%.</summary>
+    public decimal? IscilikDegeri { get; set; }
     /// <summary>Taş maliyeti (birim, C-18) — verilmezse 0.</summary>
     public decimal TasMaliyeti { get; set; }
     /// <summary>Diğer ek maliyet (birim, C-18) — verilmezse 0.</summary>

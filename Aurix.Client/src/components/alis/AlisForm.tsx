@@ -3,7 +3,8 @@ import { Button, DatePicker, FormField, Input, Select, Textarea, Loading } from 
 import type { SelectOption } from '../ui'
 import type { CariListe } from '../../models/Cari'
 import type { KasaListe } from '../../models/Kasa'
-import type { UrunListe } from '../../models/Urun'
+import type { Ayar, UrunListe } from '../../models/Urun'
+import { hasGramOnizle } from '../../models/Urun'
 import { PARA_BIRIMLERI, alisDurumEtiket, alisKalemSatirToplami } from '../../models/Alis'
 import { ODEME_TIPLERI } from '../../utils/odemeTipleri'
 import type {
@@ -25,6 +26,7 @@ type Props = {
   cariler: CariListe[]
   urunler: UrunListe[]
   kasalar: KasaListe[]
+  ayarlar: Ayar[]
   araToplam: number
   genelToplam: number
   odemeToplam: number
@@ -42,6 +44,20 @@ type Props = {
 
 function para(n: number, pb: string) {
   return `${n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${pb}`
+}
+
+function ayarOnizleMetni(k: AlisKalemFormSatir, urunler: UrunListe[], ayarlar: Ayar[]): string {
+  if (k.UrunId === '') return ''
+  const urun = urunler.find((u) => u.Id === k.UrunId)
+  if (!urun?.AyarId) return ''
+  const ayar = ayarlar.find((a) => a.Id === urun.AyarId)
+  const milyem = ayar?.Milyem
+  const gram = Number(String(k.Gram).replace(',', '.')) || null
+  const has = hasGramOnizle(gram, milyem)
+  const parcalar = [`Ayar: ${urun.AyarAdi ?? ayar?.Ad ?? '—'}`]
+  if (milyem != null) parcalar.push(`Milyem: ${milyem.toFixed(3)}`)
+  if (has != null) parcalar.push(`Has önizleme: ${has.toLocaleString('tr-TR', { maximumFractionDigits: 4 })} gr`)
+  return parcalar.join(' · ')
 }
 
 function satirToplam(k: AlisKalemFormSatir): number {
@@ -67,6 +83,7 @@ function AlisForm({
   cariler,
   urunler,
   kasalar,
+  ayarlar,
   araToplam,
   genelToplam,
   odemeToplam,
@@ -246,7 +263,11 @@ function AlisForm({
                   disabled={kaydediliyor}
                 />
               </FormField>
-              <FormField label="Gram" htmlFor={`kalemGram_${i}`}>
+              <FormField
+                label="Gram"
+                htmlFor={`kalemGram_${i}`}
+                aciklama={ayarOnizleMetni(k, urunler, ayarlar) || undefined}
+              >
                 <Input
                   id={`kalemGram_${i}`}
                   inputMode="decimal"

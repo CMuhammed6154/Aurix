@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react'
-import { Button, Loading } from '../../../components/ui'
-import { sinifBirlestir } from '../../../utils/sinifBirlestir'
-import { temaUygula, temaYerelKaydet } from '../../../utils/temaUygula'
-import { useAuth } from '../../../auth/AuthContext'
+import { Loading } from '../ui'
+import { sinifBirlestir } from '../../utils/sinifBirlestir'
+import { temaUygula, temaYerelKaydet } from '../../utils/temaUygula'
+import { useAuth } from '../../auth/AuthContext'
 import {
   kullaniciTercihiGetir,
   kullaniciTercihiGuncelle,
-} from '../../../services/KullaniciTercihiService'
+} from '../../services/KullaniciTercihiService'
 import {
   TEMA_SECENEKLERI,
   YOGUNLUK_SECENEKLERI,
   type KullaniciTemasi,
   type KullaniciYogunlugu,
-} from '../../../models/KullaniciTercihi'
+} from '../../models/KullaniciTercihi'
 
-function GorunumTercihi() {
+/** Kullanıcının kendi görünüm tercihi (tema/yoğunluk) — Firma Tanımları sayfasında "Görünüm" sekmesi. */
+function FirmaAyarTemaPaneli() {
   const { oturum } = useAuth()
   const [yukleniyor, setYukleniyor] = useState(true)
   const [kaydediliyor, setKaydediliyor] = useState(false)
@@ -65,16 +66,13 @@ function GorunumTercihi() {
   }
 
   return (
-    <div className="ax-page">
-      <div className="ax-page__header">
-        <div>
-          <h1>Görünüm Tercihi</h1>
-          <p>Kendi hesabınız için tema ve ekran yoğunluğu seçin. Diğer kullanıcıları etkilemez.</p>
-        </div>
-      </div>
-
+    <div className="ax-urun-form__govde">
       {hata && <div className="hata">{hata}</div>}
       {basariMetni && <p className="ax-text-success">{basariMetni}</p>}
+
+      <p className="ax-text-muted" style={{ margin: '0 0 12px' }}>
+        Kendi hesabınız için tema ve ekran yoğunluğu seçin. Diğer kullanıcıları etkilemez.
+      </p>
 
       <div className="ax-form-card">
         <h2 className="ax-form-card__title">Tema</h2>
@@ -132,14 +130,8 @@ function GorunumTercihi() {
           ))}
         </div>
       </div>
-
-      <div className="ax-urun-form__aksiyonlar">
-        <Button type="button" variant="ghost" disabled={kaydediliyor} onClick={() => history.back()}>
-          Geri
-        </Button>
-      </div>
     </div>
   )
 }
 
-export default GorunumTercihi
+export default FirmaAyarTemaPaneli

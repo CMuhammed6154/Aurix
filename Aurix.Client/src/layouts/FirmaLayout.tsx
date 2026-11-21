@@ -19,7 +19,7 @@ import {
   IkonUrun,
   type SidebarMenuOgesi,
 } from '../components/layout'
-import { Avatar, Button, Dropdown } from '../components/ui'
+import { Avatar, Button } from '../components/ui'
 import BildirimPaneli from '../components/BildirimPaneli'
 import { loginYoluOlustur } from '../utils/altAlanAdi'
 import {
@@ -34,8 +34,7 @@ import { kullaniciTercihiGetir } from '../services/KullaniciTercihiService'
 const sayfaBasliklari: Record<string, string> = {
   '/firma/dashboard': 'Dashboard',
   '/firma/duyurular': 'Duyurular',
-  '/firma/profil/gorunum': 'Görünüm Tercihi',
-  '/firma/ayarlar/firma': 'Firma Bilgisi',
+  '/firma/ayarlar/firma': 'Firma Tanımları',
   '/firma/ayarlar/kullanicilar': 'Kullanıcılar',
   '/firma/ayarlar/roller': 'Roller',
   '/firma/yetkisiz': 'Yetkisiz Erişim',
@@ -65,7 +64,7 @@ function baslikAl(pathname: string): string {
     return 'Rol Yetkileri'
   }
   if (pathname === '/firma/ayarlar') {
-    return 'Firma Bilgisi'
+    return 'Firma Tanımları'
   }
   if (pathname === '/firma/cari/yeni') {
     return 'Yeni Cari'
@@ -250,7 +249,8 @@ function FirmaLayout() {
         ikon: <IkonAyar />,
         aktifOnEk: '/firma/ayarlar',
         altMenuler: [
-          { yol: '/firma/ayarlar/firma', etiket: 'Firma Bilgisi' },
+          { yol: '/firma/ayarlar/firma', etiket: 'Firma Tanımları' },
+          { yol: '/firma/ayarlar/muhasebe', etiket: 'Muhasebe Entegrasyonu' },
           { yol: '/firma/ayarlar/kullanicilar', etiket: 'Kullanıcılar' },
           { yol: '/firma/ayarlar/roller', etiket: 'Roller' },
         ],
@@ -295,29 +295,15 @@ function FirmaLayout() {
             </div>
           )}
 
-          <Dropdown
-            ariaLabel="Profil menüsü"
-            hizalama="right"
-            hamMi
-            tetikleyici={
-              <span
-                className="ax-topbar__profil"
-                title={oturum?.Email ?? oturum?.KullaniciAdi ?? ''}
-              >
-                <Avatar ad={oturum?.AdSoyad || oturum?.KullaniciAdi || 'Kullanıcı'} size="sm" />
-                <span className="ax-topbar__aksiyon-metin">
-                  {oturum?.AdSoyad || oturum?.KullaniciAdi || 'Profil'}
-                </span>
-              </span>
-            }
-            ogeler={[
-              {
-                id: 'gorunum',
-                label: 'Görünüm Tercihi',
-                onClick: () => navigate('/firma/profil/gorunum'),
-              },
-            ]}
-          />
+          <span
+            className="ax-topbar__profil"
+            title={oturum?.Email ?? oturum?.KullaniciAdi ?? ''}
+          >
+            <Avatar ad={oturum?.AdSoyad || oturum?.KullaniciAdi || 'Kullanıcı'} size="sm" />
+            <span className="ax-topbar__aksiyon-metin">
+              {oturum?.AdSoyad || oturum?.KullaniciAdi || 'Profil'}
+            </span>
+          </span>
 
           <Button
             variant="secondary"

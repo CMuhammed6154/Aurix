@@ -2859,6 +2859,20 @@
   overflow-x: auto;
 }
 
+.ax-urun-gorsel__onizleme {
+  display: grid;
+  gap: var(--ax-space-2);
+  max-width: 240px;
+}
+
+.ax-urun-gorsel__onizleme img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--ax-radius-md);
+  border: 1px solid var(--ax-color-border);
+}
+
 .ax-urun-detay-baslik {
   display: flex;
   flex-wrap: wrap;

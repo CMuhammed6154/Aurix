@@ -1061,6 +1061,34 @@ CREATE INDEX IF NOT EXISTS "IX_UrunTas_UrunId"
 CREATE INDEX IF NOT EXISTS "IX_UrunTas_TasId"
     ON "UrunTas" ("TasId");
 
+-- Taş dışı bileşenler (C9) — API: FirmaMigrasyonKayitDefteri 103_UrunKuyumcuKartiVeBilesenler
+CREATE TABLE IF NOT EXISTS "UrunBilesen"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "UrunId" INTEGER NOT NULL,
+    "BilesenTuru" VARCHAR(30) NOT NULL,
+    "Aciklama" VARCHAR(500) NOT NULL DEFAULT '',
+    "Agirlik" NUMERIC(18, 4) NULL,
+    "Adet" INTEGER NOT NULL DEFAULT 1,
+    "BirimId" INTEGER NULL,
+    "BirimMaliyet" NUMERIC(18, 4) NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_UrunBilesen_Urun" FOREIGN KEY ("UrunId")
+        REFERENCES "Urun" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_UrunBilesen_Birim" FOREIGN KEY ("BirimId")
+        REFERENCES "Birim" ("Id") ON DELETE SET NULL,
+    CONSTRAINT "CK_UrunBilesen_Adet" CHECK ("Adet" >= 1),
+    CONSTRAINT "CK_UrunBilesen_Agirlik" CHECK ("Agirlik" IS NULL OR "Agirlik" >= 0),
+    CONSTRAINT "CK_UrunBilesen_BirimMaliyet" CHECK ("BirimMaliyet" IS NULL OR "BirimMaliyet" >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS "IX_UrunBilesen_UrunId"
+    ON "UrunBilesen" ("UrunId");
+CREATE INDEX IF NOT EXISTS "IX_UrunBilesen_FirmaId_AktifMi"
+    ON "UrunBilesen" ("FirmaId", "AktifMi");
+
 -- Sertifika (V1.2) — API: FirmaMigrasyonKayitDefteri 021_UrunSertifika
 -- Ürün alt kaydı; SubeId yoktur. Dosya içeriği Merkez DosyaBilgileri (DosyaId).
 CREATE TABLE IF NOT EXISTS "UrunSertifika"
@@ -1598,6 +1626,52 @@ CREATE UNIQUE INDEX IF NOT EXISTS "IX_MuhasebeGonderimKaydi_Hareket"
     ON "MuhasebeGonderimKaydi" ("HareketTipi", "HareketId");
 CREATE INDEX IF NOT EXISTS "IX_MuhasebeGonderimKaydi_FirmaId_Durum"
     ON "MuhasebeGonderimKaydi" ("FirmaId", "Durum");
+
+-- C7 — Fiyat listeleri ve fiyatlandırma politikaları (eşdeğer: 102_FiyatListesiVeFiyatlandirmaPolitikalari)
+CREATE TABLE IF NOT EXISTS "FiyatListesi"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INT NOT NULL,
+    "Ad" VARCHAR(150) NOT NULL,
+    "Aciklama" TEXT NOT NULL DEFAULT '',
+    "ParaBirimi" VARCHAR(10) NOT NULL DEFAULT 'TRY',
+    "BaslangicTarihi" TIMESTAMP NULL,
+    "BitisTarihi" TIMESTAMP NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "VarsayilanMi" BOOLEAN NOT NULL DEFAULT FALSE,
+    "FiyatlandirmaYontemi" VARCHAR(30) NOT NULL DEFAULT 'Sabit',
+    "FiyatlandirmaDegeri" NUMERIC(18,4) NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_FiyatListesi_FirmaId_Ad"
+    ON "FiyatListesi" ("FirmaId", LOWER("Ad"));
+CREATE INDEX IF NOT EXISTS "IX_FiyatListesi_FirmaId_AktifMi" ON "FiyatListesi" ("FirmaId", "AktifMi");
+CREATE INDEX IF NOT EXISTS "IX_FiyatListesi_FirmaId_VarsayilanMi" ON "FiyatListesi" ("FirmaId", "VarsayilanMi");
+
+CREATE TABLE IF NOT EXISTS "FiyatListesiUrun"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INT NOT NULL,
+    "FiyatListesiId" INT NOT NULL,
+    "UrunId" INT NOT NULL,
+    "SabitSatisFiyati" NUMERIC(18,4) NULL,
+    "KarOrani" NUMERIC(9,4) NULL,
+    "KarTutari" NUMERIC(18,4) NULL,
+    "IscilikTutari" NUMERIC(18,4) NULL,
+    "BaslangicTarihi" TIMESTAMP NULL,
+    "BitisTarihi" TIMESTAMP NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_FiyatListesiUrun_FiyatListesi" FOREIGN KEY ("FiyatListesiId")
+        REFERENCES "FiyatListesi" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_FiyatListesiUrun_Urun" FOREIGN KEY ("UrunId")
+        REFERENCES "Urun" ("Id") ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_FiyatListesiUrun_Liste_Urun"
+    ON "FiyatListesiUrun" ("FiyatListesiId", "UrunId");
+CREATE INDEX IF NOT EXISTS "IX_FiyatListesiUrun_FirmaId" ON "FiyatListesiUrun" ("FirmaId");
 
 
 
@@ -2410,3 +2484,210 @@ DROP INDEX IF EXISTS "IX_Cari_EntegrasyonDurumu";
 ALTER TABLE "Cari" DROP COLUMN IF EXISTS "MuhasebeKodu";
 ALTER TABLE "Cari" DROP COLUMN IF EXISTS "DisSistemId";
 ALTER TABLE "Cari" DROP COLUMN IF EXISTS "EntegrasyonDurumu";
+
+-- Ürün maliyet/fiyatlandırma (eşdeğer: 098_UrunMaliyetFiyatlandirma)
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "TasMaliyeti" NUMERIC(18, 2) NOT NULL DEFAULT 0;
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "DigerMaliyet" NUMERIC(18, 2) NOT NULL DEFAULT 0;
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "SatisFiyatiTipi" VARCHAR(20) NOT NULL DEFAULT 'Sabit';
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "SatisFiyatiDegeri" NUMERIC(18, 4) NULL;
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "GuncelSatisFiyati" NUMERIC(18, 2) NULL;
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "GuncelMaliyet" NUMERIC(18, 2) NULL;
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "FiyatGuncellemeTarihi" TIMESTAMP NULL;
+DO $urun_fiyat_tipi_ck$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'CK_Urun_SatisFiyatiTipi') THEN
+        ALTER TABLE "Urun" ADD CONSTRAINT "CK_Urun_SatisFiyatiTipi"
+            CHECK ("SatisFiyatiTipi" IN ('Otomatik', 'Sabit', 'MaliyetYuzdeKar', 'MaliyetSabitKar'));
+    END IF;
+END
+$urun_fiyat_tipi_ck$;
+
+CREATE TABLE IF NOT EXISTS "UrunFiyatGecmisi"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "UrunId" INTEGER NOT NULL,
+    "SatisFiyatiTipi" VARCHAR(20) NOT NULL,
+    "EskiMaliyet" NUMERIC(18, 2) NULL,
+    "YeniMaliyet" NUMERIC(18, 2) NULL,
+    "EskiSatisFiyati" NUMERIC(18, 2) NULL,
+    "YeniSatisFiyati" NUMERIC(18, 2) NULL,
+    "Kaynak" VARCHAR(20) NOT NULL DEFAULT 'Manuel',
+    "OlusturanKullaniciId" INTEGER NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_UrunFiyatGecmisi_Urun" FOREIGN KEY ("UrunId") REFERENCES "Urun" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_UrunFiyatGecmisi_OlusturanKullanici" FOREIGN KEY ("OlusturanKullaniciId") REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "CK_UrunFiyatGecmisi_Kaynak" CHECK ("Kaynak" IN ('Manuel', 'Otomatik', 'TopluGuncelleme'))
+);
+CREATE INDEX IF NOT EXISTS "IX_UrunFiyatGecmisi_FirmaId_UrunId_OlusturmaTarihi"
+    ON "UrunFiyatGecmisi" ("FirmaId", "UrunId", "OlusturmaTarihi" DESC);
+
+-- Ürün ağırlık bileşenleri ve fire (eşdeğer: 099_UrunAgirlikBilesenleriVeFire)
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "BrutGram" NUMERIC(18, 4) NULL;
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "TasGram" NUMERIC(18, 4) NULL;
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "DigerBilesenGram" NUMERIC(18, 4) NULL;
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "FireHesapTipi" VARCHAR(20) NOT NULL DEFAULT 'Yok';
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "FireDegeri" NUMERIC(18, 4) NULL;
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "FireAsamasi" VARCHAR(20) NOT NULL DEFAULT 'Yok';
+DO $urun_fire_tipi_ck$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'CK_Urun_FireHesapTipi') THEN
+        ALTER TABLE "Urun" ADD CONSTRAINT "CK_Urun_FireHesapTipi"
+            CHECK ("FireHesapTipi" IN ('Yok', 'Yuzde', 'GramBazli', 'Islem'));
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'CK_Urun_FireAsamasi') THEN
+        ALTER TABLE "Urun" ADD CONSTRAINT "CK_Urun_FireAsamasi"
+            CHECK ("FireAsamasi" IN ('Yok', 'Alis', 'Uretim', 'Stok', 'Maliyet', 'Satis'));
+    END IF;
+END
+$urun_fire_tipi_ck$;
+
+-- Ayar: Açıklama/Varsayılan + eksik standart ayarlar (eşdeğer: 100_AyarAciklamaVarsayilanVeStandartlar)
+ALTER TABLE "Ayar" ADD COLUMN IF NOT EXISTS "Aciklama" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "Ayar" ADD COLUMN IF NOT EXISTS "VarsayilanMi" BOOLEAN NOT NULL DEFAULT FALSE;
+INSERT INTO "Ayar" ("FirmaId", "MadenId", "Kod", "Ad", "Milyem", "AktifMi", "OlusturmaTarihi")
+SELECT m."FirmaId", m."Id", v."Kod", v."Ad", v."Milyem", TRUE, NOW()
+FROM "Maden" m
+INNER JOIN (VALUES
+    ('AU', '8', '8 Ayar', 0.333000),
+    ('AU', '9', '9 Ayar', 0.375000),
+    ('AU', '10', '10 Ayar', 0.417000),
+    ('AU', '21', '21 Ayar', 0.875000)
+) AS v("MadenKod", "Kod", "Ad", "Milyem") ON m."Kod" = v."MadenKod"
+WHERE NOT EXISTS (
+    SELECT 1 FROM "Ayar" a WHERE a."FirmaId" = m."FirmaId" AND a."MadenId" = m."Id" AND a."Kod" = v."Kod"
+);
+
+-- Alış/Satış kalemi hesaplama anlık görüntüsü (eşdeğer: 101_SatisAlisKalemHesaplamaAnlikGoruntusu)
+ALTER TABLE "AlisKalem" ADD COLUMN IF NOT EXISTS "AyarId" INT NULL;
+ALTER TABLE "AlisKalem" ADD COLUMN IF NOT EXISTS "Milyem" NUMERIC(18,6) NULL;
+ALTER TABLE "AlisKalem" ADD COLUMN IF NOT EXISTS "BrutGram" NUMERIC(18,4) NULL;
+ALTER TABLE "AlisKalem" ADD COLUMN IF NOT EXISTS "TasGram" NUMERIC(18,4) NULL;
+ALTER TABLE "AlisKalem" ADD COLUMN IF NOT EXISTS "FireMiktari" NUMERIC(18,4) NULL;
+ALTER TABLE "AlisKalem" ADD COLUMN IF NOT EXISTS "AltinKuru" NUMERIC(18,4) NULL;
+ALTER TABLE "AlisKalem" ADD COLUMN IF NOT EXISTS "DovizKuru" NUMERIC(18,4) NULL;
+
+ALTER TABLE "SatisKalem" ADD COLUMN IF NOT EXISTS "TasMaliyeti" NUMERIC(18,2) NOT NULL DEFAULT 0;
+ALTER TABLE "SatisKalem" ADD COLUMN IF NOT EXISTS "DigerMaliyet" NUMERIC(18,2) NOT NULL DEFAULT 0;
+ALTER TABLE "SatisKalem" ADD COLUMN IF NOT EXISTS "AyarId" INT NULL;
+ALTER TABLE "SatisKalem" ADD COLUMN IF NOT EXISTS "Milyem" NUMERIC(18,6) NULL;
+ALTER TABLE "SatisKalem" ADD COLUMN IF NOT EXISTS "BrutGram" NUMERIC(18,4) NULL;
+ALTER TABLE "SatisKalem" ADD COLUMN IF NOT EXISTS "TasGram" NUMERIC(18,4) NULL;
+ALTER TABLE "SatisKalem" ADD COLUMN IF NOT EXISTS "FireMiktari" NUMERIC(18,4) NULL;
+ALTER TABLE "SatisKalem" ADD COLUMN IF NOT EXISTS "AltinKuru" NUMERIC(18,4) NULL;
+ALTER TABLE "SatisKalem" ADD COLUMN IF NOT EXISTS "DovizKuru" NUMERIC(18,4) NULL;
+
+DO $aliskalem_ayarid_fk$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'FK_AlisKalem_Ayar') THEN
+        ALTER TABLE "AlisKalem"
+            ADD CONSTRAINT "FK_AlisKalem_Ayar" FOREIGN KEY ("AyarId") REFERENCES "Ayar" ("Id") ON DELETE SET NULL;
+    END IF;
+END
+$aliskalem_ayarid_fk$;
+
+DO $satiskalem_ayarid_fk$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'FK_SatisKalem_Ayar') THEN
+        ALTER TABLE "SatisKalem"
+            ADD CONSTRAINT "FK_SatisKalem_Ayar" FOREIGN KEY ("AyarId") REFERENCES "Ayar" ("Id") ON DELETE SET NULL;
+    END IF;
+END
+$satiskalem_ayarid_fk$;
+
+-- Cari/Şube fiyat listesi ataması (eşdeğer: 102_FiyatListesiVeFiyatlandirmaPolitikalari)
+ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "FiyatListesiId" INT NULL;
+ALTER TABLE "Cari" ADD COLUMN IF NOT EXISTS "OzelIndirimOrani" NUMERIC(5,2) NULL;
+ALTER TABLE "Subeler" ADD COLUMN IF NOT EXISTS "VarsayilanFiyatListesiId" INT NULL;
+
+DO $cari_fiyatlistesi_fk$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'FK_Cari_FiyatListesi') THEN
+        ALTER TABLE "Cari"
+            ADD CONSTRAINT "FK_Cari_FiyatListesi" FOREIGN KEY ("FiyatListesiId")
+            REFERENCES "FiyatListesi" ("Id") ON DELETE SET NULL;
+    END IF;
+END
+$cari_fiyatlistesi_fk$;
+
+DO $subeler_fiyatlistesi_fk$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'FK_Subeler_FiyatListesi') THEN
+        ALTER TABLE "Subeler"
+            ADD CONSTRAINT "FK_Subeler_FiyatListesi" FOREIGN KEY ("VarsayilanFiyatListesiId")
+            REFERENCES "FiyatListesi" ("Id") ON DELETE SET NULL;
+    END IF;
+END
+$subeler_fiyatlistesi_fk$;
+
+-- C9 — Profesyonel kuyumcu ürün kartı: kategori/varyant/görsel + taş birim maliyeti (eşdeğer: 103_UrunKuyumcuKartiVeBilesenler)
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "KategoriId" INTEGER NULL;
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "Model" VARCHAR(150) NOT NULL DEFAULT '';
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "Koleksiyon" VARCHAR(150) NOT NULL DEFAULT '';
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "Uretici" VARCHAR(150) NOT NULL DEFAULT '';
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "GorselDosyaId" UUID NULL;
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "GorselAdi" VARCHAR(255) NOT NULL DEFAULT '';
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "AnaUrunId" INTEGER NULL;
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "VaryantEtiketi" VARCHAR(100) NOT NULL DEFAULT '';
+
+DO $urun_kategori_fk$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'FK_Urun_Kategori') THEN
+        ALTER TABLE "Urun"
+            ADD CONSTRAINT "FK_Urun_Kategori" FOREIGN KEY ("KategoriId")
+            REFERENCES "UrunGrubu" ("Id") ON DELETE SET NULL;
+    END IF;
+END
+$urun_kategori_fk$;
+
+DO $urun_anaurun_fk$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'FK_Urun_AnaUrun') THEN
+        ALTER TABLE "Urun"
+            ADD CONSTRAINT "FK_Urun_AnaUrun" FOREIGN KEY ("AnaUrunId")
+            REFERENCES "Urun" ("Id") ON DELETE SET NULL;
+    END IF;
+END
+$urun_anaurun_fk$;
+
+CREATE INDEX IF NOT EXISTS "IX_Urun_KategoriId" ON "Urun" ("KategoriId");
+CREATE INDEX IF NOT EXISTS "IX_Urun_AnaUrunId" ON "Urun" ("AnaUrunId");
+
+ALTER TABLE "UrunTas" ADD COLUMN IF NOT EXISTS "BirimMaliyet" NUMERIC(18, 4) NULL;
+
+DO $urun_tas_birimmaliyet_ck$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'CK_UrunTas_BirimMaliyet') THEN
+        ALTER TABLE "UrunTas"
+            ADD CONSTRAINT "CK_UrunTas_BirimMaliyet"
+            CHECK ("BirimMaliyet" IS NULL OR "BirimMaliyet" >= 0);
+    END IF;
+END
+$urun_tas_birimmaliyet_ck$;
+
+INSERT INTO "Tas" ("FirmaId", "Kod", "Ad", "AktifMi", "OlusturmaTarihi")
+SELECT DISTINCT t."FirmaId", 'DIGER', 'Diğer Değerli Taş', TRUE, NOW()
+FROM "Tas" t
+WHERE NOT EXISTS (
+    SELECT 1 FROM "Tas" t2
+    WHERE t2."FirmaId" = t."FirmaId" AND t2."Kod" = 'DIGER'
+);
+
+INSERT INTO "UrunGrubu" ("FirmaId", "UstGrupId", "Kod", "Ad", "SiraNo", "AktifMi", "OlusturmaTarihi")
+SELECT DISTINCT b."FirmaId", NULL, v."Kod", v."Ad", v."SiraNo", TRUE, NOW()
+FROM "Birim" b
+CROSS JOIN (VALUES
+    ('YUZUK', 'Yüzük', 1),
+    ('KOLYE', 'Kolye', 2),
+    ('BILEKLIK', 'Bileklik', 3),
+    ('BILEZIK', 'Bilezik', 4),
+    ('KUPE', 'Küpe', 5),
+    ('ZINCIR', 'Zincir', 6),
+    ('SET', 'Set', 7),
+    ('ALYANS', 'Alyans', 8),
+    ('DIGER', 'Diğer', 9)
+) AS v("Kod", "Ad", "SiraNo")
+WHERE NOT EXISTS (
+    SELECT 1 FROM "UrunGrubu" g
+    WHERE g."FirmaId" = b."FirmaId" AND g."UstGrupId" IS NULL AND g."Kod" = v."Kod"
+);

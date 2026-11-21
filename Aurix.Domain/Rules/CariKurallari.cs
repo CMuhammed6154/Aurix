@@ -158,7 +158,7 @@ public static class CariKurallari
         }
     }
 
-    public static void TicariAlanlariDogrula(decimal? riskLimiti, int? vadeGun)
+    public static void TicariAlanlariDogrula(decimal? riskLimiti, int? vadeGun, decimal? ozelIndirimOrani = null)
     {
         if (riskLimiti is < 0)
         {
@@ -169,6 +169,11 @@ public static class CariKurallari
         {
             throw new DomainDogrulamaException(
                 $"Vade gün 0–{VadeGunMax} aralığında olmalıdır.");
+        }
+
+        if (ozelIndirimOrani is < 0 or > 100)
+        {
+            throw new DomainDogrulamaException("Özel indirim oranı 0-100 aralığında olmalıdır.");
         }
     }
 

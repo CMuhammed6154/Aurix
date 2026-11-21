@@ -33,6 +33,7 @@ function CariForm() {
         kaydediliyor={f.kaydediliyor}
         hata={f.hata}
         gruplar={f.gruplar}
+        fiyatListeleri={f.fiyatListeleri}
         onAlan={f.alanGuncelle}
         onSubmit={(e) => void f.kaydet(e)}
         onIptal={f.iptal}

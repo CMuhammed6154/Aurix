@@ -113,6 +113,8 @@ function CariGenelBilgi({ cari }: Props) {
           <CardBody>
             <div className="ax-info-grid">
               {satir('Cari Grubu', cari.CariGrubuAdi || cari.CariGrubu)}
+              {satir('Fiyat Listesi', cari.FiyatListesiAdi)}
+              {satir('Özel İndirim Oranı', cari.OzelIndirimOrani != null ? `%${cari.OzelIndirimOrani}` : null)}
               {satir('Özel Kod 1', cari.OzelKod1)}
               {satir('Özel Kod 2', cari.OzelKod2)}
             </div>

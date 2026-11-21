@@ -50,6 +50,11 @@ export type Cari = {
   OzelKod2: string
   RiskLimiti?: number | null
   VadeGun?: number | null
+  /** Müşteriye atanmış fiyat listesi (C7) — boş/null ise standart fiyatlandırma kullanılır. */
+  FiyatListesiId?: number | null
+  FiyatListesiAdi?: string | null
+  /** Müşteriye özel indirim oranı (%, 0-100) — C7. */
+  OzelIndirimOrani?: number | null
   Aciklama: string
   AktifMi: boolean
   OlusturanKullaniciId: number
@@ -137,6 +142,8 @@ export type CariOlustur = {
   OzelKod2?: string
   RiskLimiti?: number | null
   VadeGun?: number | null
+  FiyatListesiId?: number | null
+  OzelIndirimOrani?: number | null
   Aciklama?: string
 }
 

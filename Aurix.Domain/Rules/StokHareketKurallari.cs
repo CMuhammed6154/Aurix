@@ -17,33 +17,9 @@ public static class StokHareketKurallari
         }
     }
 
-    public static void HareketMiktarlariniDogrula(decimal miktar, decimal? gram, decimal? hasGram)
-    {
-        if (miktar <= 0)
-        {
-            throw new DomainDogrulamaException("Hareket miktarı sıfırdan büyük olmalıdır.");
-        }
-
-        if (gram is < 0)
-        {
-            throw new DomainDogrulamaException("Hareket gram değeri negatif olamaz.");
-        }
-
-        if (hasGram is < 0)
-        {
-            throw new DomainDogrulamaException("Hareket has gram değeri negatif olamaz.");
-        }
-
-        if (hasGram.HasValue && !gram.HasValue)
-        {
-            throw new DomainDogrulamaException("Has gram girildiğinde gram zorunludur.");
-        }
-
-        if (gram.HasValue && hasGram.HasValue && hasGram.Value > gram.Value)
-        {
-            throw new DomainDogrulamaException("Has gram, gram değerinden büyük olamaz.");
-        }
-    }
+    /// <summary>Merkezi hesaplama motoruna (C1) devreder — bkz. <see cref="KuyumculukHesapKurallari"/>.</summary>
+    public static void HareketMiktarlariniDogrula(decimal miktar, decimal? gram, decimal? hasGram) =>
+        KuyumculukHesapKurallari.KalemGramHasDogrula(miktar, gram, hasGram);
 
     /// <summary>
     /// Belge kaleminde gram yoksa, ürün kartındaki birim gram × miktar ile tamamlanır.

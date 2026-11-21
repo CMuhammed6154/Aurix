@@ -28,6 +28,10 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
     private const string IslemTasGuncelle = "UrunTasGuncelle";
     private const string IslemTasSil = "UrunTasSil";
     private const string IslemTasDegistir = "UrunTasDegistir";
+    private const string IslemBilesenEkle = "UrunBilesenEkle";
+    private const string IslemBilesenGuncelle = "UrunBilesenGuncelle";
+    private const string IslemBilesenSil = "UrunBilesenSil";
+    private const string IslemBilesenDegistir = "UrunBilesenDegistir";
     private const string IslemSertifikaEkle = "UrunSertifikaEkle";
     private const string IslemSertifikaGuncelle = "UrunSertifikaGuncelle";
     private const string IslemSertifikaPasif = "UrunSertifikaPasif";
@@ -37,9 +41,14 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
     private const string UrunKolonlari =
         """
         "Id", "FirmaId", "UrunNo", "UrunAdi", "UrunTipi",
-        "UrunGrubuId", "MarkaId", "BirimId", "MadenId", "AyarId",
-        "Gram", "HasGram", "IscilikTuru", "IscilikTutari",
-        "Aciklama",
+        "UrunGrubuId", "KategoriId", "MarkaId", "BirimId", "MadenId", "AyarId",
+        "Gram", "HasGram", "BrutGram", "TasGram", "DigerBilesenGram",
+        "IscilikTuru", "IscilikTutari",
+        "FireHesapTipi", "FireDegeri", "FireAsamasi",
+        "TasMaliyeti", "DigerMaliyet", "SatisFiyatiTipi", "SatisFiyatiDegeri",
+        "GuncelSatisFiyati", "GuncelMaliyet", "FiyatGuncellemeTarihi",
+        "Aciklama", "Model", "Koleksiyon", "Uretici", "GorselDosyaId", "GorselAdi",
+        "AnaUrunId", "VaryantEtiketi",
         "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi",
         "GuncelleyenKullaniciId", "GuncellemeTarihi"
         """;
@@ -47,9 +56,14 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
     private const string UrunKolonlariAlias =
         """
         u."Id", u."FirmaId", u."UrunNo", u."UrunAdi", u."UrunTipi",
-        u."UrunGrubuId", u."MarkaId", u."BirimId", u."MadenId", u."AyarId",
-        u."Gram", u."HasGram", u."IscilikTuru", u."IscilikTutari",
-        u."Aciklama",
+        u."UrunGrubuId", u."KategoriId", u."MarkaId", u."BirimId", u."MadenId", u."AyarId",
+        u."Gram", u."HasGram", u."BrutGram", u."TasGram", u."DigerBilesenGram",
+        u."IscilikTuru", u."IscilikTutari",
+        u."FireHesapTipi", u."FireDegeri", u."FireAsamasi",
+        u."TasMaliyeti", u."DigerMaliyet", u."SatisFiyatiTipi", u."SatisFiyatiDegeri",
+        u."GuncelSatisFiyati", u."GuncelMaliyet", u."FiyatGuncellemeTarihi",
+        u."Aciklama", u."Model", u."Koleksiyon", u."Uretici", u."GorselDosyaId", u."GorselAdi",
+        u."AnaUrunId", u."VaryantEtiketi",
         u."AktifMi", u."OlusturanKullaniciId", u."OlusturmaTarihi",
         u."GuncelleyenKullaniciId", u."GuncellemeTarihi"
         """;
@@ -70,8 +84,10 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
         string? urunAdi = null,
         string? urunTipi = null,
         int? urunGrubuId = null,
+        int? kategoriId = null,
         int? madenId = null,
         int? ayarId = null,
+        string? barkod = null,
         bool? aktifMi = true,
         int limit = 50,
         int offset = 0,
@@ -83,6 +99,7 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
         var aramaMetin = NormalizeArama(arama);
         var noMetin = NormalizeArama(urunNo);
         var adiMetin = NormalizeArama(urunAdi);
+        var barkodMetin = NormalizeArama(barkod);
         var tip = string.IsNullOrWhiteSpace(urunTipi) ? null : urunTipi.Trim();
 
         await using var oturum = await OturumAcAsync(iptalToken);
@@ -93,10 +110,20 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
               AND (@aktifMi IS NULL OR u."AktifMi" = @aktifMi)
               AND (@urunTipi IS NULL OR u."UrunTipi" = @urunTipi)
               AND (@urunGrubuId IS NULL OR u."UrunGrubuId" = @urunGrubuId)
+              AND (@kategoriId IS NULL OR u."KategoriId" = @kategoriId)
               AND (@madenId IS NULL OR u."MadenId" = @madenId)
               AND (@ayarId IS NULL OR u."AyarId" = @ayarId)
               AND (@urunNo IS NULL OR u."UrunNo" ILIKE @urunNo)
               AND (@urunAdi IS NULL OR u."UrunAdi" ILIKE @urunAdi)
+              AND (
+                    @barkod IS NULL
+                    OR EXISTS (
+                        SELECT 1 FROM "UrunBarkod" bk
+                        WHERE bk."UrunId" = u."Id"
+                          AND bk."FirmaId" = @firmaId
+                          AND bk."Barkod" ILIKE @barkod
+                    )
+                  )
               AND (
                     @arama IS NULL
                     OR u."UrunNo" ILIKE @arama
@@ -116,10 +143,12 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
             aktifMi,
             urunTipi = tip,
             urunGrubuId,
+            kategoriId,
             madenId,
             ayarId,
             urunNo = noMetin,
             urunAdi = adiMetin,
+            barkod = barkodMetin,
             arama = aramaMetin,
             limit = lim,
             offset = off
@@ -194,6 +223,24 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
             iptalToken);
     }
 
+    public async Task<IReadOnlyList<Urun>> VaryantlariGetirAsync(
+        int firmaId, int anaUrunId, CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (anaUrunId <= 0) return Array.Empty<Urun>();
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SorgulaAsync<Urun>(
+            $"""
+            SELECT {UrunKolonlari}
+            FROM "Urun"
+            WHERE "FirmaId" = @firmaId AND "AnaUrunId" = @anaUrunId
+            ORDER BY "UrunNo"
+            """,
+            new { firmaId, anaUrunId },
+            iptalToken);
+    }
+
     public async Task<string> SonrakiUrunNoUretAsync(
         int firmaId,
         CancellationToken iptalToken = default)
@@ -255,17 +302,25 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                     INSERT INTO "Urun"
                     (
                         "FirmaId", "UrunNo", "UrunAdi", "UrunTipi",
-                        "UrunGrubuId", "MarkaId", "BirimId", "MadenId", "AyarId",
-                        "Gram", "HasGram", "IscilikTuru", "IscilikTutari",
-                        "Aciklama",
+                        "UrunGrubuId", "KategoriId", "MarkaId", "BirimId", "MadenId", "AyarId",
+                        "Gram", "HasGram", "BrutGram", "TasGram", "DigerBilesenGram",
+                        "IscilikTuru", "IscilikTutari",
+                        "FireHesapTipi", "FireDegeri", "FireAsamasi",
+                        "TasMaliyeti", "DigerMaliyet", "SatisFiyatiTipi", "SatisFiyatiDegeri",
+                        "Aciklama", "Model", "Koleksiyon", "Uretici", "GorselDosyaId", "GorselAdi",
+                        "AnaUrunId", "VaryantEtiketi",
                         "AktifMi", "OlusturanKullaniciId", "OlusturmaTarihi"
                     )
                     VALUES
                     (
                         @FirmaId, @UrunNo, @UrunAdi, @UrunTipi,
-                        @UrunGrubuId, @MarkaId, @BirimId, @MadenId, @AyarId,
-                        @Gram, @HasGram, @IscilikTuru, @IscilikTutari,
-                        @Aciklama,
+                        @UrunGrubuId, @KategoriId, @MarkaId, @BirimId, @MadenId, @AyarId,
+                        @Gram, @HasGram, @BrutGram, @TasGram, @DigerBilesenGram,
+                        @IscilikTuru, @IscilikTutari,
+                        @FireHesapTipi, @FireDegeri, @FireAsamasi,
+                        @TasMaliyeti, @DigerMaliyet, @SatisFiyatiTipi, @SatisFiyatiDegeri,
+                        @Aciklama, @Model, @Koleksiyon, @Uretici, @GorselDosyaId, @GorselAdi,
+                        @AnaUrunId, @VaryantEtiketi,
                         @AktifMi, @OlusturanKullaniciId, COALESCE(@OlusturmaTarihi, NOW())
                     )
                     RETURNING "Id"
@@ -277,15 +332,33 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                         urun.UrunAdi,
                         urun.UrunTipi,
                         urun.UrunGrubuId,
+                        urun.KategoriId,
                         urun.MarkaId,
                         urun.BirimId,
                         urun.MadenId,
                         urun.AyarId,
                         urun.Gram,
                         urun.HasGram,
+                        urun.BrutGram,
+                        urun.TasGram,
+                        urun.DigerBilesenGram,
                         urun.IscilikTuru,
                         urun.IscilikTutari,
+                        urun.FireHesapTipi,
+                        urun.FireDegeri,
+                        urun.FireAsamasi,
+                        urun.TasMaliyeti,
+                        urun.DigerMaliyet,
+                        urun.SatisFiyatiTipi,
+                        urun.SatisFiyatiDegeri,
                         urun.Aciklama,
+                        urun.Model,
+                        urun.Koleksiyon,
+                        urun.Uretici,
+                        urun.GorselDosyaId,
+                        urun.GorselAdi,
+                        urun.AnaUrunId,
+                        urun.VaryantEtiketi,
                         urun.AktifMi,
                         urun.OlusturanKullaniciId,
                         urun.OlusturmaTarihi
@@ -317,15 +390,33 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                     SET "UrunAdi" = @UrunAdi,
                         "UrunTipi" = @UrunTipi,
                         "UrunGrubuId" = @UrunGrubuId,
+                        "KategoriId" = @KategoriId,
                         "MarkaId" = @MarkaId,
                         "BirimId" = @BirimId,
                         "MadenId" = @MadenId,
                         "AyarId" = @AyarId,
                         "Gram" = @Gram,
                         "HasGram" = @HasGram,
+                        "BrutGram" = @BrutGram,
+                        "TasGram" = @TasGram,
+                        "DigerBilesenGram" = @DigerBilesenGram,
                         "IscilikTuru" = @IscilikTuru,
                         "IscilikTutari" = @IscilikTutari,
+                        "FireHesapTipi" = @FireHesapTipi,
+                        "FireDegeri" = @FireDegeri,
+                        "FireAsamasi" = @FireAsamasi,
+                        "TasMaliyeti" = @TasMaliyeti,
+                        "DigerMaliyet" = @DigerMaliyet,
+                        "SatisFiyatiTipi" = @SatisFiyatiTipi,
+                        "SatisFiyatiDegeri" = @SatisFiyatiDegeri,
                         "Aciklama" = @Aciklama,
+                        "Model" = @Model,
+                        "Koleksiyon" = @Koleksiyon,
+                        "Uretici" = @Uretici,
+                        "GorselDosyaId" = @GorselDosyaId,
+                        "GorselAdi" = @GorselAdi,
+                        "AnaUrunId" = @AnaUrunId,
+                        "VaryantEtiketi" = @VaryantEtiketi,
                         "AktifMi" = @AktifMi,
                         "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
                         "GuncellemeTarihi" = COALESCE(@GuncellemeTarihi, NOW())
@@ -338,15 +429,33 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                         urun.UrunAdi,
                         urun.UrunTipi,
                         urun.UrunGrubuId,
+                        urun.KategoriId,
                         urun.MarkaId,
                         urun.BirimId,
                         urun.MadenId,
                         urun.AyarId,
                         urun.Gram,
                         urun.HasGram,
+                        urun.BrutGram,
+                        urun.TasGram,
+                        urun.DigerBilesenGram,
                         urun.IscilikTuru,
                         urun.IscilikTutari,
+                        urun.FireHesapTipi,
+                        urun.FireDegeri,
+                        urun.FireAsamasi,
+                        urun.TasMaliyeti,
+                        urun.DigerMaliyet,
+                        urun.SatisFiyatiTipi,
+                        urun.SatisFiyatiDegeri,
                         urun.Aciklama,
+                        urun.Model,
+                        urun.Koleksiyon,
+                        urun.Uretici,
+                        urun.GorselDosyaId,
+                        urun.GorselAdi,
+                        urun.AnaUrunId,
+                        urun.VaryantEtiketi,
                         urun.AktifMi,
                         urun.GuncelleyenKullaniciId,
                         urun.GuncellemeTarihi
@@ -356,6 +465,119 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                 return etkilenen > 0;
             },
             iptalToken: iptalToken);
+    }
+
+    public Task<bool> FiyatGuncelleAsync(Urun urun, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(urun);
+        FirmaIdDogrula(urun.FirmaId);
+        if (urun.Id <= 0)
+        {
+            throw new ArgumentException("Ürün Id geçersiz.", nameof(urun));
+        }
+
+        return CalistirIslemAsync(
+            IslemUrunGuncelle,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    UPDATE "Urun"
+                    SET "SatisFiyatiTipi" = @SatisFiyatiTipi,
+                        "SatisFiyatiDegeri" = @SatisFiyatiDegeri,
+                        "GuncelSatisFiyati" = @GuncelSatisFiyati,
+                        "GuncelMaliyet" = @GuncelMaliyet,
+                        "FiyatGuncellemeTarihi" = @FiyatGuncellemeTarihi,
+                        "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
+                        "GuncellemeTarihi" = COALESCE(@GuncellemeTarihi, NOW())
+                    WHERE "Id" = @Id AND "FirmaId" = @FirmaId
+                    """,
+                    new
+                    {
+                        urun.Id,
+                        urun.FirmaId,
+                        urun.SatisFiyatiTipi,
+                        urun.SatisFiyatiDegeri,
+                        urun.GuncelSatisFiyati,
+                        urun.GuncelMaliyet,
+                        urun.FiyatGuncellemeTarihi,
+                        urun.GuncelleyenKullaniciId,
+                        urun.GuncellemeTarihi
+                    },
+                    ct);
+
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public async Task FiyatGecmisiEkleAsync(
+        int firmaId,
+        int urunId,
+        string satisFiyatiTipi,
+        decimal? eskiMaliyet,
+        decimal? yeniMaliyet,
+        decimal? eskiSatisFiyati,
+        decimal? yeniSatisFiyati,
+        string kaynak,
+        int? olusturanKullaniciId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        await oturum.YurutAsync(
+            """
+            INSERT INTO "UrunFiyatGecmisi"
+                ("FirmaId", "UrunId", "SatisFiyatiTipi", "EskiMaliyet", "YeniMaliyet",
+                 "EskiSatisFiyati", "YeniSatisFiyati", "Kaynak", "OlusturanKullaniciId", "OlusturmaTarihi")
+            VALUES
+                (@firmaId, @urunId, @satisFiyatiTipi, @eskiMaliyet, @yeniMaliyet,
+                 @eskiSatisFiyati, @yeniSatisFiyati, @kaynak, @olusturanKullaniciId, NOW())
+            """,
+            new
+            {
+                firmaId, urunId, satisFiyatiTipi, eskiMaliyet, yeniMaliyet,
+                eskiSatisFiyati, yeniSatisFiyati, kaynak, olusturanKullaniciId
+            },
+            iptalToken);
+    }
+
+    public async Task<IReadOnlyList<Aurix.Application.DTOs.UrunFiyatGecmisiDto>> FiyatGecmisiListeleAsync(
+        int firmaId, int urunId, int limit = 50, CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        var lim = limit <= 0 ? 50 : Math.Min(limit, 200);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        var liste = await oturum.SorgulaAsync<Aurix.Application.DTOs.UrunFiyatGecmisiDto>(
+            """
+            SELECT "Id", "UrunId", "SatisFiyatiTipi", "EskiMaliyet", "YeniMaliyet",
+                   "EskiSatisFiyati", "YeniSatisFiyati", "Kaynak", "OlusturanKullaniciId", "OlusturmaTarihi"
+            FROM "UrunFiyatGecmisi"
+            WHERE "FirmaId" = @firmaId AND "UrunId" = @urunId
+            ORDER BY "OlusturmaTarihi" DESC, "Id" DESC
+            LIMIT @lim
+            """,
+            new { firmaId, urunId, lim },
+            iptalToken);
+        return liste.ToList();
+    }
+
+    public async Task<IReadOnlyList<Urun>> OtomatikFiyatliUrunleriGetirAsync(
+        int firmaId, CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        var liste = await oturum.SorgulaAsync<Urun>(
+            $"""
+            SELECT {UrunKolonlari}
+            FROM "Urun"
+            WHERE "FirmaId" = @firmaId
+              AND "AktifMi" = TRUE
+              AND "SatisFiyatiTipi" IN ('Otomatik', 'MaliyetYuzdeKar', 'MaliyetSabitKar')
+            """,
+            new { firmaId },
+            iptalToken);
+        return liste.ToList();
     }
 
     public Task<bool> PasifYapAsync(
@@ -512,6 +734,23 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
             ORDER BY b."BarkodTipi", b."Id"
             """,
             new { firmaId, urunId },
+            iptalToken);
+    }
+
+    public async Task<bool> BarkodVarMiAsync(
+        int firmaId, string barkod, int? haricUrunId = null, CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SkalerAsync<bool>(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM "UrunBarkod"
+                WHERE "FirmaId" = @firmaId AND "Barkod" = @barkod
+                  AND (@haricUrunId IS NULL OR "UrunId" <> @haricUrunId)
+            )
+            """,
+            new { firmaId, barkod, haricUrunId },
             iptalToken);
     }
 
@@ -755,7 +994,7 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
         return await oturum.SorgulaAsync<UrunTas>(
             """
             SELECT t."Id", t."UrunId", t."TasId", t."Adet", t."Karat",
-                   t."Renk", t."Berraklik", t."Kesim", t."Aciklama"
+                   t."Renk", t."Berraklik", t."Kesim", t."Aciklama", t."BirimMaliyet"
             FROM "UrunTas" t
             INNER JOIN "Urun" u ON u."Id" = t."UrunId"
             WHERE t."UrunId" = @urunId AND u."FirmaId" = @firmaId
@@ -783,9 +1022,9 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                 var id = await kapsam.SkalerAsync<int>(
                     """
                     INSERT INTO "UrunTas"
-                        ("UrunId", "TasId", "Adet", "Karat", "Renk", "Berraklik", "Kesim", "Aciklama")
+                        ("UrunId", "TasId", "Adet", "Karat", "Renk", "Berraklik", "Kesim", "Aciklama", "BirimMaliyet")
                     VALUES
-                        (@UrunId, @TasId, @Adet, @Karat, @Renk, @Berraklik, @Kesim, @Aciklama)
+                        (@UrunId, @TasId, @Adet, @Karat, @Renk, @Berraklik, @Kesim, @Aciklama, @BirimMaliyet)
                     RETURNING "Id"
                     """,
                     new
@@ -797,7 +1036,8 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                         urunTas.Renk,
                         urunTas.Berraklik,
                         urunTas.Kesim,
-                        urunTas.Aciklama
+                        urunTas.Aciklama,
+                        urunTas.BirimMaliyet
                     },
                     ct);
 
@@ -833,7 +1073,8 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                         "Renk" = @Renk,
                         "Berraklik" = @Berraklik,
                         "Kesim" = @Kesim,
-                        "Aciklama" = @Aciklama
+                        "Aciklama" = @Aciklama,
+                        "BirimMaliyet" = @BirimMaliyet
                     FROM "Urun" u
                     WHERE t."Id" = @Id
                       AND t."UrunId" = @UrunId
@@ -851,7 +1092,8 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                         urunTas.Renk,
                         urunTas.Berraklik,
                         urunTas.Kesim,
-                        urunTas.Aciklama
+                        urunTas.Aciklama,
+                        urunTas.BirimMaliyet
                     },
                     ct);
                 return etkilenen > 0;
@@ -924,9 +1166,9 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                     await kapsam.YurutAsync(
                         """
                         INSERT INTO "UrunTas"
-                            ("UrunId", "TasId", "Adet", "Karat", "Renk", "Berraklik", "Kesim", "Aciklama")
+                            ("UrunId", "TasId", "Adet", "Karat", "Renk", "Berraklik", "Kesim", "Aciklama", "BirimMaliyet")
                         VALUES
-                            (@UrunId, @TasId, @Adet, @Karat, @Renk, @Berraklik, @Kesim, @Aciklama)
+                            (@UrunId, @TasId, @Adet, @Karat, @Renk, @Berraklik, @Kesim, @Aciklama, @BirimMaliyet)
                         """,
                         new
                         {
@@ -937,7 +1179,222 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
                             satir.Renk,
                             satir.Berraklik,
                             satir.Kesim,
-                            satir.Aciklama
+                            satir.Aciklama,
+                            satir.BirimMaliyet
+                        },
+                        ct);
+                }
+
+                return true;
+            },
+            iptalToken: iptalToken);
+    }
+
+    // —— Taş dışı bileşenler (altın dışı metal / diğer malzeme) ——
+
+    public async Task<IReadOnlyList<UrunBilesen>> BilesenleriGetirAsync(
+        int firmaId,
+        int urunId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SorgulaAsync<UrunBilesen>(
+            """
+            SELECT bl."Id", bl."FirmaId", bl."UrunId", bl."BilesenTuru", bl."Aciklama",
+                   bl."Agirlik", bl."Adet", bl."BirimId", bl."BirimMaliyet",
+                   bl."AktifMi", bl."OlusturmaTarihi"
+            FROM "UrunBilesen" bl
+            INNER JOIN "Urun" u ON u."Id" = bl."UrunId"
+            WHERE bl."UrunId" = @urunId AND u."FirmaId" = @firmaId
+            ORDER BY bl."Id"
+            """,
+            new { firmaId, urunId },
+            iptalToken);
+    }
+
+    public Task<int> BilesenEkleAsync(
+        int firmaId,
+        UrunBilesen bilesen,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(bilesen);
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(bilesen.UrunId);
+
+        return CalistirIslemAsync(
+            IslemBilesenEkle,
+            async (kapsam, ct) =>
+            {
+                await UrunFirmaAidiyetiDogrulaAsync(kapsam, firmaId, bilesen.UrunId, ct);
+
+                var id = await kapsam.SkalerAsync<int>(
+                    """
+                    INSERT INTO "UrunBilesen"
+                        ("FirmaId", "UrunId", "BilesenTuru", "Aciklama", "Agirlik", "Adet",
+                         "BirimId", "BirimMaliyet", "AktifMi", "OlusturmaTarihi")
+                    VALUES
+                        (@FirmaId, @UrunId, @BilesenTuru, @Aciklama, @Agirlik, @Adet,
+                         @BirimId, @BirimMaliyet, @AktifMi, COALESCE(@OlusturmaTarihi, NOW()))
+                    RETURNING "Id"
+                    """,
+                    new
+                    {
+                        bilesen.FirmaId,
+                        bilesen.UrunId,
+                        bilesen.BilesenTuru,
+                        bilesen.Aciklama,
+                        bilesen.Agirlik,
+                        bilesen.Adet,
+                        bilesen.BirimId,
+                        bilesen.BirimMaliyet,
+                        bilesen.AktifMi,
+                        bilesen.OlusturmaTarihi
+                    },
+                    ct);
+
+                bilesen.Id = id;
+                return id;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> BilesenGuncelleAsync(
+        int firmaId,
+        UrunBilesen bilesen,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(bilesen);
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(bilesen.UrunId);
+        if (bilesen.Id <= 0)
+        {
+            throw new ArgumentException("Ürün bileşen Id geçersiz.", nameof(bilesen));
+        }
+
+        return CalistirIslemAsync(
+            IslemBilesenGuncelle,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    UPDATE "UrunBilesen" bl
+                    SET "BilesenTuru" = @BilesenTuru,
+                        "Aciklama" = @Aciklama,
+                        "Agirlik" = @Agirlik,
+                        "Adet" = @Adet,
+                        "BirimId" = @BirimId,
+                        "BirimMaliyet" = @BirimMaliyet,
+                        "AktifMi" = @AktifMi
+                    FROM "Urun" u
+                    WHERE bl."Id" = @Id
+                      AND bl."UrunId" = @UrunId
+                      AND u."Id" = bl."UrunId"
+                      AND u."FirmaId" = @firmaId
+                    """,
+                    new
+                    {
+                        bilesen.Id,
+                        bilesen.UrunId,
+                        firmaId,
+                        bilesen.BilesenTuru,
+                        bilesen.Aciklama,
+                        bilesen.Agirlik,
+                        bilesen.Adet,
+                        bilesen.BirimId,
+                        bilesen.BirimMaliyet,
+                        bilesen.AktifMi
+                    },
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task<bool> BilesenSilAsync(
+        int firmaId,
+        int urunId,
+        int bilesenId,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+        if (bilesenId <= 0)
+        {
+            return Task.FromResult(false);
+        }
+
+        return CalistirIslemAsync(
+            IslemBilesenSil,
+            async (kapsam, ct) =>
+            {
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    DELETE FROM "UrunBilesen" bl
+                    USING "Urun" u
+                    WHERE bl."Id" = @bilesenId
+                      AND bl."UrunId" = @urunId
+                      AND u."Id" = bl."UrunId"
+                      AND u."FirmaId" = @firmaId
+                    """,
+                    new { firmaId, urunId, bilesenId },
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    public Task BilesenleriGuncelleAsync(
+        int firmaId,
+        int urunId,
+        IReadOnlyList<UrunBilesen> bilesenler,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(bilesenler);
+        FirmaIdDogrula(firmaId);
+        UrunIdDogrula(urunId);
+
+        return CalistirIslemAsync(
+            IslemBilesenDegistir,
+            async (kapsam, ct) =>
+            {
+                await UrunFirmaAidiyetiDogrulaAsync(kapsam, firmaId, urunId, ct);
+
+                await kapsam.YurutAsync(
+                    """
+                    DELETE FROM "UrunBilesen" bl
+                    USING "Urun" u
+                    WHERE bl."UrunId" = @urunId
+                      AND u."Id" = bl."UrunId"
+                      AND u."FirmaId" = @firmaId
+                    """,
+                    new { urunId, firmaId },
+                    ct);
+
+                foreach (var satir in bilesenler)
+                {
+                    await kapsam.YurutAsync(
+                        """
+                        INSERT INTO "UrunBilesen"
+                            ("FirmaId", "UrunId", "BilesenTuru", "Aciklama", "Agirlik", "Adet",
+                             "BirimId", "BirimMaliyet", "AktifMi", "OlusturmaTarihi")
+                        VALUES
+                            (@FirmaId, @UrunId, @BilesenTuru, @Aciklama, @Agirlik, @Adet,
+                             @BirimId, @BirimMaliyet, @AktifMi, NOW())
+                        """,
+                        new
+                        {
+                            FirmaId = firmaId,
+                            UrunId = urunId,
+                            satir.BilesenTuru,
+                            satir.Aciklama,
+                            satir.Agirlik,
+                            satir.Adet,
+                            satir.BirimId,
+                            satir.BirimMaliyet,
+                            satir.AktifMi
                         },
                         ct);
                 }
@@ -1424,7 +1881,8 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
         await using var oturum = await OturumAcAsync(iptalToken);
         return await oturum.SorgulaAsync<Ayar>(
             """
-            SELECT "Id", "FirmaId", "MadenId", "Kod", "Ad", "Milyem", "AktifMi", "OlusturmaTarihi"
+            SELECT "Id", "FirmaId", "MadenId", "Kod", "Ad", "Milyem",
+                   "Aciklama", "VarsayilanMi", "AktifMi", "OlusturmaTarihi"
             FROM "Ayar"
             WHERE "FirmaId" = @firmaId
               AND (@madenId IS NULL OR "MadenId" = @madenId)
@@ -1434,6 +1892,102 @@ public sealed class UrunRepository : FirmaDbRepositoryTemeli, IUrunRepository
             new { firmaId, madenId, aktifMi },
             iptalToken);
     }
+
+    public async Task<Ayar?> AyarGetirAsync(int firmaId, int id, CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.TekVeyaVarsayilanAsync<Ayar>(
+            """
+            SELECT "Id", "FirmaId", "MadenId", "Kod", "Ad", "Milyem",
+                   "Aciklama", "VarsayilanMi", "AktifMi", "OlusturmaTarihi"
+            FROM "Ayar"
+            WHERE "FirmaId" = @firmaId AND "Id" = @id
+            """,
+            new { firmaId, id },
+            iptalToken);
+    }
+
+    public async Task<bool> AyarKoduVarMiAsync(
+        int firmaId, int madenId, string kod, int? haricId = null, CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        return await oturum.SkalerAsync<bool>(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM "Ayar"
+                WHERE "FirmaId" = @firmaId AND "MadenId" = @madenId AND LOWER("Kod") = LOWER(@kod)
+                  AND (@haricId IS NULL OR "Id" <> @haricId)
+            )
+            """,
+            new { firmaId, madenId, kod, haricId },
+            iptalToken);
+    }
+
+    public async Task<int> AyarOlusturAsync(Ayar ayar, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ayar);
+        FirmaIdDogrula(ayar.FirmaId);
+
+        return await CalistirIslemAsync(
+            "AyarOlustur",
+            async (kapsam, ct) =>
+            {
+                if (ayar.VarsayilanMi)
+                {
+                    await VarsayilaniTemizleAsync(kapsam, ayar.FirmaId, ayar.MadenId, haricId: null, ct);
+                }
+
+                return await kapsam.SkalerAsync<int>(
+                    """
+                    INSERT INTO "Ayar" ("FirmaId", "MadenId", "Kod", "Ad", "Milyem", "Aciklama", "VarsayilanMi", "AktifMi", "OlusturmaTarihi")
+                    VALUES (@FirmaId, @MadenId, @Kod, @Ad, @Milyem, @Aciklama, @VarsayilanMi, @AktifMi, @OlusturmaTarihi)
+                    RETURNING "Id"
+                    """,
+                    ayar,
+                    ct);
+            },
+            iptalToken: iptalToken);
+    }
+
+    public async Task<bool> AyarGuncelleAsync(Ayar ayar, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ayar);
+        FirmaIdDogrula(ayar.FirmaId);
+
+        return await CalistirIslemAsync(
+            "AyarGuncelle",
+            async (kapsam, ct) =>
+            {
+                if (ayar.VarsayilanMi)
+                {
+                    await VarsayilaniTemizleAsync(kapsam, ayar.FirmaId, ayar.MadenId, haricId: ayar.Id, ct);
+                }
+
+                var etkilenen = await kapsam.YurutAsync(
+                    """
+                    UPDATE "Ayar"
+                    SET "MadenId" = @MadenId, "Kod" = @Kod, "Ad" = @Ad, "Milyem" = @Milyem,
+                        "Aciklama" = @Aciklama, "VarsayilanMi" = @VarsayilanMi, "AktifMi" = @AktifMi
+                    WHERE "Id" = @Id AND "FirmaId" = @FirmaId
+                    """,
+                    ayar,
+                    ct);
+                return etkilenen > 0;
+            },
+            iptalToken: iptalToken);
+    }
+
+    private static Task VarsayilaniTemizleAsync(
+        Aurix.Application.Interfaces.IFirmaDbIslemKapsami kapsam, int firmaId, int madenId, int? haricId, CancellationToken ct) =>
+        kapsam.YurutAsync(
+            """
+            UPDATE "Ayar" SET "VarsayilanMi" = FALSE
+            WHERE "FirmaId" = @firmaId AND "MadenId" = @madenId AND (@haricId IS NULL OR "Id" <> @haricId)
+            """,
+            new { firmaId, madenId, haricId },
+            ct);
 
     public async Task<IReadOnlyList<Birim>> BirimleriGetirAsync(
         int firmaId,

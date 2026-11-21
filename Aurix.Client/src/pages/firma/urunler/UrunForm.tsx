@@ -54,12 +54,22 @@ function UrunFormIcerik({ urunId }: { urunId?: number }) {
         birimler={f.birimler}
         markalar={f.markalar}
         tasTurleri={f.tasTurleri}
+        anaUrunAdi={f.anaUrunAdi}
+        anaUrunNo={f.anaUrunNo}
+        varyantlar={f.varyantlar}
         onAlan={f.alanGuncelle}
         onBarkodlar={f.barkodlariAyarla}
         onTaslar={f.taslariAyarla}
+        onBilesenler={f.bilesenleriAyarla}
         onSertifikalar={f.sertifikalariAyarla}
+        onYeniVaryant={f.yeniVaryantEkle}
+        onVaryantGoster={f.varyantGoster}
         onSubmit={(e) => void f.kaydet(e)}
         onIptal={f.iptal}
+        fiyatOnizleme={f.fiyatOnizleme}
+        fiyatHesaplaniyor={f.fiyatHesaplaniyor}
+        fiyatHata={f.fiyatHata}
+        onFiyatiOnizle={() => void f.fiyatiOnizle()}
       />
     </div>
   )

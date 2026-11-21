@@ -70,16 +70,10 @@ public static class UrunKurallari
     /// <summary>
     /// HasGram'ı sunucu tarafında üretir — istemciden gelen değer asla kullanılmaz.
     /// Gram veya milyem yoksa (metal bilgisi uygulanmıyor / ayar seçilmemiş) null döner.
+    /// Merkezi hesaplama motoruna (C1) devreder — bkz. <see cref="KuyumculukHesapKurallari"/>.
     /// </summary>
-    public static decimal? HasGramHesapla(decimal? gram, decimal? milyem)
-    {
-        if (!gram.HasValue || !milyem.HasValue)
-        {
-            return null;
-        }
-
-        return KurKurallari.HasHesapla(gram.Value, milyem.Value);
-    }
+    public static decimal? HasGramHesapla(decimal? gram, decimal? milyem) =>
+        KuyumculukHesapKurallari.HasGramHesapla(gram, milyem);
 
     public static void GramHasIscilikDogrula(
         decimal? gram,

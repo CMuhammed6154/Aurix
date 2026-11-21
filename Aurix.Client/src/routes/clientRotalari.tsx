@@ -33,8 +33,8 @@ import RaporSatisSayfa from '../pages/firma/raporlar/RaporSatisSayfa'
 import RaporStokSayfa from '../pages/firma/raporlar/RaporStokSayfa'
 import RaporTamirSayfa from '../pages/firma/raporlar/RaporTamirSayfa'
 import RaporUrunSayfa from '../pages/firma/raporlar/RaporUrunSayfa'
-import GorunumTercihi from '../pages/firma/profil/GorunumTercihi'
 import FirmaAyarlari from '../pages/firma/ayarlar/FirmaAyarlari'
+import FiyatListesiDetay from '../pages/firma/ayarlar/FiyatListesiDetay'
 import MuhasebeEntegrasyonu from '../pages/firma/ayarlar/MuhasebeEntegrasyonu'
 import Kullanicilar from '../pages/firma/ayarlar/Kullanicilar'
 import Roller from '../pages/firma/ayarlar/Roller'
@@ -54,7 +54,6 @@ export function ClientRotalari() {
         <Route path="/firma" element={<FirmaLayout />}>
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="yetkisiz" element={<Yetkisiz />} />
-          <Route path="profil/gorunum" element={<GorunumTercihi />} />
 
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.CARI} />}>
             <Route path="cari" element={<CariListe />} />
@@ -119,6 +118,7 @@ export function ClientRotalari() {
             <Route path="duyurular" element={<Duyurular />} />
             <Route path="ayarlar" element={<Navigate to="/firma/ayarlar/firma" replace />} />
             <Route path="ayarlar/firma" element={<FirmaAyarlari />} />
+            <Route path="ayarlar/fiyat-listeleri/:id" element={<FiyatListesiDetay />} />
             <Route path="ayarlar/muhasebe" element={<MuhasebeEntegrasyonu />} />
             <Route path="ayarlar/kullanicilar" element={<Kullanicilar />} />
             <Route path="ayarlar/roller" element={<Roller />} />

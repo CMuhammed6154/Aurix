@@ -295,6 +295,7 @@ builder.Services.AddScoped<IKullaniciTercihiRepository, KullaniciTercihiReposito
 builder.Services.AddScoped<IFirmaRolRepository, FirmaRolRepository>();
 builder.Services.AddScoped<ICariRepository, CariRepository>();
 builder.Services.AddScoped<ICariGrubuRepository, CariGrubuRepository>();
+builder.Services.AddScoped<IFiyatListesiRepository, FiyatListesiRepository>();
 builder.Services.AddScoped<IUrunRepository, UrunRepository>();
 builder.Services.AddScoped<ITamirRepository, TamirRepository>();
 builder.Services.AddScoped<IStokRepository, StokRepository>();
@@ -308,6 +309,9 @@ builder.Services.AddScoped<IRaporDisaAktarmaServisi, Aurix.Infrastructure.Export
 builder.Services.AddScoped<ICariYonetimServisi, CariYonetimServisi>();
 builder.Services.AddScoped<ICariGrubuYonetimServisi, CariGrubuYonetimServisi>();
 builder.Services.AddScoped<IUrunYonetimServisi, UrunYonetimServisi>();
+builder.Services.AddScoped<IUrunFiyatlandirmaServisi, UrunFiyatlandirmaServisi>();
+builder.Services.AddScoped<IFiyatListesiYonetimServisi, FiyatListesiYonetimServisi>();
+builder.Services.AddScoped<IFiyatBelirlemeServisi, FiyatBelirlemeServisi>();
 builder.Services.AddScoped<ITamirYonetimServisi, TamirYonetimServisi>();
 builder.Services.AddScoped<IStokYonetimServisi, StokYonetimServisi>();
 builder.Services.AddScoped<IKasaYonetimServisi, KasaYonetimServisi>();
@@ -337,6 +341,7 @@ builder.Services.AddScoped<IYedeklemeAyarRepository, YedeklemeAyarRepository>();
 builder.Services.AddScoped<IYedeklemeAyarService, YedeklemeAyarService>();
 builder.Services.AddHostedService<YedeklemeZamanlayiciServisi>();
 builder.Services.AddHostedService<Aurix.Infrastructure.Muhasebe.MuhasebeGonderimArkaPlanServisi>();
+builder.Services.AddHostedService<Aurix.Infrastructure.DisServisler.KurOtomatikGuncellemeServisi>();
 builder.Services.AddExceptionHandler<Aurix.Api.Middleware.GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 

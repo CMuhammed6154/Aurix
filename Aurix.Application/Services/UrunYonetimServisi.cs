@@ -37,17 +37,19 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
 
         var (liste, toplam) = await _urunRepository.ListeleAsync(
             ctx.FirmaId,
-            filtre.Arama,
-            filtre.UrunNo,
-            filtre.UrunAdi,
-            filtre.UrunTipi,
-            filtre.UrunGrubuId,
-            filtre.MadenId,
-            filtre.AyarId,
-            filtre.AktifMi,
-            b,
-            (s - 1) * b,
-            iptalToken);
+            arama: filtre.Arama,
+            urunNo: filtre.UrunNo,
+            urunAdi: filtre.UrunAdi,
+            urunTipi: filtre.UrunTipi,
+            urunGrubuId: filtre.UrunGrubuId,
+            kategoriId: filtre.KategoriId,
+            madenId: filtre.MadenId,
+            ayarId: filtre.AyarId,
+            barkod: filtre.Barkod,
+            aktifMi: filtre.AktifMi,
+            limit: b,
+            offset: (s - 1) * b,
+            iptalToken: iptalToken);
 
         var dtoListe = new List<UrunListeDto>(liste.Count);
         if (liste.Count == 0)
@@ -76,14 +78,30 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
         var adlar = await TanimAdlariYukleAsync(ctx.FirmaId, iptalToken);
         var barkodlar = await _urunRepository.BarkodlariGetirAsync(ctx.FirmaId, id, iptalToken);
         var taslar = await _urunRepository.TaslariGetirAsync(ctx.FirmaId, id, iptalToken);
+        var bilesenler = await _urunRepository.BilesenleriGetirAsync(ctx.FirmaId, id, iptalToken);
         var sertifikalar = await _urunRepository.SertifikalariGetirAsync(ctx.FirmaId, id, aktifMi: null, iptalToken);
+
+        Urun? anaUrun = null;
+        if (urun.AnaUrunId is { } anaUrunId and > 0)
+        {
+            anaUrun = await _urunRepository.GetirAsync(ctx.FirmaId, anaUrunId, iptalToken);
+        }
+
+        IReadOnlyList<UrunListeDto> varyantlar = Array.Empty<UrunListeDto>();
+        if (urun.AnaUrunId is null)
+        {
+            var varyantUrunler = await _urunRepository.VaryantlariGetirAsync(ctx.FirmaId, id, iptalToken);
+            varyantlar = varyantUrunler.Select(v => UrunListeDtoMap(v, adlar)).ToList();
+        }
 
         return new UrunDetayDto
         {
-            Urun = UrunDtoMap(urun, adlar),
+            Urun = UrunDtoMap(urun, adlar, anaUrun),
             Barkodlar = barkodlar.Select(BarkodDtoMap).ToList(),
             Taslar = taslar.Select(t => TasDtoMap(t, adlar)).ToList(),
-            Sertifikalar = sertifikalar.Select(SertifikaDtoMap).ToList()
+            Bilesenler = bilesenler.Select(b => BilesenDtoMap(b, adlar)).ToList(),
+            Sertifikalar = sertifikalar.Select(SertifikaDtoMap).ToList(),
+            Varyantlar = varyantlar
         };
     }
 
@@ -105,10 +123,18 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
                 dto.Taslar,
                 mevcutUrunGrubuId: null,
                 mevcutMarkaId: null,
-                iptalToken);
+                iptalToken,
+                mevcutAyarId: null,
+                kategoriId: dto.KategoriId,
+                mevcutKategoriId: null,
+                anaUrunId: dto.AnaUrunId);
 
             var urunNo = await _urunRepository.SonrakiUrunNoUretAsync(ctx.FirmaId, iptalToken);
-            var hasGram = UrunKurallari.HasGramHesapla(dto.Gram, ayarMilyem);
+            var tasGramToplam = TasGramToplamiHesapla(dto.Taslar);
+            var etkinGram = dto.BrutGram.HasValue
+                ? KuyumculukHesapKurallari.NetAltinGramHesapla(dto.BrutGram.Value, tasGramToplam, dto.DigerBilesenGram)
+                : dto.Gram;
+            var hasGram = UrunKurallari.HasGramHesapla(etkinGram, ayarMilyem);
 
             var urun = Urun.Olustur(
                 ctx.FirmaId,
@@ -126,7 +152,24 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
                 hasGram,
                 dto.IscilikTuru,
                 dto.IscilikTutari,
-                dto.Aciklama);
+                dto.Aciklama,
+                dto.TasMaliyeti,
+                dto.DigerMaliyet,
+                dto.SatisFiyatiTipi,
+                dto.SatisFiyatiDegeri,
+                dto.BrutGram,
+                tasGramToplam,
+                dto.DigerBilesenGram,
+                dto.FireHesapTipi,
+                dto.FireDegeri,
+                dto.FireAsamasi,
+                kategoriId: dto.KategoriId,
+                model: dto.Model,
+                koleksiyon: dto.Koleksiyon,
+                uretici: dto.Uretici,
+                anaUrunId: dto.AnaUrunId,
+                varyantEtiketi: dto.VaryantEtiketi);
+            urun.GorselAta(dto.GorselDosyaId, dto.GorselAdi);
 
             await _urunRepository.OlusturAsync(urun, iptalToken);
 
@@ -140,6 +183,11 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
                 await TaslariYazAsync(ctx.FirmaId, urun.Id, dto.UrunTipi, dto.Taslar, iptalToken);
             }
 
+            if (dto.Bilesenler is { Count: > 0 })
+            {
+                await BilesenleriYazAsync(ctx.FirmaId, urun.Id, dto.Bilesenler, iptalToken);
+            }
+
             if (dto.Sertifikalar is { Count: > 0 })
             {
                 await SertifikalariYazAsync(ctx.FirmaId, urun.Id, dto.Sertifikalar, iptalToken);
@@ -148,7 +196,8 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
             var kayit = await _urunRepository.GetirAsync(ctx.FirmaId, urun.Id, iptalToken)
                 ?? throw new AurixBusinessException("Ürün oluşturuldu ancak okunamadı.");
             var adlar = await TanimAdlariYukleAsync(ctx.FirmaId, iptalToken);
-            return UrunDtoMap(kayit, adlar);
+            var anaUrun = await AnaUrunGetirAsync(ctx.FirmaId, kayit.AnaUrunId, iptalToken);
+            return UrunDtoMap(kayit, adlar, anaUrun);
         }
         catch (DomainException ex)
         {
@@ -184,9 +233,22 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
                 dto.Taslar,
                 mevcutUrunGrubuId: urun.UrunGrubuId,
                 mevcutMarkaId: urun.MarkaId,
-                iptalToken);
+                iptalToken,
+                mevcutAyarId: urun.AyarId,
+                kategoriId: dto.KategoriId,
+                mevcutKategoriId: urun.KategoriId,
+                anaUrunId: dto.AnaUrunId);
 
-            var hasGram = UrunKurallari.HasGramHesapla(dto.Gram, ayarMilyem);
+            var tip = UrunTipi.Olustur(dto.UrunTipi);
+            var tasGramToplam = !tip.TasBilgisiUygunMu
+                ? 0m
+                : dto.Taslar is not null
+                    ? TasGramToplamiHesapla(dto.Taslar)
+                    : urun.TasGram ?? 0m;
+            var etkinGram = dto.BrutGram.HasValue
+                ? KuyumculukHesapKurallari.NetAltinGramHesapla(dto.BrutGram.Value, tasGramToplam, dto.DigerBilesenGram)
+                : dto.Gram;
+            var hasGram = UrunKurallari.HasGramHesapla(etkinGram, ayarMilyem);
 
             urun.BilgileriGuncelle(
                 dto.UrunAdi,
@@ -202,7 +264,24 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
                 hasGram,
                 dto.IscilikTuru,
                 dto.IscilikTutari,
-                dto.Aciklama);
+                dto.Aciklama,
+                dto.TasMaliyeti,
+                dto.DigerMaliyet,
+                dto.SatisFiyatiTipi,
+                dto.SatisFiyatiDegeri,
+                dto.BrutGram,
+                tasGramToplam,
+                dto.DigerBilesenGram,
+                dto.FireHesapTipi,
+                dto.FireDegeri,
+                dto.FireAsamasi,
+                kategoriId: dto.KategoriId,
+                model: dto.Model,
+                koleksiyon: dto.Koleksiyon,
+                uretici: dto.Uretici,
+                anaUrunId: dto.AnaUrunId,
+                varyantEtiketi: dto.VaryantEtiketi);
+            urun.GorselAta(dto.GorselDosyaId, dto.GorselAdi);
 
             var ok = await _urunRepository.GuncelleAsync(urun, iptalToken);
             if (!ok)
@@ -215,7 +294,11 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
                 await BarkodlariYazAsync(ctx.FirmaId, id, dto.Barkodlar, iptalToken);
             }
 
-            var tip = UrunTipi.Olustur(dto.UrunTipi);
+            if (dto.Bilesenler is not null)
+            {
+                await BilesenleriYazAsync(ctx.FirmaId, id, dto.Bilesenler, iptalToken);
+            }
+
             if (!tip.TasBilgisiUygunMu)
             {
                 // Tip taş kabul etmiyorsa satırları temizle (orphan / tip uyumsuzluğu önlenir).
@@ -239,7 +322,8 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
             var kayit = await _urunRepository.GetirAsync(ctx.FirmaId, id, iptalToken)
                 ?? throw new AurixNotFoundException();
             var adlar = await TanimAdlariYukleAsync(ctx.FirmaId, iptalToken);
-            return UrunDtoMap(kayit, adlar);
+            var anaUrun = await AnaUrunGetirAsync(ctx.FirmaId, kayit.AnaUrunId, iptalToken);
+            return UrunDtoMap(kayit, adlar, anaUrun);
         }
         catch (DomainException ex)
         {
@@ -405,6 +489,55 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
         {
             throw new AurixBusinessException(ex.Message);
         }
+    }
+
+    public async Task<IReadOnlyList<UrunBilesenDto>> BilesenListeleAsync(
+        int urunId,
+        CancellationToken iptalToken = default)
+    {
+        var ctx = BaglamAl();
+        await UrunGetirVeyaHataAsync(ctx.FirmaId, urunId, iptalToken);
+        var adlar = await TanimAdlariYukleAsync(ctx.FirmaId, iptalToken);
+        var liste = await _urunRepository.BilesenleriGetirAsync(ctx.FirmaId, urunId, iptalToken);
+        return liste.Select(b => BilesenDtoMap(b, adlar)).ToList();
+    }
+
+    public async Task<IReadOnlyList<UrunBilesenDto>> BilesenleriKaydetAsync(
+        int urunId,
+        IReadOnlyList<UrunBilesenOlusturDto> bilesenler,
+        CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(bilesenler);
+        var ctx = BaglamAl();
+        var urun = await UrunGetirVeyaHataAsync(ctx.FirmaId, urunId, iptalToken);
+
+        try
+        {
+            UrunKurallari.IslemIcinAktifOlmali(urun);
+            await BilesenleriYazAsync(ctx.FirmaId, urunId, bilesenler, iptalToken);
+            var adlar = await TanimAdlariYukleAsync(ctx.FirmaId, iptalToken);
+            var liste = await _urunRepository.BilesenleriGetirAsync(ctx.FirmaId, urunId, iptalToken);
+            return liste.Select(b => BilesenDtoMap(b, adlar)).ToList();
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new AurixBusinessException(ex.Message);
+        }
+    }
+
+    public async Task<IReadOnlyList<UrunListeDto>> VaryantListeleAsync(
+        int anaUrunId,
+        CancellationToken iptalToken = default)
+    {
+        var ctx = BaglamAl();
+        await UrunGetirVeyaHataAsync(ctx.FirmaId, anaUrunId, iptalToken);
+        var adlar = await TanimAdlariYukleAsync(ctx.FirmaId, iptalToken);
+        var liste = await _urunRepository.VaryantlariGetirAsync(ctx.FirmaId, anaUrunId, iptalToken);
+        return liste.Select(v => UrunListeDtoMap(v, adlar)).ToList();
     }
 
     public async Task<IReadOnlyList<UrunSertifikaDto>> SertifikaListeleAsync(
@@ -691,16 +824,81 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
     {
         var ctx = BaglamAl();
         var liste = await _urunRepository.AyarlariGetirAsync(ctx.FirmaId, madenId, aktifMi, iptalToken);
-        return liste.Select(a => new AyarDto
-        {
-            Id = a.Id,
-            MadenId = a.MadenId,
-            Kod = a.Kod,
-            Ad = a.Ad,
-            Milyem = a.Milyem,
-            AktifMi = a.AktifMi
-        }).ToList();
+        return liste.Select(AyarDtoMap).ToList();
     }
+
+    public async Task<AyarDto> AyarOlusturAsync(AyarOlusturDto dto, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var ctx = BaglamAl();
+
+        try
+        {
+            var madenler = await _urunRepository.MadenleriGetirAsync(ctx.FirmaId, aktifMi: null, iptalToken);
+            if (madenler.All(m => m.Id != dto.MadenId))
+            {
+                throw new AurixValidationException("Seçilen maden bulunamadı.");
+            }
+
+            var kayit = Ayar.Olustur(ctx.FirmaId, dto.MadenId, dto.Kod, dto.Ad, dto.Milyem, dto.Aciklama, dto.VarsayilanMi);
+            AyarKurallari.KodTekrarOlmali(
+                await _urunRepository.AyarKoduVarMiAsync(ctx.FirmaId, dto.MadenId, kayit.Kod, null, iptalToken));
+
+            kayit.Id = await _urunRepository.AyarOlusturAsync(kayit, iptalToken);
+            return AyarDtoMap(kayit);
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
+    }
+
+    public async Task<AyarDto> AyarGuncelleAsync(int id, AyarGuncelleDto dto, CancellationToken iptalToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var ctx = BaglamAl();
+        var kayit = await _urunRepository.AyarGetirAsync(ctx.FirmaId, id, iptalToken)
+            ?? throw new AurixNotFoundException("Ayar bulunamadı.");
+
+        try
+        {
+            var madenler = await _urunRepository.MadenleriGetirAsync(ctx.FirmaId, aktifMi: null, iptalToken);
+            if (madenler.All(m => m.Id != dto.MadenId))
+            {
+                throw new AurixValidationException("Seçilen maden bulunamadı.");
+            }
+
+            AyarKurallari.KodTekrarOlmali(
+                await _urunRepository.AyarKoduVarMiAsync(ctx.FirmaId, dto.MadenId, dto.Kod, id, iptalToken));
+
+            kayit.Guncelle(dto.MadenId, dto.Kod, dto.Ad, dto.Milyem, dto.Aciklama, dto.VarsayilanMi);
+            if (dto.AktifMi) kayit.AktifeAl(); else kayit.PasifeAl();
+
+            var ok = await _urunRepository.AyarGuncelleAsync(kayit, iptalToken);
+            if (!ok)
+            {
+                throw new AurixNotFoundException("Ayar güncellenemedi.");
+            }
+
+            return AyarDtoMap(kayit);
+        }
+        catch (DomainException ex)
+        {
+            throw DomainHatayiCevir(ex);
+        }
+    }
+
+    private static AyarDto AyarDtoMap(Ayar a) => new()
+    {
+        Id = a.Id,
+        MadenId = a.MadenId,
+        Kod = a.Kod,
+        Ad = a.Ad,
+        Milyem = a.Milyem,
+        Aciklama = a.Aciklama,
+        VarsayilanMi = a.VarsayilanMi,
+        AktifMi = a.AktifMi
+    };
 
     public async Task<IReadOnlyList<BirimDto>> BirimleriListeleAsync(
         bool? aktifMi = true,
@@ -828,6 +1026,17 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
 
     private FirmaCalismaContext BaglamAl() => _calismaContext.Gerekli();
 
+    /// <summary>Taş listesinin toplam gramı (C4) — Adet × Karat × 0.2, merkezi motordan.</summary>
+    private static decimal TasGramToplamiHesapla(IReadOnlyList<UrunTasOlusturDto>? taslar)
+    {
+        if (taslar is null || taslar.Count == 0)
+        {
+            return 0m;
+        }
+
+        return taslar.Sum(t => KuyumculukHesapKurallari.TasGramHesapla(t.Adet, t.Karat ?? 0m));
+    }
+
     private async Task<Urun> UrunGetirVeyaHataAsync(
         int firmaId,
         int id,
@@ -857,7 +1066,11 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
         IReadOnlyList<UrunTasOlusturDto>? taslar,
         int? mevcutUrunGrubuId,
         int? mevcutMarkaId,
-        CancellationToken iptalToken)
+        CancellationToken iptalToken,
+        int? mevcutAyarId = null,
+        int? kategoriId = null,
+        int? mevcutKategoriId = null,
+        int? anaUrunId = null)
     {
         var tip = UrunTipi.Olustur(urunTipi);
 
@@ -872,6 +1085,33 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
             var yeniSecim = mevcutUrunGrubuId is null or <= 0
                 || mevcutUrunGrubuId.Value != urunGrubuId.Value;
             UrunGrubuKurallari.SecimIcinUygunOlmali(grup.AktifMi, yeniSecim);
+        }
+
+        if (kategoriId is > 0)
+        {
+            var kategori = await _urunRepository.UrunGrubuGetirAsync(firmaId, kategoriId.Value, iptalToken);
+            if (kategori is null)
+            {
+                throw new AurixValidationException("Seçilen kategori bulunamadı.");
+            }
+
+            var yeniSecim = mevcutKategoriId is null or <= 0
+                || mevcutKategoriId.Value != kategoriId.Value;
+            UrunGrubuKurallari.SecimIcinUygunOlmali(kategori.AktifMi, yeniSecim);
+        }
+
+        if (anaUrunId is > 0)
+        {
+            var anaUrun = await _urunRepository.GetirAsync(firmaId, anaUrunId.Value, iptalToken);
+            if (anaUrun is null)
+            {
+                throw new AurixValidationException("Seçilen ana ürün bulunamadı.");
+            }
+
+            if (anaUrun.AnaUrunId is > 0)
+            {
+                throw new AurixValidationException("Bir varyant başka bir varyantın ana ürünü olamaz.");
+            }
         }
 
         if (markaId is > 0)
@@ -922,6 +1162,9 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
             {
                 throw new AurixValidationException("Seçilen ayar bu maden için geçerli değil.");
             }
+
+            var ayarYeniSecimMi = mevcutAyarId is null or <= 0 || mevcutAyarId.Value != ayarId.Value;
+            AyarKurallari.SecimIcinUygunOlmali(ayar.AktifMi, ayarYeniSecimMi);
         }
 
         if (taslar is { Count: > 0 })
@@ -990,6 +1233,32 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
 
         await _urunRepository.TaslariGuncelleAsync(firmaId, urunId, entitiler, iptalToken);
     }
+
+    private async Task BilesenleriYazAsync(
+        int firmaId,
+        int urunId,
+        IReadOnlyList<UrunBilesenOlusturDto> bilesenler,
+        CancellationToken iptalToken)
+    {
+        var entitiler = new List<UrunBilesen>(bilesenler.Count);
+        foreach (var dto in bilesenler)
+        {
+            entitiler.Add(UrunBilesen.Olustur(
+                firmaId,
+                urunId,
+                dto.BilesenTuru,
+                dto.Aciklama,
+                dto.Agirlik,
+                dto.Adet,
+                dto.BirimId,
+                dto.BirimMaliyet));
+        }
+
+        await _urunRepository.BilesenleriGuncelleAsync(firmaId, urunId, entitiler, iptalToken);
+    }
+
+    private async Task<Urun?> AnaUrunGetirAsync(int firmaId, int? anaUrunId, CancellationToken iptalToken) =>
+        anaUrunId is > 0 ? await _urunRepository.GetirAsync(firmaId, anaUrunId.Value, iptalToken) : null;
 
     private async Task SertifikalariYazAsync(
         int firmaId,
@@ -1068,16 +1337,20 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
         UrunTipi = u.UrunTipi,
         UrunGrubuId = u.UrunGrubuId,
         UrunGrubuAdi = AdAl(adlar.Gruplar, u.UrunGrubuId),
+        KategoriId = u.KategoriId,
+        KategoriAdi = AdAl(adlar.Gruplar, u.KategoriId),
         MadenId = u.MadenId,
         MadenAdi = AdAl(adlar.Madenler, u.MadenId),
         AyarId = u.AyarId,
         AyarAdi = AdAl(adlar.Ayarlar, u.AyarId),
         Gram = u.Gram,
         IscilikTutari = u.IscilikTutari,
+        AnaUrunId = u.AnaUrunId,
+        VaryantEtiketi = u.VaryantEtiketi,
         AktifMi = u.AktifMi
     };
 
-    private static UrunDto UrunDtoMap(Urun u, TanimAdlari adlar) => new()
+    private static UrunDto UrunDtoMap(Urun u, TanimAdlari adlar, Urun? anaUrun = null) => new()
     {
         Id = u.Id,
         FirmaId = u.FirmaId,
@@ -1086,6 +1359,8 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
         UrunTipi = u.UrunTipi,
         UrunGrubuId = u.UrunGrubuId,
         UrunGrubuAdi = AdAl(adlar.Gruplar, u.UrunGrubuId),
+        KategoriId = u.KategoriId,
+        KategoriAdi = AdAl(adlar.Gruplar, u.KategoriId),
         MarkaId = u.MarkaId,
         MarkaAdi = AdAl(adlar.Markalar, u.MarkaId),
         BirimId = u.BirimId,
@@ -1094,10 +1369,33 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
         MadenAdi = AdAl(adlar.Madenler, u.MadenId),
         AyarId = u.AyarId,
         AyarAdi = AdAl(adlar.Ayarlar, u.AyarId),
+        Model = u.Model,
+        Koleksiyon = u.Koleksiyon,
+        Uretici = u.Uretici,
+        GorselDosyaId = u.GorselDosyaId,
+        GorselAdi = u.GorselAdi,
+        GorselUrl = u.GorselDosyaId.HasValue ? $"/api/dosyalar/{u.GorselDosyaId.Value}/indir" : null,
+        AnaUrunId = u.AnaUrunId,
+        AnaUrunNo = anaUrun?.UrunNo,
+        AnaUrunAdi = anaUrun?.UrunAdi,
+        VaryantEtiketi = u.VaryantEtiketi,
         Gram = u.Gram,
         HasGram = u.HasGram,
+        BrutGram = u.BrutGram,
+        TasGram = u.TasGram,
+        DigerBilesenGram = u.DigerBilesenGram,
         IscilikTuru = u.IscilikTuru,
         IscilikTutari = u.IscilikTutari,
+        FireHesapTipi = u.FireHesapTipi,
+        FireDegeri = u.FireDegeri,
+        FireAsamasi = u.FireAsamasi,
+        TasMaliyeti = u.TasMaliyeti,
+        DigerMaliyet = u.DigerMaliyet,
+        SatisFiyatiTipi = u.SatisFiyatiTipi,
+        SatisFiyatiDegeri = u.SatisFiyatiDegeri,
+        GuncelSatisFiyati = u.GuncelSatisFiyati,
+        GuncelMaliyet = u.GuncelMaliyet,
+        FiyatGuncellemeTarihi = u.FiyatGuncellemeTarihi,
         Aciklama = u.Aciklama,
         AktifMi = u.AktifMi,
         OlusturanKullaniciId = u.OlusturanKullaniciId,
@@ -1127,7 +1425,24 @@ public sealed class UrunYonetimServisi : IUrunYonetimServisi
         Renk = t.Renk,
         Berraklik = t.Berraklik,
         Kesim = t.Kesim,
-        Aciklama = t.Aciklama
+        Aciklama = t.Aciklama,
+        BirimMaliyet = t.BirimMaliyet,
+        ToplamMaliyet = t.ToplamMaliyet
+    };
+
+    private static UrunBilesenDto BilesenDtoMap(UrunBilesen b, TanimAdlari adlar) => new()
+    {
+        Id = b.Id,
+        UrunId = b.UrunId,
+        BilesenTuru = b.BilesenTuru,
+        Aciklama = b.Aciklama,
+        Agirlik = b.Agirlik,
+        Adet = b.Adet,
+        BirimId = b.BirimId,
+        BirimAdi = AdAl(adlar.Birimler, b.BirimId),
+        BirimMaliyet = b.BirimMaliyet,
+        ToplamMaliyet = b.ToplamMaliyet,
+        AktifMi = b.AktifMi
     };
 
     private static UrunSertifikaDto SertifikaDtoMap(UrunSertifika s) => new()

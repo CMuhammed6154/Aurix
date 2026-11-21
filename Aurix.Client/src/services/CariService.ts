@@ -69,6 +69,9 @@ type CariApi = {
   ozelKod2: string
   riskLimiti?: number | null
   vadeGun?: number | null
+  fiyatListesiId?: number | null
+  fiyatListesiAdi?: string | null
+  ozelIndirimOrani?: number | null
   aciklama: string
   aktifMi: boolean
   olusturanKullaniciId: number
@@ -171,6 +174,9 @@ function cariCevir(a: CariApi): Cari {
     OzelKod2: a.ozelKod2 ?? '',
     RiskLimiti: a.riskLimiti ?? null,
     VadeGun: a.vadeGun ?? null,
+    FiyatListesiId: a.fiyatListesiId ?? null,
+    FiyatListesiAdi: a.fiyatListesiAdi ?? null,
+    OzelIndirimOrani: a.ozelIndirimOrani ?? null,
     Aciklama: a.aciklama ?? '',
     AktifMi: a.aktifMi,
     OlusturanKullaniciId: a.olusturanKullaniciId,
@@ -243,6 +249,8 @@ function olusturGovde(istek: CariOlustur) {
     ozelKod2: istek.OzelKod2 ?? '',
     riskLimiti: istek.RiskLimiti ?? null,
     vadeGun: istek.VadeGun ?? null,
+    fiyatListesiId: istek.FiyatListesiId ?? null,
+    ozelIndirimOrani: istek.OzelIndirimOrani ?? null,
     aciklama: istek.Aciklama ?? '',
   }
 }

@@ -45,6 +45,9 @@ public sealed class CariOlusturDtoValidator : AbstractValidator<CariOlusturDto>
             .When(x => x.RiskLimiti.HasValue);
         RuleFor(x => x.VadeGun).InclusiveBetween(0, 3650)
             .When(x => x.VadeGun.HasValue);
+        RuleFor(x => x.FiyatListesiId).GreaterThan(0).When(x => x.FiyatListesiId.HasValue);
+        RuleFor(x => x.OzelIndirimOrani).InclusiveBetween(0, 100)
+            .When(x => x.OzelIndirimOrani.HasValue);
         RuleFor(x => x.Aciklama).MaximumLength(2000);
     }
 }
@@ -90,6 +93,9 @@ public sealed class CariGuncelleDtoValidator : AbstractValidator<CariGuncelleDto
             .When(x => x.RiskLimiti.HasValue);
         RuleFor(x => x.VadeGun).InclusiveBetween(0, 3650)
             .When(x => x.VadeGun.HasValue);
+        RuleFor(x => x.FiyatListesiId).GreaterThan(0).When(x => x.FiyatListesiId.HasValue);
+        RuleFor(x => x.OzelIndirimOrani).InclusiveBetween(0, 100)
+            .When(x => x.OzelIndirimOrani.HasValue);
         RuleFor(x => x.Aciklama).MaximumLength(2000);
     }
 }

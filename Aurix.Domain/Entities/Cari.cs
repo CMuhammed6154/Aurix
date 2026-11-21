@@ -42,6 +42,11 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
     public decimal? RiskLimiti { get; set; }
     public int? VadeGun { get; set; }
 
+    /// <summary>Firma tanımı <see cref="FiyatListesi"/> Id — müşteriye atanmış fiyat listesi (C7).</summary>
+    public int? FiyatListesiId { get; set; }
+    /// <summary>Müşteriye özel indirim oranı (%, 0-100) — C7.</summary>
+    public decimal? OzelIndirimOrani { get; set; }
+
     public string Aciklama { get; set; } = string.Empty;
     public bool AktifMi { get; set; } = true;
     public int OlusturanKullaniciId { get; set; }
@@ -131,7 +136,9 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         int? vadeGun = null,
         string? aciklama = null,
         bool musteriMi = true,
-        bool tedarikciMi = false)
+        bool tedarikciMi = false,
+        int? fiyatListesiId = null,
+        decimal? ozelIndirimOrani = null)
     {
         if (firmaId <= 0)
         {
@@ -147,7 +154,7 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         var tip = ValueObjects.CariTipi.Olustur(cariTipi);
         CariKurallari.TemelAlanlariDogrula(tip.Deger, adSoyad, firmaAdi, unvan);
         CariKurallari.KimlikAlanlariniDogrula(tip.Deger, vergiNumarasi, tcKimlikNo);
-        CariKurallari.TicariAlanlariDogrula(riskLimiti, vadeGun);
+        CariKurallari.TicariAlanlariDogrula(riskLimiti, vadeGun, ozelIndirimOrani);
 
         return new Cari
         {
@@ -172,6 +179,8 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
             OzelKod2 = (ozelKod2 ?? string.Empty).Trim(),
             RiskLimiti = riskLimiti,
             VadeGun = vadeGun,
+            FiyatListesiId = fiyatListesiId is > 0 ? fiyatListesiId : null,
+            OzelIndirimOrani = ozelIndirimOrani,
             Aciklama = (aciklama ?? string.Empty).Trim(),
             AktifMi = true,
             OlusturanKullaniciId = olusturanKullaniciId,
@@ -201,7 +210,9 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         int? vadeGun = null,
         string? aciklama = null,
         bool musteriMi = true,
-        bool tedarikciMi = false)
+        bool tedarikciMi = false,
+        int? fiyatListesiId = null,
+        decimal? ozelIndirimOrani = null)
     {
         CariKurallari.IslemIcinAktifOlmali(this);
         if (guncelleyenKullaniciId <= 0)
@@ -212,7 +223,7 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         var tip = ValueObjects.CariTipi.Olustur(cariTipi);
         CariKurallari.TemelAlanlariDogrula(tip.Deger, adSoyad, firmaAdi, unvan);
         CariKurallari.KimlikAlanlariniDogrula(tip.Deger, vergiNumarasi, tcKimlikNo);
-        CariKurallari.TicariAlanlariDogrula(riskLimiti, vadeGun);
+        CariKurallari.TicariAlanlariDogrula(riskLimiti, vadeGun, ozelIndirimOrani);
 
         CariTipi = tip.Deger;
         MusteriMi = musteriMi;
@@ -233,6 +244,8 @@ public class Cari : IFirmaBaglamli, IAktiflikDurumlu
         OzelKod2 = (ozelKod2 ?? string.Empty).Trim();
         RiskLimiti = riskLimiti;
         VadeGun = vadeGun;
+        FiyatListesiId = fiyatListesiId is > 0 ? fiyatListesiId : null;
+        OzelIndirimOrani = ozelIndirimOrani;
         Aciklama = (aciklama ?? string.Empty).Trim();
         GuncelleyenKullaniciId = guncelleyenKullaniciId;
         GuncellemeTarihi = DateTime.UtcNow;

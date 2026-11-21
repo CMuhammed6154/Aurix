@@ -4,7 +4,8 @@ import type { SelectOption } from '../ui'
 import { ODEME_TIPLERI } from '../../utils/odemeTipleri'
 import type { CariListe } from '../../models/Cari'
 import type { KasaListe } from '../../models/Kasa'
-import type { UrunListe } from '../../models/Urun'
+import type { Ayar, UrunListe } from '../../models/Urun'
+import { hasGramOnizle } from '../../models/Urun'
 import { PARA_BIRIMLERI, satisDurumEtiket, satisKalemSatirToplami } from '../../models/Satis'
 import type {
   SatisFormState,
@@ -25,11 +26,14 @@ type Props = {
   cariler: CariListe[]
   urunler: UrunListe[]
   kasalar: KasaListe[]
+  ayarlar: Ayar[]
+  fiyatKaynaklari: Record<number, string>
   araToplam: number
   genelToplam: number
   odemeToplam: number
   onAlan: <K extends keyof SatisFormState>(alan: K, deger: SatisFormState[K]) => void
   onKalem: (index: number, alan: keyof SatisKalemFormSatir, deger: string | number) => void
+  onKalemUrunSecildi: (index: number, urunId: number) => void
   onKalemEkle: () => void
   onKalemSil: (index: number) => void
   onOdeme: (index: number, alan: keyof SatisOdemeFormSatir, deger: string | number) => void
@@ -49,7 +53,23 @@ function satirToplam(k: SatisKalemFormSatir): number {
   const birim = Number(String(k.BirimFiyat).replace(',', '.')) || 0
   const indirim = Number(String(k.IndirimTutari).replace(',', '.')) || 0
   const iscilik = Number(String(k.IscilikTutari).replace(',', '.')) || 0
-  return satisKalemSatirToplami(miktar, birim, indirim, iscilik)
+  const tas = Number(String(k.TasMaliyeti).replace(',', '.')) || 0
+  const diger = Number(String(k.DigerMaliyet).replace(',', '.')) || 0
+  return satisKalemSatirToplami(miktar, birim, indirim, iscilik, tas, diger)
+}
+
+function ayarOnizleMetni(k: SatisKalemFormSatir, urunler: UrunListe[], ayarlar: Ayar[]): string {
+  if (k.UrunId === '') return ''
+  const urun = urunler.find((u) => u.Id === k.UrunId)
+  if (!urun?.AyarId) return ''
+  const ayar = ayarlar.find((a) => a.Id === urun.AyarId)
+  const milyem = ayar?.Milyem
+  const gram = Number(String(k.Gram).replace(',', '.')) || null
+  const has = hasGramOnizle(gram, milyem)
+  const parcalar = [`Ayar: ${urun.AyarAdi ?? ayar?.Ad ?? '—'}`]
+  if (milyem != null) parcalar.push(`Milyem: ${milyem.toFixed(3)}`)
+  if (has != null) parcalar.push(`Has önizleme: ${has.toLocaleString('tr-TR', { maximumFractionDigits: 4 })} gr`)
+  return parcalar.join(' · ')
 }
 
 function SatisForm({
@@ -65,11 +85,14 @@ function SatisForm({
   cariler,
   urunler,
   kasalar,
+  ayarlar,
+  fiyatKaynaklari,
   araToplam,
   genelToplam,
   odemeToplam,
   onAlan,
   onKalem,
+  onKalemUrunSecildi,
   onKalemEkle,
   onKalemSil,
   onOdeme,
@@ -223,12 +246,10 @@ function SatisForm({
                   value={k.UrunId === '' ? '' : String(k.UrunId)}
                   onChange={(e) => {
                     const yeniUrunId = e.target.value ? Number(e.target.value) : ''
-                    onKalem(i, 'UrunId', yeniUrunId)
-                    if (yeniUrunId !== '' && !k.IscilikTutari) {
-                      const urun = urunler.find((u) => u.Id === yeniUrunId)
-                      if (urun?.IscilikTutari != null) {
-                        onKalem(i, 'IscilikTutari', String(urun.IscilikTutari))
-                      }
+                    if (yeniUrunId === '') {
+                      onKalem(i, 'UrunId', yeniUrunId)
+                    } else {
+                      onKalemUrunSecildi(i, yeniUrunId)
                     }
                   }}
                   disabled={kaydediliyor}
@@ -244,7 +265,11 @@ function SatisForm({
                   disabled={kaydediliyor}
                 />
               </FormField>
-              <FormField label="Gram" htmlFor={`kalemGram_${i}`}>
+              <FormField
+                label="Gram"
+                htmlFor={`kalemGram_${i}`}
+                aciklama={ayarOnizleMetni(k, urunler, ayarlar) || undefined}
+              >
                 <Input
                   id={`kalemGram_${i}`}
                   inputMode="decimal"
@@ -266,6 +291,7 @@ function SatisForm({
                 label="Birim Fiyat"
                 htmlFor={`kalemFiyat_${i}`}
                 hata={alanHatalari[`Kalem_${i}_BirimFiyat`]}
+                aciklama={fiyatKaynaklari[i] ? `Fiyat kaynağı: ${fiyatKaynaklari[i]}` : undefined}
               >
                 <Input
                   id={`kalemFiyat_${i}`}
@@ -288,6 +314,36 @@ function SatisForm({
                   onChange={(e) => onKalem(i, 'IscilikTutari', e.target.value)}
                   disabled={kaydediliyor}
                   hataMi={Boolean(alanHatalari[`Kalem_${i}_IscilikTutari`])}
+                />
+              </FormField>
+              <FormField
+                label="Taş Maliyeti"
+                htmlFor={`kalemTas_${i}`}
+                aciklama="Adet başına — C6 satır maliyeti bileşeni"
+                hata={alanHatalari[`Kalem_${i}_TasMaliyeti`]}
+              >
+                <Input
+                  id={`kalemTas_${i}`}
+                  inputMode="decimal"
+                  value={k.TasMaliyeti}
+                  onChange={(e) => onKalem(i, 'TasMaliyeti', e.target.value)}
+                  disabled={kaydediliyor}
+                  hataMi={Boolean(alanHatalari[`Kalem_${i}_TasMaliyeti`])}
+                />
+              </FormField>
+              <FormField
+                label="Diğer Maliyet"
+                htmlFor={`kalemDiger_${i}`}
+                aciklama="Adet başına — C6 satır maliyeti bileşeni"
+                hata={alanHatalari[`Kalem_${i}_DigerMaliyet`]}
+              >
+                <Input
+                  id={`kalemDiger_${i}`}
+                  inputMode="decimal"
+                  value={k.DigerMaliyet}
+                  onChange={(e) => onKalem(i, 'DigerMaliyet', e.target.value)}
+                  disabled={kaydediliyor}
+                  hataMi={Boolean(alanHatalari[`Kalem_${i}_DigerMaliyet`])}
                 />
               </FormField>
               <FormField

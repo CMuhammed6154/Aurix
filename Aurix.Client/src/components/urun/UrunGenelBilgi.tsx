@@ -1,9 +1,28 @@
 import type { Urun } from '../../models/Urun'
-import { urunTipEtiket } from '../../models/Urun'
+import { URUN_FIRE_ASAMALARI, URUN_FIRE_TIPLERI, URUN_SATIS_FIYATI_TIPLERI, urunTipEtiket } from '../../models/Urun'
 import { Badge, Card, CardBody, CardHeader, durumRozetVaryanti } from '../ui'
 
 type Props = {
   urun: Urun
+  /** Maliyet ve kâr kartı yalnızca yetkili kullanıcıya gösterilir (varsayılan: göster). */
+  maliyetGorebilirMi?: boolean
+}
+
+function fiyatTipiEtiket(tip: string): string {
+  return URUN_SATIS_FIYATI_TIPLERI.find((t) => t.deger === tip)?.etiket ?? tip
+}
+
+function fireTipiEtiket(tip: string): string {
+  return URUN_FIRE_TIPLERI.find((t) => t.deger === tip)?.etiket ?? tip
+}
+
+function fireAsamasiEtiket(asama: string): string {
+  return URUN_FIRE_ASAMALARI.find((a) => a.deger === asama)?.etiket ?? asama
+}
+
+function tutar(n: number | null | undefined): string {
+  if (n == null) return '—'
+  return n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 function satir(etiket: string, deger: string | number | null | undefined) {
@@ -22,7 +41,12 @@ function sayi(n: number | null | undefined) {
   return n.toLocaleString('tr-TR', { maximumFractionDigits: 4 })
 }
 
-function UrunGenelBilgi({ urun }: Props) {
+function UrunGenelBilgi({ urun, maliyetGorebilirMi = true }: Props) {
+  const tahminiKar =
+    urun.GuncelSatisFiyati != null && urun.GuncelMaliyet != null
+      ? urun.GuncelSatisFiyati - urun.GuncelMaliyet
+      : null
+
   return (
     <div className="ax-urun-detay-ozet">
       <div className="ax-dash-grid">
@@ -35,9 +59,22 @@ function UrunGenelBilgi({ urun }: Props) {
               {satir('Ürün No', urun.UrunNo)}
               {satir('Ürün Adı', urun.UrunAdi)}
               {satir('Ürün Tipi', urunTipEtiket(urun.UrunTipi))}
+              {satir('Kategori', urun.KategoriAdi)}
               {satir('Grup', urun.UrunGrubuAdi)}
               {satir('Birim', urun.BirimAdi)}
               {satir('Marka', urun.MarkaAdi)}
+              {satir('Model', urun.Model)}
+              {satir('Koleksiyon', urun.Koleksiyon)}
+              {satir('Üretici', urun.Uretici)}
+              {urun.AnaUrunId
+                ? satir(
+                    'Ana Ürün',
+                    urun.AnaUrunAdi
+                      ? `${urun.AnaUrunNo ? urun.AnaUrunNo + ' — ' : ''}${urun.AnaUrunAdi}`
+                      : `#${urun.AnaUrunId}`,
+                  )
+                : null}
+              {urun.AnaUrunId ? satir('Varyant Etiketi', urun.VaryantEtiketi) : null}
             </div>
           </CardBody>
         </Card>
@@ -50,7 +87,10 @@ function UrunGenelBilgi({ urun }: Props) {
             <div className="ax-info-grid">
               {satir('Maden', urun.MadenAdi)}
               {satir('Ayar', urun.AyarAdi)}
-              {satir('Gram', sayi(urun.Gram))}
+              {urun.BrutGram != null && satir('Brüt Gram', sayi(urun.BrutGram))}
+              {urun.BrutGram != null && satir('Taş Gramı', sayi(urun.TasGram))}
+              {urun.BrutGram != null && satir('Diğer Bileşen Gramı', sayi(urun.DigerBilesenGram))}
+              {satir(urun.BrutGram != null ? 'Net Altın Gram' : 'Gram', sayi(urun.Gram))}
               {satir('Has Gram', sayi(urun.HasGram))}
               {satir('İşçilik Türü', urun.IscilikTuru)}
               {satir(
@@ -65,6 +105,27 @@ function UrunGenelBilgi({ urun }: Props) {
             </div>
           </CardBody>
         </Card>
+
+        {maliyetGorebilirMi && (
+          <Card>
+            <CardHeader>
+              <h2 className="ax-text-h3">Maliyet / Fiyatlandırma</h2>
+            </CardHeader>
+            <CardBody>
+              <div className="ax-info-grid">
+                {satir('Taş Maliyeti', tutar(urun.TasMaliyeti))}
+                {satir('Diğer Ek Maliyet', tutar(urun.DigerMaliyet))}
+                {urun.FireHesapTipi !== 'Yok' && satir('Fire Tipi', fireTipiEtiket(urun.FireHesapTipi))}
+                {urun.FireHesapTipi !== 'Yok' && satir('Fire Değeri', sayi(urun.FireDegeri))}
+                {urun.FireHesapTipi !== 'Yok' && satir('Fire Aşaması', fireAsamasiEtiket(urun.FireAsamasi))}
+                {satir('Fiyatlandırma Yöntemi', fiyatTipiEtiket(urun.SatisFiyatiTipi))}
+                {satir('Güncel Maliyet', tutar(urun.GuncelMaliyet))}
+                {satir('Güncel Satış Fiyatı', tutar(urun.GuncelSatisFiyati))}
+                {satir('Tahmini Kâr', tutar(tahminiKar))}
+              </div>
+            </CardBody>
+          </Card>
+        )}
       </div>
 
       <div className="ax-dash-grid" style={{ marginTop: '1rem' }}>

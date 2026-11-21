@@ -37,6 +37,29 @@ function tarih(iso: string | null | undefined) {
   return d.toLocaleDateString('tr-TR')
 }
 
+function ayarMilyemGoster(ayarAdi: string | null | undefined, milyem: number | null | undefined) {
+  if (!ayarAdi && milyem == null) return '—'
+  if (milyem == null) return ayarAdi || '—'
+  return `${ayarAdi || '—'} (${milyem.toFixed(3)})`
+}
+
+function gramGoster(brutGram: number | null | undefined, netGram: number | null | undefined) {
+  if (brutGram == null && netGram == null) return '—'
+  if (brutGram == null) return String(netGram)
+  return `${brutGram} / ${netGram ?? '—'}`
+}
+
+function tasDigerGoster(
+  tasMaliyeti: number | null | undefined,
+  digerMaliyet: number | null | undefined,
+  pb?: string,
+) {
+  const tas = tasMaliyeti ?? 0
+  const diger = digerMaliyet ?? 0
+  if (tas === 0 && diger === 0) return '—'
+  return para(tas + diger, pb)
+}
+
 function satir(etiket: string, deger: string | number | null | undefined) {
   return (
     <div>
@@ -171,10 +194,14 @@ function SatisDetayIcerik({
       ),
     },
     { id: 'miktar', baslik: 'Miktar', hucre: (k) => k.Miktar },
-    { id: 'gram', baslik: 'Gram', hucre: (k) => k.Gram ?? '—' },
+    { id: 'ayar', baslik: 'Ayar / Milyem', hucre: (k) => ayarMilyemGoster(k.AyarAdi, k.Milyem) },
+    { id: 'gram', baslik: 'Brüt / Net Gram', hucre: (k) => gramGoster(k.BrutGram, k.Gram) },
     { id: 'has', baslik: 'Has', hucre: (k) => k.HasGram ?? '—' },
+    { id: 'altinKuru', baslik: 'Altın Kuru', hucre: (k) => para(k.AltinKuru) },
+    { id: 'fire', baslik: 'Fire', hucre: (k) => k.FireMiktari ?? '—' },
     { id: 'fiyat', baslik: 'Birim Fiyat', hucre: (k) => para(k.BirimFiyat, pb) },
     { id: 'iscilik', baslik: 'İşçilik', hucre: (k) => para(k.IscilikTutari, pb) },
+    { id: 'tasDiger', baslik: 'Taş / Diğer', hucre: (k) => tasDigerGoster(k.TasMaliyeti, k.DigerMaliyet, pb) },
     { id: 'indirim', baslik: 'İndirim', hucre: (k) => para(k.IndirimTutari, pb) },
     { id: 'toplam', baslik: 'Satır Toplamı', hucre: (k) => para(k.SatirToplami, pb) },
     {

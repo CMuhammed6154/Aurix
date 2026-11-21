@@ -80,11 +80,12 @@ public static class KurKurallari
     public static decimal KurYuvarla(decimal tutar) =>
         Math.Round(tutar, KurHassasiyet, MidpointRounding.AwayFromZero);
 
+    /// <summary>Hatalı/sıfır kurun kaydedilmesini engeller (C2) — kur > 0 olmalıdır.</summary>
     public static decimal TutarDogrula(decimal tutar, string alanAdi)
     {
-        if (tutar < 0)
+        if (tutar <= 0)
         {
-            throw new DomainDogrulamaException($"{alanAdi} negatif olamaz.");
+            throw new DomainDogrulamaException($"{alanAdi} sıfırdan büyük olmalıdır.");
         }
 
         return KurYuvarla(tutar);

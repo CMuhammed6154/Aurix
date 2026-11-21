@@ -15,8 +15,24 @@ public class SatisKalem
     public decimal IndirimTutari { get; set; }
     public decimal? KdvOrani { get; set; }
     public decimal IscilikTutari { get; set; }
+    /// <summary>Taş maliyeti (birim, C6) — satış para biriminde.</summary>
+    public decimal TasMaliyeti { get; set; }
+    /// <summary>Diğer ek maliyet (birim, C6) — satış para biriminde.</summary>
+    public decimal DigerMaliyet { get; set; }
     public decimal SatirToplami { get; set; }
     public int SiraNo { get; set; }
+
+    // ---- C6: belgeye özel hesaplama anlık görüntüsü — sonradan ayar/kur/milyem değişse de
+    // bu kalemin kaydedildiği andaki değerleri korur. ----
+    public int? AyarId { get; set; }
+    public decimal? Milyem { get; set; }
+    public decimal? BrutGram { get; set; }
+    public decimal? TasGram { get; set; }
+    public decimal? FireMiktari { get; set; }
+    /// <summary>Has altın kuru (TRY/gram) — kalem kaydedildiği andaki.</summary>
+    public decimal? AltinKuru { get; set; }
+    /// <summary>Belge para birimi TRY değilse kaydedildiği andaki döviz kuru.</summary>
+    public decimal? DovizKuru { get; set; }
 
     /// <summary>
     /// Satılan malın maliyeti (COGS, TRY, C-18) — stok çıkışı anındaki ağırlıklı ortalama ile
@@ -36,15 +52,26 @@ public class SatisKalem
         decimal? gram = null,
         decimal? hasGram = null,
         decimal? kdvOrani = null,
-        decimal iscilikTutari = 0)
+        decimal iscilikTutari = 0,
+        decimal tasMaliyeti = 0,
+        decimal digerMaliyet = 0,
+        int? ayarId = null,
+        decimal? milyem = null,
+        decimal? brutGram = null,
+        decimal? tasGram = null,
+        decimal? fireMiktari = null,
+        decimal? altinKuru = null,
+        decimal? dovizKuru = null)
     {
         SatisKurallari.KalemDogrula(urunId, miktar, gram, hasGram, birimFiyat, indirimTutari);
+        SatisKurallari.MaliyetBilesenleriDogrula(tasMaliyeti, digerMaliyet);
         if (siraNo <= 0)
         {
             siraNo = 1;
         }
 
-        var satir = SatisKurallari.SatirToplamiHesapla(miktar, birimFiyat, indirimTutari, kdvOrani, iscilikTutari);
+        var satir = SatisKurallari.SatirToplamiHesapla(
+            miktar, birimFiyat, indirimTutari, kdvOrani, iscilikTutari, tasMaliyeti, digerMaliyet);
         return new SatisKalem
         {
             UrunId = urunId,
@@ -55,8 +82,17 @@ public class SatisKalem
             IndirimTutari = SatisKurallari.Yuvarla(indirimTutari),
             KdvOrani = kdvOrani,
             IscilikTutari = SatisKurallari.Yuvarla(iscilikTutari),
+            TasMaliyeti = SatisKurallari.Yuvarla(tasMaliyeti),
+            DigerMaliyet = SatisKurallari.Yuvarla(digerMaliyet),
             SatirToplami = satir,
-            SiraNo = siraNo
+            SiraNo = siraNo,
+            AyarId = ayarId,
+            Milyem = milyem,
+            BrutGram = brutGram,
+            TasGram = tasGram,
+            FireMiktari = fireMiktari,
+            AltinKuru = altinKuru,
+            DovizKuru = dovizKuru
         };
     }
 
@@ -74,7 +110,8 @@ public class SatisKalem
         }
 
         var satisTutariKdvHaric = SatisKurallari.Yuvarla(
-            (Miktar * BirimFiyat) + (Miktar * IscilikTutari) - IndirimTutari);
+            (Miktar * BirimFiyat) + (Miktar * IscilikTutari) + (Miktar * TasMaliyeti) + (Miktar * DigerMaliyet)
+            - IndirimTutari);
         BrutKar = StokMaliyetKurallari.BrutKarHesapla(satisTutariKdvHaric, m);
     }
 }

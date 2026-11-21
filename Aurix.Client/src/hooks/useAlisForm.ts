@@ -6,7 +6,7 @@ import type { CariListe } from '../models/Cari'
 import type { KasaListe } from '../models/Kasa'
 import type { Alis, AlisGuncelle, AlisKalemOlustur, AlisOdemeOlustur, AlisOlustur } from '../models/Alis'
 import { alisKalemSatirToplami, alisTaslakMi } from '../models/Alis'
-import type { UrunListe } from '../models/Urun'
+import type { Ayar, UrunListe } from '../models/Urun'
 import { carileriGetir } from '../services/CariService'
 import { kasalariGetir } from '../services/KasaService'
 import {
@@ -16,7 +16,7 @@ import {
   alisTamamla,
   alisTarihGun,
 } from '../services/AlisService'
-import { urunleriGetir } from '../services/UrunService'
+import { ayarlariGetir, urunleriGetir } from '../services/UrunService'
 
 export type AlisKalemFormSatir = {
   UrunId: number | ''
@@ -168,18 +168,21 @@ export function useAlisForm(alisId?: number) {
   const [cariler, setCariler] = useState<CariListe[]>([])
   const [urunler, setUrunler] = useState<UrunListe[]>([])
   const [kasalar, setKasalar] = useState<KasaListe[]>([])
+  const [ayarlar, setAyarlar] = useState<Ayar[]>([])
 
   useEffect(() => {
     void (async () => {
       try {
-        const [c, u, k] = await Promise.all([
+        const [c, u, k, a] = await Promise.all([
           carileriGetir({ aktifMi: true, tedarikciMi: true, sayfa: 1, sayfaBoyutu: 200 }),
           urunleriGetir({ aktifMi: true, sayfa: 1, sayfaBoyutu: 200 }),
           kasalariGetir({ aktifMi: true, sayfa: 1, sayfaBoyutu: 200 }),
+          ayarlariGetir(null, true),
         ])
         setCariler(c.veriler)
         setUrunler(u.veriler)
         setKasalar(k.veriler)
+        setAyarlar(a)
       } catch {
         /* seçim listeleri opsiyonel */
       }
@@ -438,6 +441,7 @@ export function useAlisForm(alisId?: number) {
     cariler,
     urunler,
     kasalar,
+    ayarlar,
     araToplam,
     genelToplam,
     odemeToplam,

@@ -88,7 +88,6 @@ public sealed class AlisKalemSatir
     public int UrunId { get; set; }
     public string? UrunNo { get; set; }
     public string? UrunAdi { get; set; }
-    public int? AyarId { get; set; }
     public decimal Miktar { get; set; }
     public decimal? Gram { get; set; }
     public decimal? HasGram { get; set; }
@@ -100,6 +99,16 @@ public sealed class AlisKalemSatir
     public decimal DigerMaliyet { get; set; }
     public decimal SatirToplami { get; set; }
     public int SiraNo { get; set; }
+
+    // ---- C6: kalemin kendi hesaplama anlık görüntüsü (belge kaydedildiği andaki) ----
+    public int? AyarId { get; set; }
+    public string? AyarAdi { get; set; }
+    public decimal? Milyem { get; set; }
+    public decimal? BrutGram { get; set; }
+    public decimal? TasGram { get; set; }
+    public decimal? FireMiktari { get; set; }
+    public decimal? AltinKuru { get; set; }
+    public decimal? DovizKuru { get; set; }
 }
 
 public sealed class AlisOdemeSatir

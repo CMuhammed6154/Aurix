@@ -124,13 +124,16 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
         await using var oturum = await OturumAcAsync(iptalToken);
         var liste = await oturum.SorgulaAsync<AlisKalemSatir>(
             """
-            SELECT k."Id", k."UrunId", u."UrunNo", u."UrunAdi", u."AyarId",
+            SELECT k."Id", k."UrunId", u."UrunNo", u."UrunAdi",
                    k."Miktar", k."Gram", k."HasGram", k."BirimFiyat",
                    k."IndirimTutari", k."KdvOrani", k."IscilikTutari",
-                   k."TasMaliyeti", k."DigerMaliyet", k."SatirToplami", k."SiraNo"
+                   k."TasMaliyeti", k."DigerMaliyet", k."SatirToplami", k."SiraNo",
+                   k."AyarId", a."Ad" AS "AyarAdi", k."Milyem", k."BrutGram", k."TasGram",
+                   k."FireMiktari", k."AltinKuru", k."DovizKuru"
             FROM "AlisKalem" k
             INNER JOIN "Alis" s ON s."Id" = k."AlisId"
             INNER JOIN "Urun" u ON u."Id" = k."UrunId"
+            LEFT JOIN "Ayar" a ON a."Id" = k."AyarId"
             WHERE k."AlisId" = @alisId AND s."FirmaId" = @firmaId
             ORDER BY k."SiraNo", k."Id"
             """,
@@ -485,13 +488,15 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                 (
                     "AlisId", "UrunId", "Miktar", "Gram", "HasGram",
                     "BirimFiyat", "IndirimTutari", "KdvOrani", "IscilikTutari",
-                    "TasMaliyeti", "DigerMaliyet", "SatirToplami", "SiraNo"
+                    "TasMaliyeti", "DigerMaliyet", "SatirToplami", "SiraNo",
+                    "AyarId", "Milyem", "BrutGram", "TasGram", "FireMiktari", "AltinKuru", "DovizKuru"
                 )
                 VALUES
                 (
                     @AlisId, @UrunId, @Miktar, @Gram, @HasGram,
                     @BirimFiyat, @IndirimTutari, @KdvOrani, @IscilikTutari,
-                    @TasMaliyeti, @DigerMaliyet, @SatirToplami, @SiraNo
+                    @TasMaliyeti, @DigerMaliyet, @SatirToplami, @SiraNo,
+                    @AyarId, @Milyem, @BrutGram, @TasGram, @FireMiktari, @AltinKuru, @DovizKuru
                 )
                 RETURNING "Id"
                 """,
@@ -556,7 +561,8 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
             """
             SELECT "Id", "AlisId", "UrunId", "Miktar", "Gram", "HasGram",
                    "BirimFiyat", "IndirimTutari", "KdvOrani", "IscilikTutari",
-                   "TasMaliyeti", "DigerMaliyet", "SatirToplami", "SiraNo"
+                   "TasMaliyeti", "DigerMaliyet", "SatirToplami", "SiraNo",
+                   "AyarId", "Milyem", "BrutGram", "TasGram", "FireMiktari", "AltinKuru", "DovizKuru"
             FROM "AlisKalem" WHERE "AlisId" = @alisId ORDER BY "SiraNo", "Id"
             """,
             new { alisId },

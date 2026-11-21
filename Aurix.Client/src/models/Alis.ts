@@ -40,6 +40,16 @@ export type AlisKalem = {
   DigerMaliyet: number
   SatirToplami: number
   SiraNo: number
+
+  // ---- C6: belgeye özel hesaplama anlık görüntüsü (yalnızca görüntüleme; sunucu hesaplar) ----
+  AyarId?: number | null
+  AyarAdi?: string | null
+  Milyem?: number | null
+  BrutGram?: number | null
+  TasGram?: number | null
+  FireMiktari?: number | null
+  AltinKuru?: number | null
+  DovizKuru?: number | null
 }
 
 export type AlisOdeme = {

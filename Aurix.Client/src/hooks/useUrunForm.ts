@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useToast } from '../components/ui'
 import type {
   Ayar,
@@ -9,8 +9,11 @@ import type {
   Marka,
   TasTanim,
   UrunBarkodOlustur,
+  UrunBilesenOlustur,
   UrunFormSekme,
   UrunGrubu,
+  UrunListe,
+  UrunMaliyetFiyat,
   UrunOlustur,
   UrunTasOlustur,
   UrunSertifikaOlustur,
@@ -22,6 +25,7 @@ import {
   madenleriGetir,
   markalariGetir,
   tasTurleriniGetir,
+  urunFiyatHesapla,
   urunGetir,
   urunGruplariniGetir,
   urunGuncelle,
@@ -32,6 +36,7 @@ const bosForm: UrunOlustur = {
   UrunAdi: '',
   UrunTipi: 'Taki',
   UrunGrubuId: null,
+  KategoriId: null,
   MarkaId: null,
   BirimId: null,
   MadenId: null,
@@ -39,9 +44,26 @@ const bosForm: UrunOlustur = {
   Gram: null,
   IscilikTuru: '',
   IscilikTutari: null,
+  BrutGram: null,
+  DigerBilesenGram: 0,
+  FireHesapTipi: 'Yok',
+  FireDegeri: null,
+  FireAsamasi: 'Yok',
+  TasMaliyeti: 0,
+  DigerMaliyet: 0,
+  SatisFiyatiTipi: 'Sabit',
+  SatisFiyatiDegeri: null,
   Aciklama: '',
+  Model: '',
+  Koleksiyon: '',
+  Uretici: '',
+  GorselDosyaId: null,
+  GorselAdi: null,
+  AnaUrunId: null,
+  VaryantEtiketi: '',
   Barkodlar: [],
   Taslar: [],
+  Bilesenler: [],
   Sertifikalar: [],
 }
 
@@ -61,6 +83,7 @@ function dogrula(form: UrunOlustur): UrunFormAlanHatalari {
 export function useUrunForm(urunId?: number) {
   const navigate = useNavigate()
   const toast = useToast()
+  const [searchParams] = useSearchParams()
   const duzenlemeMi = urunId != null && urunId > 0
   const [form, setForm] = useState<UrunOlustur>(bosForm)
   const [urunNo, setUrunNo] = useState('')
@@ -75,6 +98,12 @@ export function useUrunForm(urunId?: number) {
   const [birimler, setBirimler] = useState<Birim[]>([])
   const [markalar, setMarkalar] = useState<Marka[]>([])
   const [tasTurleri, setTasTurleri] = useState<TasTanim[]>([])
+  const [fiyatOnizleme, setFiyatOnizleme] = useState<UrunMaliyetFiyat | null>(null)
+  const [fiyatHesaplaniyor, setFiyatHesaplaniyor] = useState(false)
+  const [fiyatHata, setFiyatHata] = useState('')
+  const [anaUrunAdi, setAnaUrunAdi] = useState<string | null>(null)
+  const [anaUrunNo, setAnaUrunNo] = useState<string | null>(null)
+  const [varyantlar, setVaryantlar] = useState<UrunListe[]>([])
 
   useEffect(() => {
     void (async () => {
@@ -110,7 +139,15 @@ export function useUrunForm(urunId?: number) {
 
   useEffect(() => {
     if (!duzenlemeMi) {
-      setForm(bosForm)
+      const anaUrunIdParam = Number(searchParams.get('anaUrunId') ?? '')
+      const varyantMi = Number.isFinite(anaUrunIdParam) && anaUrunIdParam > 0
+      setForm({
+        ...bosForm,
+        AnaUrunId: varyantMi ? anaUrunIdParam : null,
+      })
+      setAnaUrunAdi(varyantMi ? searchParams.get('anaUrunAdi') : null)
+      setAnaUrunNo(varyantMi ? searchParams.get('anaUrunNo') : null)
+      setVaryantlar([])
       setUrunNo('')
       setSekme('genel')
       setAlanHatalari({})
@@ -127,10 +164,13 @@ export function useUrunForm(urunId?: number) {
         if (iptal) return
         const u = detay.Urun
         setUrunNo(u.UrunNo)
+        setAnaUrunAdi(u.AnaUrunAdi ?? null)
+        setAnaUrunNo(u.AnaUrunNo ?? null)
         setForm({
           UrunAdi: u.UrunAdi,
           UrunTipi: u.UrunTipi,
           UrunGrubuId: u.UrunGrubuId,
+          KategoriId: u.KategoriId,
           MarkaId: u.MarkaId,
           BirimId: u.BirimId,
           MadenId: u.MadenId,
@@ -138,7 +178,23 @@ export function useUrunForm(urunId?: number) {
           Gram: u.Gram,
           IscilikTuru: u.IscilikTuru,
           IscilikTutari: u.IscilikTutari,
+          BrutGram: u.BrutGram,
+          DigerBilesenGram: u.DigerBilesenGram ?? 0,
+          FireHesapTipi: u.FireHesapTipi,
+          FireDegeri: u.FireDegeri,
+          FireAsamasi: u.FireAsamasi,
+          TasMaliyeti: u.TasMaliyeti,
+          DigerMaliyet: u.DigerMaliyet,
+          SatisFiyatiTipi: u.SatisFiyatiTipi,
+          SatisFiyatiDegeri: u.SatisFiyatiDegeri,
           Aciklama: u.Aciklama,
+          Model: u.Model,
+          Koleksiyon: u.Koleksiyon,
+          Uretici: u.Uretici,
+          GorselDosyaId: u.GorselDosyaId,
+          GorselAdi: u.GorselAdi,
+          AnaUrunId: u.AnaUrunId,
+          VaryantEtiketi: u.VaryantEtiketi,
           Barkodlar: detay.Barkodlar.map((b) => ({
             Barkod: b.Barkod,
             BarkodTipi: b.BarkodTipi,
@@ -153,6 +209,14 @@ export function useUrunForm(urunId?: number) {
             Kesim: t.Kesim,
             Aciklama: t.Aciklama,
           })),
+          Bilesenler: (detay.Bilesenler ?? []).map((b) => ({
+            BilesenTuru: b.BilesenTuru,
+            Aciklama: b.Aciklama,
+            Agirlik: b.Agirlik,
+            Adet: b.Adet,
+            BirimId: b.BirimId,
+            BirimMaliyet: b.BirimMaliyet,
+          })),
           Sertifikalar: (detay.Sertifikalar ?? []).map((s) => ({
             SertifikaNo: s.SertifikaNo,
             SertifikaTuru: s.SertifikaTuru,
@@ -166,6 +230,7 @@ export function useUrunForm(urunId?: number) {
             AktifMi: s.AktifMi,
           })),
         })
+        setVaryantlar(u.AnaUrunId ? [] : detay.Varyantlar ?? [])
       } catch (e) {
         if (!iptal) setHata(e instanceof Error ? e.message : 'Ürün yüklenemedi.')
       } finally {
@@ -176,7 +241,7 @@ export function useUrunForm(urunId?: number) {
     return () => {
       iptal = true
     }
-  }, [duzenlemeMi, urunId])
+  }, [duzenlemeMi, urunId, searchParams])
 
   function alanGuncelle<K extends keyof UrunOlustur>(alan: K, deger: UrunOlustur[K]) {
     setForm((onceki) => {
@@ -208,8 +273,26 @@ export function useUrunForm(urunId?: number) {
     setForm((o) => ({ ...o, Taslar: taslar }))
   }
 
+  function bilesenleriAyarla(bilesenler: UrunBilesenOlustur[]) {
+    setForm((o) => ({ ...o, Bilesenler: bilesenler }))
+  }
+
   function sertifikalariAyarla(sertifikalar: UrunSertifikaOlustur[]) {
     setForm((o) => ({ ...o, Sertifikalar: sertifikalar }))
+  }
+
+  function yeniVaryantEkle() {
+    if (!duzenlemeMi) return
+    const q = new URLSearchParams({
+      anaUrunId: String(urunId),
+      anaUrunAdi: form.UrunAdi,
+      anaUrunNo: urunNo,
+    })
+    navigate(`/firma/urunler/yeni?${q}`)
+  }
+
+  function varyantGoster(id: number) {
+    navigate(`/firma/urunler/${id}`)
   }
 
   async function kaydet(e: FormEvent) {
@@ -248,6 +331,21 @@ export function useUrunForm(urunId?: number) {
     else navigate('/firma/urunler')
   }
 
+  async function fiyatiOnizle() {
+    if (!duzenlemeMi) return
+    setFiyatHesaplaniyor(true)
+    setFiyatHata('')
+    try {
+      const sonuc = await urunFiyatHesapla(urunId!)
+      setFiyatOnizleme(sonuc)
+    } catch (e) {
+      setFiyatHata(e instanceof Error ? e.message : 'Fiyat hesaplanamadı.')
+      setFiyatOnizleme(null)
+    } finally {
+      setFiyatHesaplaniyor(false)
+    }
+  }
+
   return {
     form,
     urunNo,
@@ -256,6 +354,7 @@ export function useUrunForm(urunId?: number) {
     alanGuncelle,
     barkodlariAyarla,
     taslariAyarla,
+    bilesenleriAyarla,
     sertifikalariAyarla,
     yukleniyor,
     kaydediliyor,
@@ -270,5 +369,14 @@ export function useUrunForm(urunId?: number) {
     birimler,
     markalar,
     tasTurleri,
+    anaUrunAdi,
+    anaUrunNo,
+    varyantlar,
+    yeniVaryantEkle,
+    varyantGoster,
+    fiyatOnizleme,
+    fiyatHesaplaniyor,
+    fiyatHata,
+    fiyatiOnizle,
   }
 }

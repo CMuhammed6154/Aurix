@@ -113,6 +113,15 @@ public sealed class KurController : ControllerBase
         CancellationToken iptalToken = default) =>
         Ok(await _servis.HasHesaplaAsync(dto, iptalToken));
 
+    /// <summary>Ayar bazlı kuyumculuk fiyatlandırması (C2) — merkezi hesaplama motorunu kullanır.</summary>
+    [HttpPost("hesapla/fiyat")]
+    [FirmaYetkiGerekli(YetkiKodlari.Kur.Goruntule)]
+    [ProducesResponseType(typeof(KurAyarFiyatHesapSonucDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<KurAyarFiyatHesapSonucDto>> AyarFiyatHesapla(
+        [FromBody] KurAyarFiyatHesapIstekDto dto,
+        CancellationToken iptalToken = default) =>
+        Ok(await _servis.AyarFiyatHesaplaAsync(dto, iptalToken));
+
     [HttpGet("{id:int}")]
     [FirmaYetkiGerekli(YetkiKodlari.Kur.Goruntule)]
     [ProducesResponseType(typeof(KurDto), StatusCodes.Status200OK)]

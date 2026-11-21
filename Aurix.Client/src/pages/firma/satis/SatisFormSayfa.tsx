@@ -57,11 +57,14 @@ function SatisFormIcerik({ satisId }: { satisId?: number }) {
         cariler={f.cariler}
         urunler={f.urunler}
         kasalar={f.kasalar}
+        ayarlar={f.ayarlar}
+        fiyatKaynaklari={f.fiyatKaynaklari}
         araToplam={f.araToplam}
         genelToplam={f.genelToplam}
         odemeToplam={f.odemeToplam}
         onAlan={f.alanGuncelle}
         onKalem={f.kalemGuncelle}
+        onKalemUrunSecildi={f.kalemUrunSecildi}
         onKalemEkle={f.kalemEkle}
         onKalemSil={f.kalemSil}
         onOdeme={f.odemeGuncelle}

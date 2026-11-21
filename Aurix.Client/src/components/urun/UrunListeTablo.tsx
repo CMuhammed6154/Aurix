@@ -24,6 +24,7 @@ type Props = {
   arama: string
   tipFiltresi: string
   grupFiltresi: number | ''
+  kategoriFiltresi: number | ''
   madenFiltresi: number | ''
   ayarFiltresi: number | ''
   durumFiltresi: UrunDurumFiltresi
@@ -35,6 +36,7 @@ type Props = {
   onArama: (v: string) => void
   onTip: (v: string) => void
   onGrup: (v: number | '') => void
+  onKategori: (v: number | '') => void
   onMaden: (v: number | '') => void
   onAyar: (v: number | '') => void
   onDurum: (v: UrunDurumFiltresi) => void
@@ -55,6 +57,7 @@ function UrunListeTablo({
   arama,
   tipFiltresi,
   grupFiltresi,
+  kategoriFiltresi,
   madenFiltresi,
   ayarFiltresi,
   durumFiltresi,
@@ -66,6 +69,7 @@ function UrunListeTablo({
   onArama,
   onTip,
   onGrup,
+  onKategori,
   onMaden,
   onAyar,
   onDurum,
@@ -95,6 +99,11 @@ function UrunListeTablo({
       id: 'tip',
       baslik: 'Ürün Tipi',
       hucre: (u) => <Badge variant="neutral">{urunTipEtiket(u.UrunTipi)}</Badge>,
+    },
+    {
+      id: 'kategori',
+      baslik: 'Kategori',
+      hucre: (u) => u.KategoriAdi || '—',
     },
     {
       id: 'grup',
@@ -166,6 +175,7 @@ function UrunListeTablo({
             arama={arama}
             tipFiltresi={tipFiltresi}
             grupFiltresi={grupFiltresi}
+            kategoriFiltresi={kategoriFiltresi}
             madenFiltresi={madenFiltresi}
             ayarFiltresi={ayarFiltresi}
             durumFiltresi={durumFiltresi}
@@ -175,6 +185,7 @@ function UrunListeTablo({
             onArama={onArama}
             onTip={onTip}
             onGrup={onGrup}
+            onKategori={onKategori}
             onMaden={onMaden}
             onAyar={onAyar}
             onDurum={onDurum}

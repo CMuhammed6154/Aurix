@@ -68,22 +68,12 @@ public static class AlisKurallari
         }
     }
 
-    public static decimal Yuvarla(decimal tutar) =>
-        Math.Round(tutar, ParaHassasiyet, MidpointRounding.AwayFromZero);
+    /// <summary>Merkezi hesaplama motoruna (C1) devreder — bkz. <see cref="KuyumculukHesapKurallari"/>.</summary>
+    public static decimal Yuvarla(decimal tutar) => KuyumculukHesapKurallari.ParaYuvarla(tutar);
 
-    /// <summary>Taş ve diğer ek maliyet bileşenleri (C-18) negatif olamaz.</summary>
-    public static void MaliyetBilesenleriDogrula(decimal tasMaliyeti, decimal digerMaliyet)
-    {
-        if (tasMaliyeti < 0)
-        {
-            throw new DomainDogrulamaException("Taş maliyeti negatif olamaz.");
-        }
-
-        if (digerMaliyet < 0)
-        {
-            throw new DomainDogrulamaException("Diğer maliyet negatif olamaz.");
-        }
-    }
+    /// <summary>Taş ve diğer ek maliyet bileşenleri (C-18) negatif olamaz — bkz. <see cref="KuyumculukHesapKurallari"/>.</summary>
+    public static void MaliyetBilesenleriDogrula(decimal tasMaliyeti, decimal digerMaliyet) =>
+        KuyumculukHesapKurallari.MaliyetBilesenleriDogrula(tasMaliyeti, digerMaliyet);
 
     public static decimal SatirToplamiHesapla(
         decimal miktar,
@@ -94,80 +84,16 @@ public static class AlisKurallari
         decimal tasMaliyeti = 0,
         decimal digerMaliyet = 0)
     {
-        if (miktar <= 0)
-        {
-            throw new DomainDogrulamaException("Miktar sıfırdan büyük olmalıdır.");
-        }
-
-        if (birimFiyat < 0)
-        {
-            throw new DomainDogrulamaException("Birim fiyat negatif olamaz.");
-        }
-
-        if (indirimTutari < 0)
-        {
-            throw new DomainDogrulamaException("İndirim tutarı negatif olamaz.");
-        }
-
-        if (iscilikTutari < 0)
-        {
-            throw new DomainDogrulamaException("İşçilik tutarı negatif olamaz.");
-        }
-
-        MaliyetBilesenleriDogrula(tasMaliyeti, digerMaliyet);
-
-        var malTutari = Yuvarla(miktar * birimFiyat);
-        var iscilikToplami = Yuvarla(miktar * iscilikTutari);
-        var tasToplami = Yuvarla(miktar * tasMaliyeti);
-        var digerToplami = Yuvarla(miktar * digerMaliyet);
-        var brut = Yuvarla(malTutari + iscilikToplami + tasToplami + digerToplami);
-        if (indirimTutari > brut)
-        {
-            throw new DomainKuralIhlaliException("Satır indirimi satır tutarından büyük olamaz.");
-        }
-
-        var net = Yuvarla(brut - indirimTutari);
-        if (kdvOrani is > 0)
-        {
-            if (kdvOrani > 100)
-            {
-                throw new DomainDogrulamaException("KDV oranı geçersiz.");
-            }
-
-            net = Yuvarla(net * (1 + (kdvOrani.Value / 100m)));
-        }
-
-        return net;
+        var brut = KuyumculukHesapKurallari.KalemBrutToplamHesapla(
+            miktar, birimFiyat, iscilikTutari, tasMaliyeti, digerMaliyet);
+        return KuyumculukHesapKurallari.KalemNetToplamHesapla(brut, indirimTutari, kdvOrani);
     }
 
     public static (decimal AraToplam, decimal GenelToplam) BelgeToplamiHesapla(
         IReadOnlyList<decimal> satirToplamlari,
-        decimal belgeIndirimTutari)
-    {
-        if (satirToplamlari.Count == 0)
-        {
-            throw new DomainDogrulamaException("Alışta en az bir kalem olmalıdır.");
-        }
-
-        if (belgeIndirimTutari < 0)
-        {
-            throw new DomainDogrulamaException("Belge indirimi negatif olamaz.");
-        }
-
-        var ara = Yuvarla(satirToplamlari.Sum());
-        if (belgeIndirimTutari > ara)
-        {
-            throw new DomainKuralIhlaliException("Belge indirimi ara toplamdan büyük olamaz.");
-        }
-
-        var genel = Yuvarla(ara - belgeIndirimTutari);
-        if (genel < 0)
-        {
-            throw new DomainKuralIhlaliException("Genel toplam negatif olamaz.");
-        }
-
-        return (ara, genel);
-    }
+        decimal belgeIndirimTutari) =>
+        KuyumculukHesapKurallari.BelgeToplamiHesapla(
+            satirToplamlari, belgeIndirimTutari, "Alışta en az bir kalem olmalıdır.");
 
     public static void OdemeToplamiEslesmeli(decimal genelToplam, decimal odemeToplami) =>
         OdemeToplamiDogrula(genelToplam, odemeToplami, cariId: null);
@@ -176,31 +102,8 @@ public static class AlisKurallari
     /// Cari yoksa ödeme = genel toplam (peşin).
     /// Cari varsa 0 ≤ ödeme ≤ genel (veresiye / kısmi / peşin); fazla ödeme yasak.
     /// </summary>
-    public static void OdemeToplamiDogrula(decimal genelToplam, decimal odemeToplami, int? cariId)
-    {
-        var genel = Yuvarla(genelToplam);
-        var odeme = Yuvarla(odemeToplami);
-        if (odeme < 0)
-        {
-            throw new DomainDogrulamaException("Ödeme toplamı negatif olamaz.");
-        }
-
-        if (odeme > genel)
-        {
-            throw new DomainKuralIhlaliException("Ödeme toplamı genel toplamı aşamaz.");
-        }
-
-        if (cariId is > 0)
-        {
-            return;
-        }
-
-        if (odeme != genel)
-        {
-            throw new DomainKuralIhlaliException(
-                "Ödeme toplamı genel toplam ile eşit olmalıdır.");
-        }
-    }
+    public static void OdemeToplamiDogrula(decimal genelToplam, decimal odemeToplami, int? cariId) =>
+        KuyumculukHesapKurallari.OdemeToplamiDogrula(genelToplam, odemeToplami, cariId);
 
     public static void KalemDogrula(
         int urunId,
@@ -230,25 +133,7 @@ public static class AlisKurallari
             throw new DomainDogrulamaException("İndirim tutarı negatif olamaz.");
         }
 
-        if (gram is < 0)
-        {
-            throw new DomainDogrulamaException("Gram negatif olamaz.");
-        }
-
-        if (hasGram is < 0)
-        {
-            throw new DomainDogrulamaException("Has gram negatif olamaz.");
-        }
-
-        if (hasGram.HasValue && !gram.HasValue)
-        {
-            throw new DomainDogrulamaException("Has gram girildiğinde gram zorunludur.");
-        }
-
-        if (gram.HasValue && hasGram.HasValue && hasGram.Value > gram.Value)
-        {
-            throw new DomainDogrulamaException("Has gram, gram değerinden büyük olamaz.");
-        }
+        KuyumculukHesapKurallari.KalemGramHasDogrula(miktar, gram, hasGram);
     }
 
     public static void OdemeDogrula(int kasaId, decimal tutar, string? odemeTipi)

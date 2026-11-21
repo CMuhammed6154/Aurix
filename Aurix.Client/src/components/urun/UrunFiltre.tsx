@@ -1,6 +1,6 @@
 import { AramaKutusu, Select } from '../ui'
 import type { SelectOption } from '../ui'
-import { URUN_TIPLERI } from '../../models/Urun'
+import { URUN_TIPLERI, kategoriMi } from '../../models/Urun'
 import type { Ayar, Maden, UrunGrubu } from '../../models/Urun'
 import type { UrunDurumFiltresi } from '../../hooks/useUrunler'
 
@@ -8,6 +8,7 @@ type Props = {
   arama: string
   tipFiltresi: string
   grupFiltresi: number | ''
+  kategoriFiltresi: number | ''
   madenFiltresi: number | ''
   ayarFiltresi: number | ''
   durumFiltresi: UrunDurumFiltresi
@@ -17,6 +18,7 @@ type Props = {
   onArama: (v: string) => void
   onTip: (v: string) => void
   onGrup: (v: number | '') => void
+  onKategori: (v: number | '') => void
   onMaden: (v: number | '') => void
   onAyar: (v: number | '') => void
   onDurum: (v: UrunDurumFiltresi) => void
@@ -37,6 +39,7 @@ function UrunFiltre({
   arama,
   tipFiltresi,
   grupFiltresi,
+  kategoriFiltresi,
   madenFiltresi,
   ayarFiltresi,
   durumFiltresi,
@@ -46,10 +49,15 @@ function UrunFiltre({
   onArama,
   onTip,
   onGrup,
+  onKategori,
   onMaden,
   onAyar,
   onDurum,
 }: Props) {
+  const kategoriSecenekleri: SelectOption[] = [
+    { value: '', label: 'Tüm kategoriler' },
+    ...gruplar.filter(kategoriMi).map((g) => ({ value: String(g.Id), label: g.Ad })),
+  ]
   const grupSecenekleri: SelectOption[] = [
     { value: '', label: 'Tüm gruplar' },
     ...gruplar.map((g) => ({ value: String(g.Id), label: g.Ad })),
@@ -77,6 +85,12 @@ function UrunFiltre({
         value={tipFiltresi}
         onChange={(e) => onTip(e.target.value)}
         aria-label="Ürün tipi"
+      />
+      <Select
+        options={kategoriSecenekleri}
+        value={kategoriFiltresi === '' ? '' : String(kategoriFiltresi)}
+        onChange={(e) => onKategori(e.target.value ? Number(e.target.value) : '')}
+        aria-label="Kategori"
       />
       <Select
         options={grupSecenekleri}

@@ -57,6 +57,7 @@ function AlisFormIcerik({ alisId }: { alisId?: number }) {
         cariler={f.cariler}
         urunler={f.urunler}
         kasalar={f.kasalar}
+        ayarlar={f.ayarlar}
         araToplam={f.araToplam}
         genelToplam={f.genelToplam}
         odemeToplam={f.odemeToplam}

@@ -259,6 +259,11 @@ public sealed class KurRepository : FirmaDbRepositoryTemeli, IKurRepository
             ct);
     }
 
+    /// <summary>
+    /// Bir ayarın milyemini döner — aktif/pasif farkı gözetmez. Ürünün zaten bağlı olduğu bir
+    /// ayar sonradan pasife alınsa bile mevcut maliyet/fiyat hesaplamaları doğru kalmalıdır
+    /// (yalnızca YENİ seçimlerde pasif ayar engellenir — bkz. AyarKurallari.SecimIcinUygunOlmali).
+    /// </summary>
     public async Task<decimal?> AyarMilyemGetirAsync(int firmaId, int ayarId, CancellationToken ct = default)
     {
         FirmaIdDogrula(firmaId);
@@ -266,7 +271,7 @@ public sealed class KurRepository : FirmaDbRepositoryTemeli, IKurRepository
         return await oturum.SkalerAsync<decimal?>(
             """
             SELECT "Milyem" FROM "Ayar"
-            WHERE "Id" = @ayarId AND "FirmaId" = @firmaId AND "AktifMi" = TRUE
+            WHERE "Id" = @ayarId AND "FirmaId" = @firmaId
             """,
             new { firmaId, ayarId },
             ct);

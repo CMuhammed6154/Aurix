@@ -16,14 +16,16 @@ export type FirmaAyarSekme =
   | 'sistem'
   | 'subeler'
   | 'tanimlamalar'
+  | 'tema'
 
 export const FIRMA_AYAR_SEKMELER: { id: FirmaAyarSekme; etiket: string }[] = [
-  { id: 'firma', etiket: 'Firma Bilgisi' },
+  { id: 'firma', etiket: 'Firma Tanımları' },
   { id: 'iletisim', etiket: 'İletişim' },
   { id: 'logo', etiket: 'Logo' },
   { id: 'sistem', etiket: 'Sistem Ayarları' },
   { id: 'subeler', etiket: 'Şubeler' },
   { id: 'tanimlamalar', etiket: 'Tanımlamalar' },
+  { id: 'tema', etiket: 'Görünüm' },
 ]
 
 export type SubeIletisimForm = {
@@ -56,7 +58,8 @@ function sekmeAyikla(q: string | null): FirmaAyarSekme {
     q === 'logo' ||
     q === 'sistem' ||
     q === 'firma' ||
-    q === 'tanimlamalar'
+    q === 'tanimlamalar' ||
+    q === 'tema'
     ? q
     : 'firma'
 }
@@ -264,7 +267,7 @@ export function useFirmaAyarlari() {
 
   async function kaydet(e: FormEvent) {
     e.preventDefault()
-    if (sekme === 'subeler' || sekme === 'tanimlamalar') return
+    if (sekme === 'subeler' || sekme === 'tanimlamalar' || sekme === 'tema') return
 
     if (!firmaAdi.trim()) {
       setHata('Firma adı zorunludur.')

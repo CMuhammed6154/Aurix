@@ -4,6 +4,7 @@ import type { SelectOption } from '../ui'
 import { sinifBirlestir } from '../../utils/sinifBirlestir'
 import type { CariFormSekme, CariGrubu, CariOlustur } from '../../models/Cari'
 import { CARI_FORM_SEKMELER, CARI_TIPLERI } from '../../models/Cari'
+import type { FiyatListesi } from '../../models/FiyatListesi'
 
 type Props = {
   baslik: string
@@ -16,6 +17,7 @@ type Props = {
   kaydediliyor: boolean
   hata: string
   gruplar?: CariGrubu[]
+  fiyatListeleri?: FiyatListesi[]
   onAlan: <K extends keyof CariOlustur>(alan: K, deger: CariOlustur[K]) => void
   onSubmit: (e: FormEvent) => void
   onIptal: () => void
@@ -32,6 +34,7 @@ function CariFormKart({
   kaydediliyor,
   hata,
   gruplar = [],
+  fiyatListeleri = [],
   onAlan,
   onSubmit,
   onIptal,
@@ -46,6 +49,12 @@ function CariFormKart({
     ...gruplar
       .filter((g) => g.AktifMi || g.Id === form.CariGrubuId)
       .map((g) => ({ value: String(g.Id), label: g.Ad })),
+  ]
+  const fiyatListesiSecenekleri: SelectOption[] = [
+    { value: '', label: 'Standart fiyatlandırma (atanmamış)' },
+    ...fiyatListeleri
+      .filter((f) => f.AktifMi || f.Id === form.FiyatListesiId)
+      .map((f) => ({ value: String(f.Id), label: f.Ad })),
   ]
   const firmaMi = form.CariTipi === 'Firma'
 
@@ -256,6 +265,33 @@ function CariFormKart({
                   value={form.VadeGun ?? ''}
                   onChange={(e) =>
                     onAlan('VadeGun', e.target.value === '' ? null : Number(e.target.value))
+                  }
+                />
+              </FormField>
+              <FormField
+                label="Fiyat Listesi"
+                htmlFor="fiyatListesi"
+                aciklama="Atanmazsa standart fiyatlandırma (ürün kartı / firma varsayılanı) kullanılır"
+              >
+                <Select
+                  id="fiyatListesi"
+                  value={form.FiyatListesiId != null ? String(form.FiyatListesiId) : ''}
+                  onChange={(e) =>
+                    onAlan('FiyatListesiId', e.target.value ? Number(e.target.value) : null)
+                  }
+                  options={fiyatListesiSecenekleri}
+                />
+              </FormField>
+              <FormField label="Özel İndirim Oranı (%)" htmlFor="ozelIndirimOrani">
+                <Input
+                  id="ozelIndirimOrani"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.01"
+                  value={form.OzelIndirimOrani ?? ''}
+                  onChange={(e) =>
+                    onAlan('OzelIndirimOrani', e.target.value === '' ? null : Number(e.target.value))
                   }
                 />
               </FormField>

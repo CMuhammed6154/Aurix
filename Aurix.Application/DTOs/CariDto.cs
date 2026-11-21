@@ -64,6 +64,11 @@ public sealed class CariDto
     public string OzelKod2 { get; set; } = string.Empty;
     public decimal? RiskLimiti { get; set; }
     public int? VadeGun { get; set; }
+    /// <summary>Müşteriye atanmış fiyat listesi (C7) — boş/null ise standart fiyatlandırma kullanılır.</summary>
+    public int? FiyatListesiId { get; set; }
+    public string? FiyatListesiAdi { get; set; }
+    /// <summary>Müşteriye özel indirim oranı (%, 0-100) — C7.</summary>
+    public decimal? OzelIndirimOrani { get; set; }
     public string Aciklama { get; set; } = string.Empty;
     public bool AktifMi { get; set; }
     public int OlusturanKullaniciId { get; set; }
@@ -104,6 +109,8 @@ public sealed class CariOlusturDto
     public string? OzelKod2 { get; set; }
     public decimal? RiskLimiti { get; set; }
     public int? VadeGun { get; set; }
+    public int? FiyatListesiId { get; set; }
+    public decimal? OzelIndirimOrani { get; set; }
     public string? Aciklama { get; set; }
 }
 
@@ -129,6 +136,8 @@ public sealed class CariGuncelleDto
     public string? OzelKod2 { get; set; }
     public decimal? RiskLimiti { get; set; }
     public int? VadeGun { get; set; }
+    public int? FiyatListesiId { get; set; }
+    public decimal? OzelIndirimOrani { get; set; }
     public string? Aciklama { get; set; }
 }
 

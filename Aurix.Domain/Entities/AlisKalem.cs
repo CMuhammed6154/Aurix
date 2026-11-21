@@ -22,6 +22,18 @@ public class AlisKalem
     public decimal SatirToplami { get; set; }
     public int SiraNo { get; set; }
 
+    // ---- C6: belgeye özel hesaplama anlık görüntüsü — sonradan ayar/kur/milyem değişse de
+    // bu kalemin kaydedildiği andaki değerleri korur. ----
+    public int? AyarId { get; set; }
+    public decimal? Milyem { get; set; }
+    public decimal? BrutGram { get; set; }
+    public decimal? TasGram { get; set; }
+    public decimal? FireMiktari { get; set; }
+    /// <summary>Has altın kuru (TRY/gram) — kalem kaydedildiği andaki.</summary>
+    public decimal? AltinKuru { get; set; }
+    /// <summary>Belge para birimi TRY değilse kaydedildiği andaki döviz kuru.</summary>
+    public decimal? DovizKuru { get; set; }
+
     public static AlisKalem Olustur(
         int urunId,
         decimal miktar,
@@ -33,7 +45,14 @@ public class AlisKalem
         decimal? kdvOrani = null,
         decimal iscilikTutari = 0,
         decimal tasMaliyeti = 0,
-        decimal digerMaliyet = 0)
+        decimal digerMaliyet = 0,
+        int? ayarId = null,
+        decimal? milyem = null,
+        decimal? brutGram = null,
+        decimal? tasGram = null,
+        decimal? fireMiktari = null,
+        decimal? altinKuru = null,
+        decimal? dovizKuru = null)
     {
         AlisKurallari.KalemDogrula(urunId, miktar, gram, hasGram, birimFiyat, indirimTutari);
         AlisKurallari.MaliyetBilesenleriDogrula(tasMaliyeti, digerMaliyet);
@@ -57,7 +76,14 @@ public class AlisKalem
             TasMaliyeti = AlisKurallari.Yuvarla(tasMaliyeti),
             DigerMaliyet = AlisKurallari.Yuvarla(digerMaliyet),
             SatirToplami = satir,
-            SiraNo = siraNo
+            SiraNo = siraNo,
+            AyarId = ayarId,
+            Milyem = milyem,
+            BrutGram = brutGram,
+            TasGram = tasGram,
+            FireMiktari = fireMiktari,
+            AltinKuru = altinKuru,
+            DovizKuru = dovizKuru
         };
     }
 }

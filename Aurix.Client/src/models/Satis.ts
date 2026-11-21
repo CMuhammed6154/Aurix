@@ -36,11 +36,23 @@ export type SatisKalem = {
   IndirimTutari: number
   KdvOrani?: number | null
   IscilikTutari: number
+  TasMaliyeti: number
+  DigerMaliyet: number
   SatirToplami: number
   SiraNo: number
   /** Satılan malın maliyeti (COGS, TRY, C-18) — tamamlanmamış satışlarda null. */
   Maliyet?: number | null
   BrutKar?: number | null
+
+  // ---- C6: belgeye özel hesaplama anlık görüntüsü (yalnızca görüntüleme; sunucu hesaplar) ----
+  AyarId?: number | null
+  AyarAdi?: string | null
+  Milyem?: number | null
+  BrutGram?: number | null
+  TasGram?: number | null
+  FireMiktari?: number | null
+  AltinKuru?: number | null
+  DovizKuru?: number | null
 }
 
 export type SatisOdeme = {
@@ -91,6 +103,10 @@ export type SatisKalemOlustur = {
   KdvOrani?: number | null
   /** Verilmezse ürün kartındaki işçilik tutarı kullanılır. */
   IscilikTutari?: number | null
+  /** Taş maliyeti (birim, C6) — verilmezse 0. */
+  TasMaliyeti?: number | null
+  /** Diğer ek maliyet (birim, C6) — verilmezse 0. */
+  DigerMaliyet?: number | null
 }
 
 export type SatisOdemeOlustur = {
@@ -133,12 +149,14 @@ export function satisTamamlandiMi(durum: string): boolean {
   return durum === 'Tamamlandi'
 }
 
-/** Satır tutarı (görüntüleme) — miktar × (birim fiyat + işçilik) − satır indirimi. */
+/** Satır tutarı (görüntüleme) — miktar × (birim fiyat + işçilik + taş + diğer) − satır indirimi. */
 export function satisKalemSatirToplami(
   miktar: number,
   birimFiyat: number,
   indirimTutari: number,
   iscilikTutari = 0,
+  tasMaliyeti = 0,
+  digerMaliyet = 0,
 ): number {
-  return Math.max(0, miktar * (birimFiyat + iscilikTutari) - indirimTutari)
+  return Math.max(0, miktar * (birimFiyat + iscilikTutari + tasMaliyeti + digerMaliyet) - indirimTutari)
 }

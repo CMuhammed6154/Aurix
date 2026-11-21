@@ -4,6 +4,9 @@ import UrunDetaySekmeler from '../../../components/urun/UrunDetaySekmeler'
 import UrunDetaySertifikaSekmesi from '../../../components/urun/UrunDetaySertifikaSekmesi'
 import UrunGenelBilgi from '../../../components/urun/UrunGenelBilgi'
 import UrunTasPaneli from '../../../components/urun/UrunTasPaneli'
+import UrunBilesenPaneli from '../../../components/urun/UrunBilesenPaneli'
+import UrunVaryantPaneli from '../../../components/urun/UrunVaryantPaneli'
+import UrunGorselPaneli from '../../../components/urun/UrunGorselPaneli'
 import {
   Badge,
   Button,
@@ -63,6 +66,9 @@ function UrunDetayIcerik({
   const tasAdlari = Object.fromEntries(
     d.detay.Taslar.filter((t) => t.TasAdi).map((t) => [t.TasId, t.TasAdi as string]),
   )
+  const bilesenBirimAdlari = Object.fromEntries(
+    d.detay.Bilesenler.filter((b) => b.BirimId && b.BirimAdi).map((b) => [b.BirimId as number, b.BirimAdi as string]),
+  )
 
   return (
     <div className="ax-page ax-urun-sayfa">
@@ -111,7 +117,7 @@ function UrunDetayIcerik({
       <UrunDetaySekmeler sekme={d.sekme} onSekme={d.sekmeDegistir} />
 
       <div className="ax-tab-panel ax-urun-detay-panel">
-        {d.sekme === 'genel' && <UrunGenelBilgi urun={urun} />}
+        {d.sekme === 'genel' && <UrunGenelBilgi urun={urun} maliyetGorebilirMi={duzenleGoster} />}
         {d.sekme === 'barkodlar' && (
           <UrunBarkodPaneli
             barkodlar={d.detay.Barkodlar.map((b) => ({
@@ -140,7 +146,44 @@ function UrunDetayIcerik({
             saltOkunurMu
           />
         )}
+        {d.sekme === 'bilesenler' && (
+          <UrunBilesenPaneli
+            bilesenler={d.detay.Bilesenler.map((b) => ({
+              BilesenTuru: b.BilesenTuru,
+              Aciklama: b.Aciklama,
+              Agirlik: b.Agirlik,
+              Adet: b.Adet,
+              BirimId: b.BirimId,
+              BirimMaliyet: b.BirimMaliyet,
+            }))}
+            birimler={[]}
+            birimAdlari={bilesenBirimAdlari}
+            onDegistir={() => undefined}
+            saltOkunurMu
+          />
+        )}
+        {d.sekme === 'varyantlar' && (
+          <UrunVaryantPaneli
+            anaUrunId={urun.AnaUrunId}
+            anaUrunAdi={urun.AnaUrunAdi}
+            anaUrunNo={urun.AnaUrunNo}
+            varyantEtiketi={urun.VaryantEtiketi}
+            onVaryantEtiketi={() => undefined}
+            duzenlemeMi
+            varyantlar={d.detay.Varyantlar}
+            onYeniVaryant={() => navigate(`/firma/urunler/yeni?anaUrunId=${urunId}&anaUrunAdi=${encodeURIComponent(urun.UrunAdi)}&anaUrunNo=${encodeURIComponent(urun.UrunNo)}`)}
+            onVaryantGoster={(id) => navigate(`/firma/urunler/${id}`)}
+          />
+        )}
         {d.sekme === 'sertifikalar' && <UrunDetaySertifikaSekmesi urunId={urunId} />}
+        {d.sekme === 'gorsel' && (
+          <UrunGorselPaneli
+            gorselDosyaId={urun.GorselDosyaId}
+            gorselAdi={urun.GorselAdi}
+            onDegistir={() => undefined}
+            saltOkunurMu
+          />
+        )}
         {d.sekme === 'stok' && (
           <EmptyState
             baslik="Stok bilgileri"

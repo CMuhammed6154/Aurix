@@ -40,6 +40,14 @@ type KalemApi = {
   digerMaliyet: number
   satirToplami: number
   siraNo: number
+  ayarId?: number | null
+  ayarAdi?: string | null
+  milyem?: number | null
+  brutGram?: number | null
+  tasGram?: number | null
+  fireMiktari?: number | null
+  altinKuru?: number | null
+  dovizKuru?: number | null
 }
 
 type OdemeApi = {
@@ -94,6 +102,14 @@ function kalemCevir(a: KalemApi): AlisKalem {
     DigerMaliyet: a.digerMaliyet,
     SatirToplami: a.satirToplami,
     SiraNo: a.siraNo,
+    AyarId: a.ayarId,
+    AyarAdi: a.ayarAdi,
+    Milyem: a.milyem,
+    BrutGram: a.brutGram,
+    TasGram: a.tasGram,
+    FireMiktari: a.fireMiktari,
+    AltinKuru: a.altinKuru,
+    DovizKuru: a.dovizKuru,
   }
 }
 

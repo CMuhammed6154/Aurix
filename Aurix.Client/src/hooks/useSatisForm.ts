@@ -6,7 +6,7 @@ import type { CariListe } from '../models/Cari'
 import type { KasaListe } from '../models/Kasa'
 import type { Satis, SatisGuncelle, SatisKalemOlustur, SatisOdemeOlustur, SatisOlustur } from '../models/Satis'
 import { satisKalemSatirToplami, satisTaslakMi } from '../models/Satis'
-import type { UrunListe } from '../models/Urun'
+import type { Ayar, UrunListe } from '../models/Urun'
 import { carileriGetir } from '../services/CariService'
 import { kasalariGetir } from '../services/KasaService'
 import {
@@ -16,7 +16,8 @@ import {
   satisTamamla,
   satisTarihGun,
 } from '../services/SatisService'
-import { urunleriGetir } from '../services/UrunService'
+import { ayarlariGetir, urunleriGetir } from '../services/UrunService'
+import { fiyatiBelirle } from '../services/FiyatListesiService'
 
 export type SatisKalemFormSatir = {
   UrunId: number | ''
@@ -27,6 +28,8 @@ export type SatisKalemFormSatir = {
   IndirimTutari: string
   KdvOrani: string
   IscilikTutari: string
+  TasMaliyeti: string
+  DigerMaliyet: string
 }
 
 export type SatisOdemeFormSatir = {
@@ -60,6 +63,8 @@ function bosKalem(): SatisKalemFormSatir {
     IndirimTutari: '0',
     KdvOrani: '',
     IscilikTutari: '',
+    TasMaliyeti: '',
+    DigerMaliyet: '',
   }
 }
 
@@ -108,6 +113,8 @@ function kayittanForm(s: Satis): SatisFormState {
             IndirimTutari: String(k.IndirimTutari ?? 0),
             KdvOrani: k.KdvOrani != null ? String(k.KdvOrani) : '',
             IscilikTutari: String(k.IscilikTutari ?? 0),
+            TasMaliyeti: String(k.TasMaliyeti ?? 0),
+            DigerMaliyet: String(k.DigerMaliyet ?? 0),
           }))
         : [bosKalem()],
     Odemeler:
@@ -132,6 +139,8 @@ function kalemDto(k: SatisKalemFormSatir): SatisKalemOlustur {
     IndirimTutari: sayiZorunlu(k.IndirimTutari, 0),
     KdvOrani: sayiOku(k.KdvOrani),
     IscilikTutari: sayiOku(k.IscilikTutari),
+    TasMaliyeti: sayiZorunlu(k.TasMaliyeti, 0),
+    DigerMaliyet: sayiZorunlu(k.DigerMaliyet, 0),
   }
 }
 
@@ -160,18 +169,22 @@ export function useSatisForm(satisId?: number) {
   const [cariler, setCariler] = useState<CariListe[]>([])
   const [urunler, setUrunler] = useState<UrunListe[]>([])
   const [kasalar, setKasalar] = useState<KasaListe[]>([])
+  const [ayarlar, setAyarlar] = useState<Ayar[]>([])
+  const [fiyatKaynaklari, setFiyatKaynaklari] = useState<Record<number, string>>({})
 
   useEffect(() => {
     void (async () => {
       try {
-        const [c, u, k] = await Promise.all([
+        const [c, u, k, a] = await Promise.all([
           carileriGetir({ aktifMi: true, musteriMi: true, sayfa: 1, sayfaBoyutu: 200 }),
           urunleriGetir({ aktifMi: true, sayfa: 1, sayfaBoyutu: 200 }),
           kasalariGetir({ aktifMi: true, sayfa: 1, sayfaBoyutu: 200 }),
+          ayarlariGetir(null, true),
         ])
         setCariler(c.veriler)
         setUrunler(u.veriler)
         setKasalar(k.veriler)
+        setAyarlar(a)
       } catch {
         /* seçim listeleri opsiyonel */
       }
@@ -207,7 +220,9 @@ export function useSatisForm(satisId?: number) {
         const birim = sayiZorunlu(k.BirimFiyat, 0)
         const indirim = sayiZorunlu(k.IndirimTutari, 0)
         const iscilik = sayiZorunlu(k.IscilikTutari, 0)
-        return acc + satisKalemSatirToplami(miktar, birim, indirim, iscilik)
+        const tas = sayiZorunlu(k.TasMaliyeti, 0)
+        const diger = sayiZorunlu(k.DigerMaliyet, 0)
+        return acc + satisKalemSatirToplami(miktar, birim, indirim, iscilik, tas, diger)
       }, 0),
     [form.Kalemler],
   )
@@ -237,6 +252,44 @@ export function useSatisForm(satisId?: number) {
       )
       return { ...onceki, Kalemler: kalemler }
     })
+  }
+
+  /**
+   * Ürün seçildiğinde: işçilik varsayılanını doldurur ve C7 merkezi fiyat belirleme servisinden
+   * (müşteri fiyat listesi / özel fiyat / firma varsayılanı / standart öncelik sırası) geçerli
+   * fiyatı getirir. Satır boşsa (kullanıcı henüz elle fiyat girmediyse) Birim Fiyatı otomatik
+   * doldurur ve kaynağını (hangi kurala göre oluştuğunu) kaynakEtiketleri'ne yazar.
+   */
+  async function kalemUrunSecildi(index: number, urunId: number) {
+    kalemGuncelle(index, 'UrunId', urunId)
+    setFiyatKaynaklari((onceki) => {
+      const sonraki = { ...onceki }
+      delete sonraki[index]
+      return sonraki
+    })
+
+    const urun = urunler.find((u) => u.Id === urunId)
+    if (urun?.IscilikTutari != null && !form.Kalemler[index]?.IscilikTutari) {
+      kalemGuncelle(index, 'IscilikTutari', String(urun.IscilikTutari))
+    }
+
+    try {
+      const sonuc = await fiyatiBelirle({
+        UrunId: urunId,
+        CariId: form.CariId === '' ? null : Number(form.CariId),
+      })
+      setForm((onceki) => {
+        const kalem = onceki.Kalemler[index]
+        if (!kalem || kalem.UrunId !== urunId) return onceki
+        const kalemler = onceki.Kalemler.map((k, i) =>
+          i === index && !k.BirimFiyat ? { ...k, BirimFiyat: String(sonuc.Fiyat) } : k,
+        )
+        return { ...onceki, Kalemler: kalemler }
+      })
+      setFiyatKaynaklari((onceki) => ({ ...onceki, [index]: sonuc.KaynakEtiketi }))
+    } catch {
+      /* fiyat önerisi opsiyonel — alınamazsa kullanıcı elle girer */
+    }
   }
 
   function kalemEkle() {
@@ -304,6 +357,14 @@ export function useSatisForm(satisId?: number) {
       const iscilik = sayiOku(k.IscilikTutari)
       if (k.IscilikTutari && (iscilik == null || iscilik < 0)) {
         hatalar[`Kalem_${i}_IscilikTutari`] = 'İşçilik tutarı geçersiz.'
+      }
+      const tasMaliyeti = sayiOku(k.TasMaliyeti)
+      if (k.TasMaliyeti && (tasMaliyeti == null || tasMaliyeti < 0)) {
+        hatalar[`Kalem_${i}_TasMaliyeti`] = 'Taş maliyeti geçersiz.'
+      }
+      const digerMaliyet = sayiOku(k.DigerMaliyet)
+      if (k.DigerMaliyet && (digerMaliyet == null || digerMaliyet < 0)) {
+        hatalar[`Kalem_${i}_DigerMaliyet`] = 'Diğer maliyet geçersiz.'
       }
     })
 
@@ -417,11 +478,14 @@ export function useSatisForm(satisId?: number) {
     cariler,
     urunler,
     kasalar,
+    ayarlar,
+    fiyatKaynaklari,
     araToplam,
     genelToplam,
     odemeToplam,
     alanGuncelle,
     kalemGuncelle,
+    kalemUrunSecildi,
     kalemEkle,
     kalemSil,
     odemeGuncelle,

@@ -373,6 +373,40 @@ public class FirmaSemaOlusturucu
             komut.Parameters.AddWithValue("ad", ad);
             await komut.ExecuteNonQueryAsync();
         }
+
+        foreach (var (kod, ad) in Aurix.Domain.ValueObjects.FirmaVarsayilanKatalogVerileri.TaslarEk)
+        {
+            // C9 ek taş kodu (migration 020_Urun'un dondurulmuş metnine dahil değil — bkz. TaslarEk).
+            await using var komut = new NpgsqlCommand(
+                """
+                INSERT INTO "Tas" ("FirmaId", "Kod", "Ad", "AktifMi", "OlusturmaTarihi")
+                SELECT @firmaId, @kod, @ad, TRUE, NOW()
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM "Tas" WHERE "FirmaId" = @firmaId AND "Kod" = @kod
+                )
+                """, baglanti);
+            komut.Parameters.AddWithValue("firmaId", firmaId);
+            komut.Parameters.AddWithValue("kod", kod);
+            komut.Parameters.AddWithValue("ad", ad);
+            await komut.ExecuteNonQueryAsync();
+        }
+
+        foreach (var (kod, ad) in Aurix.Domain.ValueObjects.FirmaVarsayilanKatalogVerileri.Kategoriler)
+        {
+            // Kategoriler — UrunGrubu ağacının kök (UstGrupId NULL) düğümleri (C9).
+            await using var komut = new NpgsqlCommand(
+                """
+                INSERT INTO "UrunGrubu" ("FirmaId", "UstGrupId", "Kod", "Ad", "SiraNo", "AktifMi", "OlusturmaTarihi")
+                SELECT @firmaId, NULL, @kod, @ad, 0, TRUE, NOW()
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM "UrunGrubu" WHERE "FirmaId" = @firmaId AND "UstGrupId" IS NULL AND "Kod" = @kod
+                )
+                """, baglanti);
+            komut.Parameters.AddWithValue("firmaId", firmaId);
+            komut.Parameters.AddWithValue("kod", kod);
+            komut.Parameters.AddWithValue("ad", ad);
+            await komut.ExecuteNonQueryAsync();
+        }
     }
 
     public async Task<int> IlkYoneticiOlusturAsync(

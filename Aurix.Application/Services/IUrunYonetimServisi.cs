@@ -39,6 +39,16 @@ public interface IUrunYonetimServisi
         IReadOnlyList<UrunTasOlusturDto> taslar,
         CancellationToken iptalToken = default);
 
+    Task<IReadOnlyList<UrunBilesenDto>> BilesenListeleAsync(int urunId, CancellationToken iptalToken = default);
+
+    Task<IReadOnlyList<UrunBilesenDto>> BilesenleriKaydetAsync(
+        int urunId,
+        IReadOnlyList<UrunBilesenOlusturDto> bilesenler,
+        CancellationToken iptalToken = default);
+
+    /// <summary>Bir ana ürüne bağlı varyantları listeler (C9).</summary>
+    Task<IReadOnlyList<UrunListeDto>> VaryantListeleAsync(int anaUrunId, CancellationToken iptalToken = default);
+
     Task<IReadOnlyList<UrunSertifikaDto>> SertifikaListeleAsync(
         int urunId,
         bool? aktifMi = null,
@@ -89,6 +99,10 @@ public interface IUrunYonetimServisi
         int? madenId = null,
         bool? aktifMi = true,
         CancellationToken iptalToken = default);
+
+    Task<AyarDto> AyarOlusturAsync(AyarOlusturDto dto, CancellationToken iptalToken = default);
+
+    Task<AyarDto> AyarGuncelleAsync(int id, AyarGuncelleDto dto, CancellationToken iptalToken = default);
 
     Task<IReadOnlyList<BirimDto>> BirimleriListeleAsync(
         bool? aktifMi = true,

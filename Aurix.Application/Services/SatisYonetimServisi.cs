@@ -101,7 +101,8 @@ public sealed class SatisYonetimServisi : ISatisYonetimServisi
             }
 
             await CariDogrulaAsync(ctx.FirmaId, dto.CariId, iptalToken);
-            var kalemler = await KalemleriOlusturAsync(ctx.FirmaId, dto.Kalemler, iptalToken);
+            var kalemler = await KalemleriOlusturAsync(
+                ctx.FirmaId, dto.ParaBirimi, dto.SatisTarihi, dto.Kalemler, iptalToken);
             var odemeler = await OdemeleriOlusturAsync(
                 ctx.FirmaId, subeId, dto.ParaBirimi, dto.SatisTarihi, dto.Odemeler, dto.Tamamla, dto.CariId, iptalToken);
 
@@ -134,7 +135,8 @@ public sealed class SatisYonetimServisi : ISatisYonetimServisi
         try
         {
             await CariDogrulaAsync(ctx.FirmaId, dto.CariId, iptalToken);
-            var kalemler = await KalemleriOlusturAsync(ctx.FirmaId, dto.Kalemler, iptalToken);
+            var kalemler = await KalemleriOlusturAsync(
+                ctx.FirmaId, mevcut.ParaBirimi, dto.SatisTarihi, dto.Kalemler, iptalToken);
             var odemeler = await OdemeleriOlusturAsync(
                 ctx.FirmaId, mevcut.SubeId, mevcut.ParaBirimi, dto.SatisTarihi, dto.Odemeler, tamamlaIcin: false, dto.CariId, iptalToken);
 
@@ -217,7 +219,7 @@ public sealed class SatisYonetimServisi : ISatisYonetimServisi
     }
 
     private async Task<List<SatisKalem>> KalemleriOlusturAsync(
-        int firmaId, List<SatisKalemOlusturDto> kalemDto, CancellationToken ct)
+        int firmaId, string paraBirimi, DateTime satisTarihi, List<SatisKalemOlusturDto> kalemDto, CancellationToken ct)
     {
         if (kalemDto is null || kalemDto.Count == 0)
         {
@@ -227,6 +229,20 @@ public sealed class SatisYonetimServisi : ISatisYonetimServisi
         var urunIds = kalemDto.Select(k => k.UrunId).Where(i => i > 0).Distinct().ToArray();
         var urunler = (await _urunRepository.GetirByIdsAsync(firmaId, urunIds, ct))
             .ToDictionary(u => u.Id);
+        var ayarlar = (await _urunRepository.AyarlariGetirAsync(firmaId, madenId: null, aktifMi: null, ct))
+            .ToDictionary(a => a.Id, a => a.Milyem);
+
+        // Belgeye özel (tarih bazlı) altın ve döviz kuru — belge kaydedildiği andaki değer olarak
+        // her kaleme anlık görüntü (snapshot) şeklinde yazılır; sonradan kur değişse de bu belge
+        // etkilenmez (C6 §4).
+        var hasKur = await _kurRepository.GuncelGetirAsync(firmaId, "HAS", KurTurleri.Altin, satisTarihi, ct);
+        var altinKuru = hasKur?.Satis;
+        decimal? dovizKuru = null;
+        if (!string.Equals(paraBirimi, KasaParaBirimleri.Try, StringComparison.Ordinal))
+        {
+            var dovizKur = await _kurRepository.GuncelGetirAsync(firmaId, paraBirimi, KurTurleri.Doviz, satisTarihi, ct);
+            dovizKuru = dovizKur?.Satis;
+        }
 
         var liste = new List<SatisKalem>();
         var sira = 1;
@@ -242,10 +258,38 @@ public sealed class SatisYonetimServisi : ISatisYonetimServisi
                 throw new AurixValidationException($"Pasif ürün satılamaz: {urun.UrunNo}");
             }
 
-            var iscilikTutari = k.IscilikTutari ?? urun.IscilikTutari ?? 0m;
+            var milyem = urun.AyarId is > 0 && ayarlar.TryGetValue(urun.AyarId.Value, out var m) ? m : (decimal?)null;
+            var kalemGram = k.Gram ?? urun.Gram;
+            KuyumculukHesapKurallari.HasGramTutarliligniDogrula(kalemGram, k.HasGram, milyem);
+
+            // Fire "Satis" aşamasında tanımlıysa (C6) satılan gram, fire düşülerek kredilendirilir —
+            // yalnızca bu tek aşamada uygulanır (ürünün FireAsamasi'si tekil olduğundan Alış/Maliyet/
+            // Üretim aşamasında aynı fire tekrar uygulanmaz).
+            var efektifGram = kalemGram;
+            var efektifHasGram = k.HasGram;
+            decimal? fireMiktariUygulanan = null;
+            if (urun.FireAsamasi == FireAsamalari.Satis && kalemGram is > 0)
+            {
+                var fireMiktari = KuyumculukHesapKurallari.FireMiktariHesapla(
+                    urun.FireHesapTipi, urun.FireDegeri ?? 0m, kalemGram.Value);
+                if (fireMiktari > 0)
+                {
+                    efektifGram = Math.Max(0m, kalemGram.Value - fireMiktari);
+                    efektifHasGram = KuyumculukHesapKurallari.HasGramHesapla(efektifGram, milyem);
+                    fireMiktariUygulanan = fireMiktari;
+                }
+            }
+
+            var iscilikTutari = IscilikHesapTipleri.GecerliMi(k.IscilikHesapTipi)
+                ? KuyumculukHesapKurallari.IscilikTutariHesapla(
+                    k.IscilikHesapTipi!, k.IscilikDegeri ?? 0m, urun.Gram, k.BirimFiyat)
+                : k.IscilikTutari ?? urun.IscilikTutari ?? 0m;
             liste.Add(SatisKalem.Olustur(
                 k.UrunId, k.Miktar, k.BirimFiyat, sira++,
-                k.IndirimTutari, k.Gram, k.HasGram, k.KdvOrani, iscilikTutari));
+                k.IndirimTutari, efektifGram, efektifHasGram, k.KdvOrani, iscilikTutari,
+                k.TasMaliyeti, k.DigerMaliyet,
+                ayarId: urun.AyarId, milyem: milyem, brutGram: urun.BrutGram, tasGram: urun.TasGram,
+                fireMiktari: fireMiktariUygulanan, altinKuru: altinKuru, dovizKuru: dovizKuru));
         }
 
         return liste;
@@ -373,10 +417,20 @@ public sealed class SatisYonetimServisi : ISatisYonetimServisi
                 IndirimTutari = k.IndirimTutari,
                 KdvOrani = k.KdvOrani,
                 IscilikTutari = k.IscilikTutari,
+                TasMaliyeti = k.TasMaliyeti,
+                DigerMaliyet = k.DigerMaliyet,
                 SatirToplami = k.SatirToplami,
                 SiraNo = k.SiraNo,
                 Maliyet = k.Maliyet,
-                BrutKar = k.BrutKar
+                BrutKar = k.BrutKar,
+                AyarId = k.AyarId,
+                AyarAdi = k.AyarAdi,
+                Milyem = k.Milyem,
+                BrutGram = k.BrutGram,
+                TasGram = k.TasGram,
+                FireMiktari = k.FireMiktari,
+                AltinKuru = k.AltinKuru,
+                DovizKuru = k.DovizKuru
             }).ToList(),
             Odemeler = odemeler.Select(o => new SatisOdemeDto
             {
