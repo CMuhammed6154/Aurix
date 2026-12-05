@@ -104,7 +104,12 @@ public static class MerkezMigrasyonKayitDefteri
             2,
             "002_SistemYoneticisiRefreshToken.sql",
             "Admin refresh token tablosu (C-19)",
-            MerkezMigrasyonSql.V002)
+            MerkezMigrasyonSql.V002),
+        new(
+            3,
+            "003_LisansPaketiTamirModulu.sql",
+            "Kısıtlı lisans paketlerinin modül listesine eksik Tamir modülünü ekler",
+            MerkezMigrasyonSql.V003)
     ];
 }
 
@@ -174,5 +179,38 @@ internal static class MerkezMigrasyonSql
 
         CREATE INDEX IF NOT EXISTS "IX_SistemYoneticisiRefreshToken_Gecerlilik"
             ON "SistemYoneticisiRefreshToken" ("KullanildiMi", "IptalEdildiMi", "BitisTarihi");
+        """;
+
+    // Boş liste "kısıt yok" demektir; yalnızca dolu (kısıtlı) paketlere Tamir eklenir.
+    // Geçerli JSON dizisi olmayan eski değerlere dokunulmaz. Tekrar çalıştırılabilir.
+    public const string V003 =
+        """
+        DO $lisans_tamir$
+        DECLARE
+            r RECORD;
+            j JSONB;
+        BEGIN
+            FOR r IN SELECT "Id", "ModulListesi" FROM "LisansPaketi" LOOP
+                BEGIN
+                    j := r."ModulListesi"::JSONB;
+                EXCEPTION WHEN OTHERS THEN
+                    CONTINUE;
+                END;
+
+                IF jsonb_typeof(j) = 'array'
+                   AND jsonb_array_length(j) > 0
+                   AND NOT EXISTS (
+                       SELECT 1 FROM jsonb_array_elements_text(j) e
+                       WHERE lower(e) IN ('tamir', 'servis', 'tamir / servis')
+                   )
+                THEN
+                    UPDATE "LisansPaketi"
+                    SET "ModulListesi" = (j || '["Tamir"]'::JSONB)::TEXT,
+                        "GuncellemeTarihi" = NOW()
+                    WHERE "Id" = r."Id";
+                END IF;
+            END LOOP;
+        END
+        $lisans_tamir$;
         """;
 }

@@ -13,6 +13,9 @@ import type { Dashboard as DashboardVeri } from '../models/Dashboard'
 import { dashboardGetir } from '../services/DashboardServisi'
 import { tarihGoster, tarihSaatGoster } from '../utils/tarihYardimcisi'
 
+/** Dashboard listelerinde gösterilecek en fazla kayıt. */
+const SON_KAYIT_SAYISI = 5
+
 const bosDashboard: DashboardVeri = {
   ToplamFirma: 0,
   AktifFirma: 0,
@@ -140,7 +143,7 @@ function Dashboard() {
                         </tr>
                       </thead>
                       <tbody>
-                        {veri.SonFirmalar.map((firma, index) => (
+                        {veri.SonFirmalar.slice(0, SON_KAYIT_SAYISI).map((firma, index) => (
                           <tr key={`${firma.AltAlanAdi}-${index}`}>
                             <td>{firma.FirmaAdi}</td>
                             <td>{firma.AltAlanAdi}</td>
@@ -162,6 +165,7 @@ function Dashboard() {
             <Card>
               <CardHeader>
                 <h2 className="ax-text-h3">Son İşlemler</h2>
+                <span className="ax-text-caption">Son {SON_KAYIT_SAYISI} kayıt</span>
               </CardHeader>
               <CardBody>
                 {veri.SonSistemIslemleri.length === 0 ? (
@@ -177,11 +181,11 @@ function Dashboard() {
                         </tr>
                       </thead>
                       <tbody>
-                        {veri.SonSistemIslemleri.map((islem) => (
+                        {veri.SonSistemIslemleri.slice(0, SON_KAYIT_SAYISI).map((islem) => (
                           <tr key={islem.Id}>
                             <td>
                               <div>{islem.Islem}</div>
-                              <div className="ax-text-caption">{islem.Aciklama}</div>
+                              <div className="ax-text-caption ax-kisalt-2">{islem.Aciklama}</div>
                             </td>
                             <td>{islem.KullaniciAdi || '—'}</td>
                             <td>{tarihSaatGoster(islem.OlusturmaTarihi)}</td>

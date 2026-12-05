@@ -1,0 +1,93 @@
+/* Ürün formu — bölümlü düzen yardımcıları (premium.css ile birlikte yüklenir) */
+.ax-urun-form-sayfa {
+  display: grid;
+  gap: var(--ax-space-5);
+}
+
+.ax-urun-form-sayfa > .ax-urun-form__baslik {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ax-space-3);
+}
+
+.ax-urun-form-sayfa .ax-form-card__title {
+  font-size: var(--ax-text-2xl);
+  letter-spacing: -0.015em;
+}
+
+/* Bölüm başlığı zaten h2 olarak gösteriliyor; içteki ilk h3 tekrarını gizle. */
+.ax-bolum .ax-form-section--ilk > .ax-form-section__title {
+  display: none;
+}
+
+.ax-bolum .ax-form-section {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.ax-bolum .ax-form-section + .ax-form-section {
+  padding-top: var(--ax-space-5);
+  border-top: 1px dashed var(--ax-color-border);
+}
+
+.ax-bolum .ax-form-section__title {
+  color: var(--ax-color-text);
+  font-size: var(--ax-text-sm);
+}
+
+.ax-bolum .ax-form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ax-space-5) var(--ax-space-6);
+}
+
+@media (max-width: 900px) {
+  .ax-bolum .ax-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Belge formları (Satış / Alış / Tamir): tek kart yerine bölüm kartları + yapışkan kaydet çubuğu */
+.ax-form-card:has(> .ax-urun-form__aksiyonlar) {
+  max-width: 1120px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  gap: var(--ax-space-5);
+}
+
+.ax-form-card:has(> .ax-urun-form__aksiyonlar) > .ax-form-section {
+  padding: var(--ax-space-6);
+  background: var(--ax-color-surface);
+  border: 1px solid var(--ax-color-border-subtle);
+  border-radius: var(--ax-radius-lg);
+  box-shadow: var(--ax-shadow-sm);
+  gap: var(--ax-space-5);
+}
+
+.ax-form-card:has(> .ax-urun-form__aksiyonlar) .ax-form-section__title {
+  margin: 0;
+  font-size: var(--ax-text-base);
+  font-weight: var(--ax-weight-semibold);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ax-color-text);
+}
+
+.ax-form-card:has(> .ax-urun-form__aksiyonlar) > .ax-urun-form__baslik .ax-form-card__title {
+  font-size: var(--ax-text-2xl);
+  letter-spacing: -0.015em;
+}
+
+.ax-form-card > .ax-urun-form__aksiyonlar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: var(--ax-space-2) 0 0;
+  padding: var(--ax-space-3) var(--ax-space-5);
+  background: color-mix(in srgb, var(--ax-color-surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--ax-color-border-subtle);
+  border-radius: var(--ax-radius-lg);
+  box-shadow: var(--ax-shadow-md);
+}

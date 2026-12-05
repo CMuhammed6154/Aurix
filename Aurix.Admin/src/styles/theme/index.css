@@ -6,3 +6,4 @@
 @import '@aurix/ui/tokens/index.css';
 @import '@aurix/ui/styles/base.css';
 @import './components.css';
+@import '@aurix/ui/styles/premium.css';

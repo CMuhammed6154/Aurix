@@ -98,6 +98,42 @@ function Dashboard() {
 
   const subeSayisi = oturum?.Subeler?.length ?? 0
 
+  const bugunMetni = new Intl.DateTimeFormat('tr-TR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    weekday: 'long',
+  }).format(new Date())
+
+  const izinli = (kod: string) => yoneticiMi || sayfaGorebilirMi(oturum?.Yetkiler, kod)
+  const hizliIslemler = [
+    izinli(SayfaKodlari.SATIS) && {
+      yol: '/firma/satis/yeni',
+      etiket: 'Yeni satış',
+      aciklama: 'Satış belgesi oluştur',
+    },
+    izinli(SayfaKodlari.ALIS) && {
+      yol: '/firma/alis/yeni',
+      etiket: 'Yeni alış',
+      aciklama: 'Alış belgesi oluştur',
+    },
+    izinli(SayfaKodlari.CARI) && {
+      yol: '/firma/cari/yeni',
+      etiket: 'Yeni cari',
+      aciklama: 'Müşteri veya tedarikçi ekle',
+    },
+    izinli(SayfaKodlari.URUN) && {
+      yol: '/firma/urunler/yeni',
+      etiket: 'Yeni ürün',
+      aciklama: 'Ürün kartı oluştur',
+    },
+    izinli(SayfaKodlari.TAMIR) && {
+      yol: '/firma/tamir/yeni',
+      etiket: 'Yeni tamir',
+      aciklama: 'Tamir kaydı aç',
+    },
+  ].filter((x): x is { yol: string; etiket: string; aciklama: string } => Boolean(x))
+
   const fallbackKartlar = (
     <section className="ax-stat-grid">
       <StatCard
@@ -133,21 +169,37 @@ function Dashboard() {
 
   return (
     <div className="ax-page">
-      <div className="ax-page__header">
+      <section className="ax-dash-hero">
         <div>
-          <h1>Hoş geldiniz</h1>
-          <p>
-            {oturum?.AdSoyad || oturum?.KullaniciAdi || 'Kullanıcı'} ·{' '}
+          <p className="ax-dash-hero__tarih">{bugunMetni}</p>
+          <h1>Hoş geldiniz, {oturum?.AdSoyad || oturum?.KullaniciAdi || 'Kullanıcı'}</h1>
+          <p className="ax-dash-hero__alt">
             {oturum?.FirmaAdi}
+            {aktifSube?.SubeAdi ? ` · ${aktifSube.SubeAdi}` : ''}
           </p>
         </div>
         {kurGorebilir && (
-          <Link to="/firma/kur" className="ax-btn ax-btn--primary ax-btn--sm">
-            Canlı Kurlar
+          <Link to="/firma/kur" className="ax-btn ax-btn--primary">
+            Canlı kurları aç
           </Link>
         )}
-      </div>
+      </section>
 
+      {hizliIslemler.length > 0 && (
+        <section className="ax-hizli-islem" aria-label="Hızlı işlemler">
+          {hizliIslemler.map((h) => (
+            <Link key={h.yol} to={h.yol} className="ax-hizli-islem__oge">
+              <span className="ax-hizli-islem__artı" aria-hidden>
+                +
+              </span>
+              <span>
+                <strong>{h.etiket}</strong>
+                <small>{h.aciklama}</small>
+              </span>
+            </Link>
+          ))}
+        </section>
+      )}
       {raporGorebilir && raporHata ? <div className="hata">{raporHata}</div> : null}
       {raporGorebilir && raporYukleniyor ? (
         <Loading blokMu metin="Özet yükleniyor…" />
@@ -214,16 +266,18 @@ function Dashboard() {
       <section className="ax-dash-grid--3">
         <Card>
           <CardHeader>
-            <h2 className="ax-text-h3">Son İşlemler</h2>
+            <h2 className="ax-text-h3">Kısayollar</h2>
           </CardHeader>
           <CardBody>
-            <EmptyState
-              baslik="İşlem kaydı yakında"
-              aciklama="Firma paneli işlem geçmişi sonraki aşamada eklenecektir."
-            />
+            <div className="ax-kisayol-liste">
+              {kurGorebilir && <Link to="/firma/kur">Canlı altın ve döviz kurları</Link>}
+              {raporGorebilir && <Link to="/firma/raporlar">Raporlar — genel bakış</Link>}
+              {izinli(SayfaKodlari.STOK) && <Link to="/firma/stok">Stok durumu</Link>}
+              {izinli(SayfaKodlari.KASA) && <Link to="/firma/kasa">Kasa hareketleri</Link>}
+              {izinli(SayfaKodlari.BANKA) && <Link to="/firma/banka">Banka hesapları</Link>}
+            </div>
           </CardBody>
         </Card>
-
         <Card>
           <CardHeader>
             <h2 className="ax-text-h3">Sistem Bilgileri</h2>

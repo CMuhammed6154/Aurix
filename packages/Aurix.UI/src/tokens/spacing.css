@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Aurix Design System — Boşluk, yarıçap, gölge, boyut tokenları
  */
 :root {
@@ -14,18 +14,18 @@
   --ax-space-12: 48px;
 
   /* —— Yarıçap —— */
-  --ax-radius-sm: 4px;
-  --ax-radius-md: 6px;
-  --ax-radius-lg: 8px;
+  --ax-radius-sm: 6px;
+  --ax-radius-md: 8px;
+  --ax-radius-lg: 12px;
 
   /* —— Gölge —— */
-  --ax-shadow-sm: 0 1px 2px rgba(10, 22, 40, 0.06);
-  --ax-shadow-md: 0 4px 16px rgba(10, 22, 40, 0.08);
-  --ax-shadow-lg: 0 12px 40px rgba(10, 22, 40, 0.12);
+  --ax-shadow-sm: 0 1px 2px rgba(16, 31, 51, 0.05), 0 1px 3px rgba(16, 31, 51, 0.04);
+  --ax-shadow-md: 0 4px 12px rgba(16, 31, 51, 0.08), 0 2px 4px rgba(16, 31, 51, 0.04);
+  --ax-shadow-lg: 0 18px 48px rgba(16, 31, 51, 0.16), 0 4px 12px rgba(16, 31, 51, 0.06);
 
   /* —— Boyut —— */
-  --ax-sidebar-width: 240px;
-  --ax-topbar-height: 64px;
+  --ax-sidebar-width: 256px;
+  --ax-topbar-height: 60px;
   --ax-control-height: 40px;
   --ax-control-height-sm: 32px;
   /* Breakpoint'ler — @media içinde var() kullanılamadığından her app'in
@@ -52,3 +52,4 @@
   --ax-control-height-sm: 28px;
   --ax-topbar-height: 56px;
 }
+

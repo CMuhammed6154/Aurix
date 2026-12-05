@@ -1673,6 +1673,91 @@ CREATE UNIQUE INDEX IF NOT EXISTS "IX_FiyatListesiUrun_Liste_Urun"
     ON "FiyatListesiUrun" ("FiyatListesiId", "UrunId");
 CREATE INDEX IF NOT EXISTS "IX_FiyatListesiUrun_FirmaId" ON "FiyatListesiUrun" ("FirmaId");
 
+-- Çek/Senet, Sipariş/Emanet, Stok Sayımı (eşdeğer: 104_CekSenetSiparisEmanetStokSayim)
+CREATE TABLE IF NOT EXISTS "CekSenet"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "Tur" VARCHAR(10) NOT NULL,
+    "Yon" VARCHAR(10) NOT NULL,
+    "BelgeNo" VARCHAR(50) NOT NULL DEFAULT '',
+    "CariId" INTEGER NULL,
+    "Tutar" NUMERIC(18, 2) NOT NULL,
+    "ParaBirimi" VARCHAR(10) NOT NULL DEFAULT 'TRY',
+    "DuzenlemeTarihi" DATE NOT NULL DEFAULT CURRENT_DATE,
+    "VadeTarihi" DATE NOT NULL,
+    "BankaAdi" VARCHAR(100) NOT NULL DEFAULT '',
+    "Durum" VARCHAR(20) NOT NULL DEFAULT 'Beklemede',
+    "Aciklama" VARCHAR(500) NOT NULL DEFAULT '',
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_CekSenet_Sube" FOREIGN KEY ("SubeId") REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "FK_CekSenet_Cari" FOREIGN KEY ("CariId") REFERENCES "Cari" ("Id") ON DELETE SET NULL,
+    CONSTRAINT "CK_CekSenet_Tutar" CHECK ("Tutar" > 0),
+    CONSTRAINT "CK_CekSenet_Tur" CHECK ("Tur" IN ('Cek', 'Senet')),
+    CONSTRAINT "CK_CekSenet_Yon" CHECK ("Yon" IN ('Alinan', 'Verilen'))
+);
+CREATE INDEX IF NOT EXISTS "IX_CekSenet_FirmaId_Durum_VadeTarihi" ON "CekSenet" ("FirmaId", "Durum", "VadeTarihi");
+CREATE INDEX IF NOT EXISTS "IX_CekSenet_CariId" ON "CekSenet" ("CariId");
+
+CREATE TABLE IF NOT EXISTS "SiparisEmanet"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "Tur" VARCHAR(10) NOT NULL,
+    "CariId" INTEGER NOT NULL,
+    "UrunAciklama" VARCHAR(300) NOT NULL DEFAULT '',
+    "Gram" NUMERIC(18, 4) NULL,
+    "ToplamTutar" NUMERIC(18, 2) NOT NULL DEFAULT 0,
+    "Kapora" NUMERIC(18, 2) NOT NULL DEFAULT 0,
+    "ParaBirimi" VARCHAR(10) NOT NULL DEFAULT 'TRY',
+    "TeslimTarihi" DATE NULL,
+    "Durum" VARCHAR(20) NOT NULL DEFAULT 'Acik',
+    "Aciklama" VARCHAR(500) NOT NULL DEFAULT '',
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_SiparisEmanet_Sube" FOREIGN KEY ("SubeId") REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "FK_SiparisEmanet_Cari" FOREIGN KEY ("CariId") REFERENCES "Cari" ("Id"),
+    CONSTRAINT "CK_SiparisEmanet_Tur" CHECK ("Tur" IN ('Siparis', 'Emanet')),
+    CONSTRAINT "CK_SiparisEmanet_Tutarlar" CHECK ("ToplamTutar" >= 0 AND "Kapora" >= 0)
+);
+CREATE INDEX IF NOT EXISTS "IX_SiparisEmanet_FirmaId_Durum" ON "SiparisEmanet" ("FirmaId", "Durum");
+CREATE INDEX IF NOT EXISTS "IX_SiparisEmanet_CariId" ON "SiparisEmanet" ("CariId");
+
+CREATE TABLE IF NOT EXISTS "StokSayim"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "SayimTarihi" DATE NOT NULL DEFAULT CURRENT_DATE,
+    "Durum" VARCHAR(20) NOT NULL DEFAULT 'Acik',
+    "Aciklama" VARCHAR(500) NOT NULL DEFAULT '',
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "TamamlanmaTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_StokSayim_Sube" FOREIGN KEY ("SubeId") REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "CK_StokSayim_Durum" CHECK ("Durum" IN ('Acik', 'Tamamlandi', 'Iptal'))
+);
+CREATE INDEX IF NOT EXISTS "IX_StokSayim_FirmaId_SubeId" ON "StokSayim" ("FirmaId", "SubeId");
+
+CREATE TABLE IF NOT EXISTS "StokSayimKalem"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SayimId" INTEGER NOT NULL,
+    "UrunId" INTEGER NOT NULL,
+    "SistemMiktari" NUMERIC(18, 4) NOT NULL DEFAULT 0,
+    "SayilanMiktar" NUMERIC(18, 4) NULL,
+    CONSTRAINT "FK_StokSayimKalem_Sayim" FOREIGN KEY ("SayimId") REFERENCES "StokSayim" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_StokSayimKalem_Urun" FOREIGN KEY ("UrunId") REFERENCES "Urun" ("Id"),
+    CONSTRAINT "CK_StokSayimKalem_Sayilan" CHECK ("SayilanMiktar" IS NULL OR "SayilanMiktar" >= 0)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_StokSayimKalem_Sayim_Urun" ON "StokSayimKalem" ("SayimId", "UrunId");
+
 
 
 -- ============================================================
@@ -1738,6 +1823,36 @@ CREATE INDEX IF NOT EXISTS "IX_Bildirimler_DuyuruMu"
 INSERT INTO "SistemVersiyonlari" ("Versiyon", "Aciklama", "UygulamaTarihi")
 SELECT 1, '001_BildirimDuyuruVeGirisGuvenlik: aurix_sema BÖLÜM 3A', NOW()
 WHERE NOT EXISTS (SELECT 1 FROM "SistemVersiyonlari" WHERE "Versiyon" = 1);
+
+-- 003_LisansPaketiTamirModulu: kısıtlı (dolu) lisans paketlerine eksik Tamir modülünü ekler.
+-- Boş liste = kısıt yok, dokunulmaz. Idempotent.
+DO $lisans_tamir$
+DECLARE
+    r RECORD;
+    j JSONB;
+BEGIN
+    FOR r IN SELECT "Id", "ModulListesi" FROM "LisansPaketi" LOOP
+        BEGIN
+            j := r."ModulListesi"::JSONB;
+        EXCEPTION WHEN OTHERS THEN
+            CONTINUE;
+        END;
+
+        IF jsonb_typeof(j) = 'array'
+           AND jsonb_array_length(j) > 0
+           AND NOT EXISTS (
+               SELECT 1 FROM jsonb_array_elements_text(j) e
+               WHERE lower(e) IN ('tamir', 'servis', 'tamir / servis')
+           )
+        THEN
+            UPDATE "LisansPaketi"
+            SET "ModulListesi" = (j || '["Tamir"]'::JSONB)::TEXT,
+                "GuncellemeTarihi" = NOW()
+            WHERE "Id" = r."Id";
+        END IF;
+    END LOOP;
+END
+$lisans_tamir$;
 
 
 -- ------------------------------------------------------------
@@ -2674,7 +2789,7 @@ WHERE NOT EXISTS (
 );
 
 INSERT INTO "UrunGrubu" ("FirmaId", "UstGrupId", "Kod", "Ad", "SiraNo", "AktifMi", "OlusturmaTarihi")
-SELECT DISTINCT b."FirmaId", NULL, v."Kod", v."Ad", v."SiraNo", TRUE, NOW()
+SELECT DISTINCT b."FirmaId", NULL::INTEGER, v."Kod", v."Ad", v."SiraNo", TRUE, NOW()
 FROM "Birim" b
 CROSS JOIN (VALUES
     ('YUZUK', 'Yüzük', 1),

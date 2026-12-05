@@ -89,6 +89,17 @@ export async function kullaniciSifreDegistir(id: number, yeniSifre: string): Pro
   }
 }
 
+/** Oturumdaki kullanıcının kendi parolasını değiştirir (mevcut parola doğrulanır). */
+export async function kendiSifremiDegistir(mevcutSifre: string, yeniSifre: string): Promise<void> {
+  const yanit = await apiIstek('/api/auth/sifre', {
+    method: 'PUT',
+    body: JSON.stringify({ mevcutSifre, yeniSifre }),
+  })
+  if (!yanit.ok) {
+    throw new Error(await apiHataOku(yanit, 'Parola değiştirilemedi.'))
+  }
+}
+
 export async function kullaniciPasifYap(id: number): Promise<FirmaKullanici> {
   const yanit = await apiIstek(`/api/kullanici/${id}`, { method: 'DELETE' })
   if (!yanit.ok) {

@@ -11,6 +11,7 @@ import {
   Textarea,
   durumRozetVaryanti,
 } from '../ui'
+import { BelgeFisi, YazdirButonu } from '../yazdir/BelgeFisi'
 import type { Tamir } from '../../models/Tamir'
 import { tamirDurumEtiket } from '../../models/Tamir'
 
@@ -82,6 +83,28 @@ function TamirDetay({
 
   return (
     <div className="ax-tamir-detay">
+      <BelgeFisi
+        baslik="TAMİR KABUL FİŞİ"
+        belgeNo={kayit.TamirNo}
+        tarih={tarih(kayit.KabulTarihi)}
+        subeAdi={kayit.SubeAdi}
+        cariAdi={kayit.CariAdi}
+        satirlar={[
+          {
+            ad: kayit.UrunAdi || kayit.UrunNo || 'Ürün',
+            detay: [kayit.AyarAdi, kayit.Gram != null ? `${kayit.Gram} gr` : null, kayit.YapilacakIslem]
+              .filter(Boolean)
+              .join(' · '),
+            miktar: '1',
+            tutar: para(kayit.MusteriFiyati),
+          },
+        ]}
+        ozet={[
+          { etiket: 'Tahmini Teslim', deger: tarih(kayit.TahminiTeslimTarihi) },
+          { etiket: 'Tutar', deger: para(kayit.MusteriFiyati) },
+        ]}
+        not={kayit.TeslimAlmaAciklamasi}
+      />
       <div className="ax-page__header">
         <div>
           <h1>
@@ -97,6 +120,7 @@ function TamirDetay({
           <Button variant="outline" onClick={onListe}>
             Liste
           </Button>
+          <YazdirButonu />
           {duzenleGoster ? (
             <Button variant="outline" onClick={onDuzenle} disabled={islemde}>
               Düzenle

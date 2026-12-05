@@ -24,6 +24,8 @@ public class SistemLogFiltreDto
     public string? Modul { get; set; }
     public int? KullaniciId { get; set; }
     public string? KullaniciAdi { get; set; }
+    /// <summary>Firma ekranı: hata/sistem kayıtlarını ve kullanıcısız kayıtları gizler.</summary>
+    public bool KullaniciIslemleriMi { get; set; }
     public bool? BasariliMi { get; set; }
     /// <summary>İç kullanım (dashboard vb.); liste API'sinde Sayfa/SayfaBoyutu tercih edilir.</summary>
     public int Adet { get; set; } = 20;

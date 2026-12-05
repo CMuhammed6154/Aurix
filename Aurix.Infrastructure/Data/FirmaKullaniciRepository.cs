@@ -306,6 +306,18 @@ public sealed class FirmaKullaniciRepository : FirmaDbRepositoryTemeli, IFirmaKu
             },
             iptalToken: iptalToken);
 
+    public async Task<string?> SifreHashGetirAsync(
+        ClaimsPrincipal kullanici,
+        int id,
+        CancellationToken iptalToken = default)
+    {
+        await using var oturum = await OturumAcAsync(kullanici, iptalToken);
+        return await oturum.SkalerAsync<string?>(
+            """SELECT "SifreHash" FROM "Kullanici" WHERE "Id" = @id""",
+            new { id },
+            iptalToken);
+    }
+
     public async Task SifreHashGuncelleAsync(
         ClaimsPrincipal kullanici,
         int id,

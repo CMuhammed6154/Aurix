@@ -3,6 +3,8 @@ import UrunListeTablo from '../../../components/urun/UrunListeTablo'
 import { Button, ConfirmDialog } from '../../../components/ui'
 import { useAuth } from '../../../auth/AuthContext'
 import { useUrunler } from '../../../hooks/useUrunler'
+import { Barkod } from '../../../components/yazdir/Barkod'
+import { csvIndir } from '../../../utils/csvDisaAktar'
 import { YetkiKodlari, firmaYoneticiMi } from '../../../utils/yetkiYardimcisi'
 
 function UrunListe() {
@@ -23,6 +25,28 @@ function UrunListe() {
           <p>Firma ürün kartlarını arayın, filtreleyin ve yönetin.</p>
         </div>
         <div className="ax-urun-sayfa__aksiyonlar">
+          <Button
+            variant="outline"
+            disabled={u.liste.length === 0}
+            onClick={() =>
+              csvIndir('urunler', [
+                { baslik: 'Ürün No', deger: (x) => x.UrunNo },
+                { baslik: 'Ürün Adı', deger: (x) => x.UrunAdi },
+                { baslik: 'Tip', deger: (x) => x.UrunTipi },
+                { baslik: 'Grup', deger: (x) => x.UrunGrubuAdi },
+                { baslik: 'Maden', deger: (x) => x.MadenAdi },
+                { baslik: 'Ayar', deger: (x) => x.AyarAdi },
+                { baslik: 'Gram', deger: (x) => x.Gram },
+                { baslik: 'Barkod', deger: (x) => x.AnaBarkod },
+                { baslik: 'Durum', deger: (x) => (x.AktifMi ? 'Aktif' : 'Pasif') },
+              ], u.liste)
+            }
+          >
+            Excel'e Aktar
+          </Button>
+          <Button variant="outline" disabled={u.liste.length === 0} onClick={() => window.print()}>
+            Etiket Yazdır
+          </Button>
           {yeniGoster ? (
             <Button variant="primary" onClick={() => navigate('/firma/urunler/yeni')}>
               Yeni Ürün
@@ -32,6 +56,19 @@ function UrunListe() {
       </div>
 
       {u.hata && <div className="hata">{u.hata}</div>}
+
+      <div className="ax-etiket-baski" aria-hidden>
+        {u.liste.map((x) => (
+          <div key={x.Id} className="ax-etiket">
+            <strong>{x.UrunAdi}</strong>
+            <small>
+              {[x.AyarAdi, x.Gram != null ? `${x.Gram} gr` : null].filter(Boolean).join(' · ')}
+            </small>
+            <Barkod deger={x.AnaBarkod || x.UrunNo} yukseklik={34} />
+            <span>{x.AnaBarkod || x.UrunNo}</span>
+          </div>
+        ))}
+      </div>
 
       <UrunListeTablo
         yukleniyor={u.yukleniyor}

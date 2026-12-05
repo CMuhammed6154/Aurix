@@ -72,6 +72,11 @@ public interface IFirmaKullaniciRepository
         IReadOnlyList<int> rolIdleri,
         CancellationToken iptalToken = default);
 
+    Task<string?> SifreHashGetirAsync(
+        ClaimsPrincipal kullanici,
+        int id,
+        CancellationToken iptalToken = default);
+
     Task SifreHashGuncelleAsync(
         ClaimsPrincipal kullanici,
         int id,

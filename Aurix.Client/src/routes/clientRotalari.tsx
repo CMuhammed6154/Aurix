@@ -5,8 +5,13 @@ import YetkiKorumaliRoute from '../components/YetkiKorumaliRoute'
 import FirmaLayout from '../layouts/FirmaLayout'
 import Dashboard from '../pages/firma/Dashboard'
 import Duyurular from '../pages/firma/Duyurular'
+import ProfilSayfa from '../pages/firma/ProfilSayfa'
 import StokSayfa from '../pages/firma/stok/StokSayfa'
 import KasaSayfa from '../pages/firma/kasa/KasaSayfa'
+import TahsilatOdemeSayfa from '../pages/firma/kasa/TahsilatOdemeSayfa'
+import CekSenetSayfa from '../pages/firma/kasa/CekSenetSayfa'
+import SiparisEmanetSayfa from '../pages/firma/kasa/SiparisEmanetSayfa'
+import StokSayimSayfa from '../pages/firma/stok/StokSayimSayfa'
 import BankaSayfa from '../pages/firma/banka/BankaSayfa'
 import CariDetay from '../pages/firma/cari/CariDetay'
 import CariForm from '../pages/firma/cari/CariForm'
@@ -22,6 +27,7 @@ import AlisFormSayfa from '../pages/firma/alis/AlisFormSayfa'
 import AlisListe from '../pages/firma/alis/AlisListe'
 import SatisDetaySayfa from '../pages/firma/satis/SatisDetaySayfa'
 import SatisFormSayfa from '../pages/firma/satis/SatisFormSayfa'
+import HizliSatisSayfa from '../pages/firma/satis/HizliSatisSayfa'
 import SatisListe from '../pages/firma/satis/SatisListe'
 import KurSayfa from '../pages/firma/kur/KurSayfa'
 import KurYonetimSayfa from '../pages/firma/kur/KurYonetimSayfa'
@@ -36,6 +42,7 @@ import RaporUrunSayfa from '../pages/firma/raporlar/RaporUrunSayfa'
 import FirmaAyarlari from '../pages/firma/ayarlar/FirmaAyarlari'
 import FiyatListesiDetay from '../pages/firma/ayarlar/FiyatListesiDetay'
 import MuhasebeEntegrasyonu from '../pages/firma/ayarlar/MuhasebeEntegrasyonu'
+import IslemGecmisi from '../pages/firma/ayarlar/IslemGecmisi'
 import Kullanicilar from '../pages/firma/ayarlar/Kullanicilar'
 import Roller from '../pages/firma/ayarlar/Roller'
 import RolYetkileri from '../pages/firma/ayarlar/RolYetkileri'
@@ -54,6 +61,7 @@ export function ClientRotalari() {
         <Route path="/firma" element={<FirmaLayout />}>
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="yetkisiz" element={<Yetkisiz />} />
+          <Route path="profil" element={<ProfilSayfa />} />
 
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.CARI} />}>
             <Route path="cari" element={<CariListe />} />
@@ -75,6 +83,7 @@ export function ClientRotalari() {
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.STOK} />}>
             <Route path="stok" element={<StokSayfa />} />
+            <Route path="stok/sayim" element={<StokSayimSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.ALIS} />}>
             <Route path="alis" element={<AlisListe />} />
@@ -84,12 +93,16 @@ export function ClientRotalari() {
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.SATIS} />}>
             <Route path="satis" element={<SatisListe />} />
+            <Route path="satis/hizli" element={<HizliSatisSayfa />} />
             <Route path="satis/yeni" element={<SatisFormSayfa />} />
             <Route path="satis/:id" element={<SatisDetaySayfa />} />
             <Route path="satis/:id/duzenle" element={<SatisFormSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KASA} />}>
             <Route path="kasa" element={<KasaSayfa />} />
+            <Route path="kasa/tahsilat" element={<TahsilatOdemeSayfa />} />
+            <Route path="kasa/cek-senet" element={<CekSenetSayfa />} />
+            <Route path="kasa/siparis-emanet" element={<SiparisEmanetSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.BANKA} />}>
             <Route path="banka" element={<BankaSayfa />} />
@@ -120,6 +133,7 @@ export function ClientRotalari() {
             <Route path="ayarlar/firma" element={<FirmaAyarlari />} />
             <Route path="ayarlar/fiyat-listeleri/:id" element={<FiyatListesiDetay />} />
             <Route path="ayarlar/muhasebe" element={<MuhasebeEntegrasyonu />} />
+            <Route path="ayarlar/islem-gecmisi" element={<IslemGecmisi />} />
             <Route path="ayarlar/kullanicilar" element={<Kullanicilar />} />
             <Route path="ayarlar/roller" element={<Roller />} />
             <Route path="ayarlar/roller/:id/yetkiler" element={<RolYetkileri />} />

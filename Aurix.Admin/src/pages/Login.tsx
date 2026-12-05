@@ -33,6 +33,22 @@ function Login() {
 
   return (
     <div className="giris-sayfa">
+      <aside className="giris-marka" aria-hidden="true">
+        <div className="giris-marka__logo">
+          <span className="giris-marka__isaret">A</span>
+          <span className="giris-marka__ad">AURIX</span>
+        </div>
+        <div className="giris-marka__metin">
+          <h2>Platform yönetim merkezi.</h2>
+          <p>Firmaları, lisans paketlerini, kullanıcıları ve sistem sağlığını tek yerden yönetin.</p>
+          <ul>
+            <li>Firma ve lisans yönetimi</li>
+            <li>Güvenli, rol bazlı yönetici erişimi</li>
+            <li>Yedekleme ve denetim kayıtları</li>
+          </ul>
+        </div>
+        <small>© Aurix — Yönetim Paneli</small>
+      </aside>
       <form className="giris-kutu" onSubmit={formuGonder}>
         <div className="marka">AURIX</div>
         <h1>Yönetim Paneli</h1>

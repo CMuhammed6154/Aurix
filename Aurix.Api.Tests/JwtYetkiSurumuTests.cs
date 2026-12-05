@@ -204,7 +204,8 @@ public class JwtYetkiSurumuTests
             AppContext.BaseDirectory, "..", "..", "..", "..",
             "Aurix.Infrastructure", "Services", "FirmaKullaniciYonetimServisi.cs"));
         var kaynak = File.ReadAllText(yol);
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(kaynak, "YetkiSurumuArtirAsync").Count);
+        // Güncelle, yönetici şifre değişimi, pasif yap + kullanıcının kendi şifre değişimi.
+        Assert.Equal(4, System.Text.RegularExpressions.Regex.Matches(kaynak, "YetkiSurumuArtirAsync").Count);
     }
 
     [Fact]

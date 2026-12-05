@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import type { Bildirim } from '../models/Bildirim'
+import { uyarilariGetir, type Uyari } from '../services/UyariService'
 import {
   bildirimleriGetir,
   bildirimOkunduYap,
@@ -36,15 +38,21 @@ function BildirimPaneli() {
   const [okunmamis, setOkunmamis] = useState(0)
   const [yukleniyor, setYukleniyor] = useState(false)
   const [hata, setHata] = useState('')
+  const [uyarilar, setUyarilar] = useState<Uyari[]>([])
+  const navigate = useNavigate()
   const kokRef = useRef<HTMLDivElement>(null)
 
   const yukle = useCallback(async () => {
     setYukleniyor(true)
     setHata('')
     try {
-      const veri = await bildirimleriGetir()
+      const [veri, uyari] = await Promise.all([
+        bildirimleriGetir(),
+        uyarilariGetir().catch(() => [] as Uyari[]),
+      ])
       setListe(veri.Ogeler)
       setOkunmamis(veri.OkunmamisSayisi)
+      setUyarilar(uyari)
     } catch (err) {
       setHata(err instanceof Error ? err.message : 'Bildirimler alınamadı.')
     } finally {
@@ -116,8 +124,10 @@ function BildirimPaneli() {
         onClick={() => void panelAc()}
       >
         <IkonBildirim size={18} />
-        {okunmamis > 0 && (
-          <span className="ax-bildirim-badge">{okunmamis > 99 ? '99+' : okunmamis}</span>
+        {okunmamis + uyarilar.length > 0 && (
+          <span className="ax-bildirim-badge">
+            {okunmamis + uyarilar.length > 99 ? '99+' : okunmamis + uyarilar.length}
+          </span>
         )}
       </button>
 
@@ -136,11 +146,33 @@ function BildirimPaneli() {
           </div>
 
           <div className="ax-bildirim-menu__liste">
-            {yukleniyor && liste.length === 0 ? (
+            {uyarilar.map((u) => (
+              <button
+                key={`${u.Tur}-${u.Baslik}`}
+                type="button"
+                className={sinifBirlestir(
+                  'ax-bildirim-oge',
+                  'ax-bildirim-oge--okunmamis',
+                  u.Seviye === 'Kritik' ? 'ax-bildirim-oge--hata' : 'ax-bildirim-oge--uyari',
+                )}
+                onClick={() => {
+                  if (u.Yol) {
+                    setAcik(false)
+                    navigate(u.Yol)
+                  }
+                }}
+              >
+                <div className="ax-bildirim-oge__ust">
+                  <span className="ax-bildirim-oge__baslik">{u.Baslik}</span>
+                </div>
+                <p className="ax-bildirim-oge__mesaj">{u.Mesaj}</p>
+              </button>
+            ))}
+            {yukleniyor && liste.length === 0 && uyarilar.length === 0 ? (
               <p className="ax-bildirim-menu__bos">Yükleniyor…</p>
             ) : hata ? (
               <p className="ax-bildirim-menu__bos">{hata}</p>
-            ) : liste.length === 0 ? (
+            ) : liste.length === 0 && uyarilar.length === 0 ? (
               <p className="ax-bildirim-menu__bos">Bildirim yok.</p>
             ) : (
               liste.map((b) => (

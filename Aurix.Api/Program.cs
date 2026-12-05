@@ -38,6 +38,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers(options =>
     {
         options.Filters.Add<ApiYanitSarmalayiciFilter>();
+        options.Filters.Add<FirmaIslemLogFilter>();
     })
     .AddJsonOptions(options =>
     {
@@ -304,6 +305,13 @@ builder.Services.AddScoped<IBankaHesapRepository, BankaHesapRepository>();
 builder.Services.AddScoped<ISatisRepository, SatisRepository>();
 builder.Services.AddScoped<IAlisRepository, AlisRepository>();
 builder.Services.AddScoped<IKurRepository, KurRepository>();
+builder.Services.AddScoped<ICekSenetRepository, CekSenetRepository>();
+builder.Services.AddScoped<IUyariRepository, UyariRepository>();
+builder.Services.AddScoped<ISiparisEmanetRepository, SiparisEmanetRepository>();
+builder.Services.AddScoped<IStokSayimRepository, StokSayimRepository>();
+builder.Services.AddScoped<ICekSenetYonetimServisi, CekSenetYonetimServisi>();
+builder.Services.AddScoped<ISiparisEmanetYonetimServisi, SiparisEmanetYonetimServisi>();
+builder.Services.AddScoped<IStokSayimYonetimServisi, StokSayimYonetimServisi>();
 builder.Services.AddScoped<IRaporRepository, RaporRepository>();
 builder.Services.AddScoped<IRaporDisaAktarmaServisi, Aurix.Infrastructure.Export.RaporDisaAktarmaServisi>();
 builder.Services.AddScoped<ICariYonetimServisi, CariYonetimServisi>();

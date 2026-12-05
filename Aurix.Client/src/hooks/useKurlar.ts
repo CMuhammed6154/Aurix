@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { KurListe } from '../models/Kur'
-import { kurGecmisListele, kurGuncelListele, kurOlustur, kurRevizyon } from '../services/KurService'
+import {
+  kurGecmisListele,
+  kurGuncelListele,
+  kurOlustur,
+  kurPasifeAl,
+  kurRevizyon,
+} from '../services/KurService'
 import type { KurOlusturIstek, KurRevizyonIstek } from '../models/Kur'
 
 export function useGuncelKurlar(kurTuru?: string) {
@@ -100,4 +106,8 @@ export async function kurKaydet(dto: KurOlusturIstek) {
 
 export async function kurRevizeEt(id: number, dto: KurRevizyonIstek) {
   return kurRevizyon(id, dto)
+}
+
+export async function kurSil(id: number) {
+  return kurPasifeAl(id)
 }

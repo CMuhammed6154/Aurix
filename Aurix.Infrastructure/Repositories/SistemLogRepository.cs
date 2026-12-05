@@ -114,6 +114,11 @@ public class SistemLogRepository : ISistemLogRepository
             sorgu = sorgu.Where(l => l.KullaniciAdi.ToLower().Contains(ad));
         }
 
+        if (filtre.KullaniciIslemleriMi)
+        {
+            sorgu = sorgu.Where(l => l.Modul != "Hata" && l.KullaniciAdi != "");
+        }
+
         if (filtre.BasariliMi.HasValue)
         {
             sorgu = sorgu.Where(l => l.BasariliMi == filtre.BasariliMi.Value);

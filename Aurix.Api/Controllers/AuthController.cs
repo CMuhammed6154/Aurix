@@ -12,10 +12,29 @@ namespace Aurix.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IFirmaKimlikDogrulamaServisi _kimlikServisi;
+    private readonly IFirmaKullaniciYonetimServisi _kullaniciServisi;
 
-    public AuthController(IFirmaKimlikDogrulamaServisi kimlikServisi)
+    public AuthController(
+        IFirmaKimlikDogrulamaServisi kimlikServisi,
+        IFirmaKullaniciYonetimServisi kullaniciServisi)
     {
         _kimlikServisi = kimlikServisi;
+        _kullaniciServisi = kullaniciServisi;
+    }
+
+    public sealed class KendiSifreDegistirIstek
+    {
+        public string MevcutSifre { get; set; } = string.Empty;
+        public string YeniSifre { get; set; } = string.Empty;
+    }
+
+    /// <summary>Oturum açmış kullanıcının kendi parolasını değiştirmesi.</summary>
+    [Authorize(AuthenticationSchemes = "FirmaBearer")]
+    [HttpPut("sifre")]
+    public async Task<ActionResult> KendiSifreniDegistir([FromBody] KendiSifreDegistirIstek istek)
+    {
+        var hata = await _kullaniciServisi.KendiSifresiniDegistirAsync(User, istek.MevcutSifre, istek.YeniSifre);
+        return hata is null ? Ok(new { Mesaj = "Parola değiştirildi." }) : BadRequest(new { Mesaj = hata });
     }
 
     [AllowAnonymous]

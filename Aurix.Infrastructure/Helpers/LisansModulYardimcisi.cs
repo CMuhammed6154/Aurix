@@ -20,6 +20,7 @@ public static class LisansModulYardimcisi
         "Kur",
         "Rapor",
         "Urun",
+        "Tamir",
         "Ayarlar",
         "Dashboard"
     ];
@@ -31,6 +32,9 @@ public static class LisansModulYardimcisi
         ["Ürün"] = "Urun",
         ["Urun"] = "Urun",
         ["Stok"] = "Stok",
+        ["Tamir"] = "Tamir",
+        ["Servis"] = "Tamir",
+        ["Tamir / Servis"] = "Tamir",
         ["Satış"] = "Satis",
         ["Satis"] = "Satis",
         ["Alış"] = "Alis",

@@ -1,0 +1,198 @@
+/* Yazdırma: belge fişi + etiket sayfası */
+.ax-fis,
+.ax-etiket-baski {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .ax-fis,
+  .ax-fis *,
+  .ax-etiket-baski,
+  .ax-etiket-baski * {
+    visibility: visible;
+  }
+
+  .ax-fis {
+    display: block;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: 190mm;
+    color: #000;
+    font-size: 11pt;
+  }
+
+  .ax-etiket-baski {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4mm;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+
+  .ax-etiket {
+    display: flex;
+    flex-direction: column;
+    gap: 1mm;
+    padding: 2mm;
+    border: 1px dashed #888;
+    break-inside: avoid;
+    font-size: 8pt;
+    text-align: center;
+    color: #000;
+  }
+
+  .ax-etiket strong {
+    font-size: 9pt;
+  }
+
+  .ax-fis__ust {
+    text-align: center;
+    border-bottom: 1px dashed #000;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+
+  .ax-fis__ust h2 {
+    margin: 0;
+    font-size: 16pt;
+  }
+
+  .ax-fis__ust p {
+    margin: 2px 0;
+  }
+
+  .ax-fis__meta,
+  .ax-fis__ozet {
+    margin: 8px 0;
+  }
+
+  .ax-fis__meta div,
+  .ax-fis__ozet div {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 0;
+  }
+
+  .ax-fis dt {
+    font-weight: 600;
+  }
+
+  .ax-fis dd {
+    margin: 0;
+  }
+
+  .ax-fis__tablo {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0;
+  }
+
+  .ax-fis__tablo th,
+  .ax-fis__tablo td {
+    text-align: left;
+    padding: 4px 2px;
+    border-bottom: 1px solid #999;
+    vertical-align: top;
+  }
+
+  .ax-fis__tablo th:last-child,
+  .ax-fis__tablo td:last-child {
+    text-align: right;
+  }
+
+  .ax-fis__tablo small {
+    display: block;
+    color: #444;
+  }
+
+  .ax-fis__ozet {
+    border-top: 1px dashed #000;
+    padding-top: 6px;
+    font-weight: 600;
+  }
+
+  .ax-fis__alt-baslik {
+    margin: 8px 0 0;
+    font-weight: 700;
+  }
+
+  .ax-fis__alt {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 9pt;
+  }
+}
+
+/* Üst çubuk genel arama */
+.ax-global-arama {
+  position: relative;
+  min-width: 0;
+}
+
+.ax-global-arama .ax-input {
+  width: 220px;
+  max-width: 28vw;
+}
+
+.ax-global-arama__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  width: 320px;
+  max-width: 90vw;
+  max-height: 360px;
+  overflow: auto;
+  background: var(--ax-color-surface);
+  border: 1px solid var(--ax-color-border);
+  border-radius: var(--ax-radius-lg, 12px);
+  box-shadow: 0 12px 32px rgba(10, 20, 40, 0.18);
+  padding: 6px;
+}
+
+.ax-global-arama__oge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+}
+
+.ax-global-arama__oge:hover,
+.ax-global-arama__oge:focus-visible {
+  background: var(--ax-gray-100);
+}
+
+.ax-global-arama__oge small,
+.ax-global-arama__bos {
+  color: var(--ax-color-text-muted, #566678);
+  font-size: 12px;
+}
+
+.ax-global-arama__bos {
+  padding: 10px;
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .ax-global-arama {
+    display: none;
+  }
+}

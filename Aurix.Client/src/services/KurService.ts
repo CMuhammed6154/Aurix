@@ -134,3 +134,9 @@ export async function kurRevizyon(id: number, dto: KurRevizyonIstek): Promise<Ku
   if (!yanit.ok) throw new Error(await apiHataOku(yanit, 'Kur revizyonu oluşturulamadı.'))
   return detayCevir(await apiGovdeOku<KurApi>(yanit))
 }
+
+/** Kuru pasife alır (silme = geçmiş korunur, güncel listeden kalkar). */
+export async function kurPasifeAl(id: number): Promise<void> {
+  const yanit = await apiIstek(`/api/kur/${id}/pasif`, { method: 'POST' })
+  if (!yanit.ok) throw new Error(await apiHataOku(yanit, 'Kur silinemedi.'))
+}

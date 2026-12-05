@@ -67,7 +67,7 @@ public sealed class KurRepository : FirmaDbRepositoryTemeli, IKurRepository
             WHERE k."FirmaId" = @firmaId
               AND k."AktifMi" = TRUE
               AND k."Tarih" <= @gun
-              AND (@tur IS NULL OR k."KurTuru" = @tur)
+              AND (@tur::text IS NULL OR k."KurTuru" = @tur::text)
             ORDER BY k."KurTuru", k."Kod", k."Tarih" DESC, k."Id" DESC
             """,
             new { firmaId, gun, tur },
@@ -98,7 +98,7 @@ public sealed class KurRepository : FirmaDbRepositoryTemeli, IKurRepository
               AND k."AktifMi" = TRUE
               AND k."Kod" = @k
               AND k."Tarih" <= @gun
-              AND (@tur IS NULL OR k."KurTuru" = @tur)
+              AND (@tur::text IS NULL OR k."KurTuru" = @tur::text)
             ORDER BY k."Tarih" DESC, k."Id" DESC
             LIMIT 1
             """,
@@ -131,12 +131,12 @@ public sealed class KurRepository : FirmaDbRepositoryTemeli, IKurRepository
         const string where =
             """
             WHERE k."FirmaId" = @firmaId
-              AND (@tur IS NULL OR k."KurTuru" = @tur)
-              AND (@kod IS NULL OR k."Kod" = @kod)
-              AND (@kaynak IS NULL OR k."Kaynak" = @kaynak)
-              AND (@aktifMi IS NULL OR k."AktifMi" = @aktifMi)
-              AND (@bas IS NULL OR k."Tarih" >= @bas)
-              AND (@bit IS NULL OR k."Tarih" <= @bit)
+              AND (@tur::text IS NULL OR k."KurTuru" = @tur::text)
+              AND (@kod::text IS NULL OR k."Kod" = @kod::text)
+              AND (@kaynak::text IS NULL OR k."Kaynak" = @kaynak::text)
+              AND (@aktifMi::boolean IS NULL OR k."AktifMi" = @aktifMi::boolean)
+              AND (@bas::date IS NULL OR k."Tarih" >= @bas::date)
+              AND (@bit::date IS NULL OR k."Tarih" <= @bit::date)
             """;
 
         var p = new { firmaId, tur, kod = k, kaynak = kay, aktifMi, bas, bit, lim, off };

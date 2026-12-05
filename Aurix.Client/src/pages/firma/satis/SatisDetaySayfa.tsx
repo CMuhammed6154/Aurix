@@ -14,6 +14,7 @@ import {
   type TableColumn,
 } from '../../../components/ui'
 import { useAuth } from '../../../auth/AuthContext'
+import { BelgeFisi, YazdirButonu } from '../../../components/yazdir/BelgeFisi'
 import type { Satis, SatisKalem, SatisOdeme } from '../../../models/Satis'
 import { odemeTipiEtiket } from '../../../utils/odemeTipleri'
 import {
@@ -244,6 +245,29 @@ function SatisDetayIcerik({
   return (
     <div className="ax-page ax-satis-sayfa">
       {hata && <div className="hata">{hata}</div>}
+      <BelgeFisi
+        baslik="SATIŞ FİŞİ"
+        belgeNo={kayit.SatisNo}
+        tarih={tarih(kayit.SatisTarihi)}
+        subeAdi={kayit.SubeAdi}
+        cariAdi={kayit.CariAdi}
+        satirlar={kayit.Kalemler.map((k) => ({
+          ad: k.UrunAdi || k.UrunNo || 'Ürün',
+          detay: k.Gram != null ? `${k.Gram} gr` : undefined,
+          miktar: String(k.Miktar),
+          tutar: para(k.SatirToplami),
+        }))}
+        ozet={[
+          { etiket: 'Ara Toplam', deger: para(kayit.AraToplam, kayit.ParaBirimi) },
+          { etiket: 'İndirim', deger: para(kayit.IndirimTutari, kayit.ParaBirimi) },
+          { etiket: 'Genel Toplam', deger: para(kayit.GenelToplam, kayit.ParaBirimi) },
+        ]}
+        odemeler={kayit.Odemeler.map((o) => ({
+          etiket: odemeTipiEtiket(o.OdemeTipi),
+          deger: para(o.Tutar, o.ParaBirimi || kayit.ParaBirimi),
+        }))}
+        not={kayit.Aciklama}
+      />
 
       <div className="ax-page__header">
         <div>
@@ -262,6 +286,7 @@ function SatisDetayIcerik({
           <Button variant="outline" onClick={onGeri}>
             Liste
           </Button>
+          <YazdirButonu />
           {duzenleGoster ? (
             <Button
               variant="outline"

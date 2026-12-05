@@ -1,0 +1,126 @@
+/* Giriş ekranı — bölünmüş marka paneli (Client + Admin ortak) */
+body .giris-sayfa {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  background: var(--ax-color-bg);
+}
+
+body .giris-marka {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 48px 56px;
+  color: var(--ax-white);
+  background:
+    radial-gradient(90% 60% at 0% 0%, color-mix(in srgb, var(--ax-gold-400) 28%, transparent), transparent 62%),
+    radial-gradient(80% 50% at 100% 100%, color-mix(in srgb, var(--ax-navy-400) 40%, transparent), transparent 60%),
+    linear-gradient(160deg, var(--ax-navy-950), var(--ax-navy-800));
+  overflow: hidden;
+}
+
+body .giris-marka__logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+body .giris-marka__isaret {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--ax-radius-md);
+  background: linear-gradient(135deg, var(--ax-gold-300), var(--ax-gold-500));
+  color: var(--ax-navy-950);
+  font-family: var(--ax-font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+body .giris-marka__ad {
+  font-family: var(--ax-font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+body .giris-marka__metin {
+  max-width: 480px;
+  display: grid;
+  gap: 16px;
+}
+
+body .giris-marka__metin h2 {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-size: 2.4rem;
+  line-height: 1.15;
+  font-weight: 600;
+}
+
+body .giris-marka__metin p {
+  margin: 0;
+  color: var(--ax-color-sidebar-text);
+  line-height: 1.6;
+}
+
+body .giris-marka__metin ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+body .giris-marka__metin li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+}
+
+body .giris-marka__metin li::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ax-gold-400);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ax-gold-400) 22%, transparent);
+}
+
+body .giris-marka small {
+  color: var(--ax-color-sidebar-text);
+  opacity: 0.8;
+}
+
+body .giris-kutu {
+  width: min(100%, 420px);
+  margin: auto;
+  padding: 40px 36px;
+  display: grid;
+  gap: 10px;
+  background: var(--beyaz);
+  border: 1px solid var(--ax-color-border-subtle);
+  border-radius: var(--ax-radius-lg);
+  box-shadow: var(--ax-shadow-md);
+}
+
+@media (max-width: 900px) {
+  .giris-sayfa {
+    grid-template-columns: 1fr;
+  }
+
+  .giris-marka {
+    display: none;
+  }
+}
+
+
+.giris-sube-liste {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+

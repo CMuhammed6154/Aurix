@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { Button, FormField, Input } from '../components/ui'
+import type { FirmaOturum } from '../models/FirmaOturum'
 import { firmaGirisYap } from '../services/FirmaAuthService'
 import { altAlanAdiAl } from '../utils/altAlanAdi'
 
@@ -13,6 +14,7 @@ function Login() {
   const [sifre, setSifre] = useState('')
   const [hata, setHata] = useState('')
   const [yukleniyor, setYukleniyor] = useState(false)
+  const [bekleyenOturum, setBekleyenOturum] = useState<FirmaOturum | null>(null)
 
   const altAlanBilgi = useMemo(() => {
     try {
@@ -41,6 +43,11 @@ function Login() {
     setYukleniyor(true)
     try {
       const oturum = await firmaGirisYap(email, sifre, altAlanBilgi.deger)
+      if (oturum.Subeler.length > 1) {
+        // Birden fazla şubesi olan kullanıcı, oturum kaydedilmeden önce şube seçer.
+        setBekleyenOturum(oturum)
+        return
+      }
       oturumuAyarla(oturum)
       navigate('/firma/dashboard', { replace: true })
     } catch (err) {
@@ -52,9 +59,46 @@ function Login() {
 
   return (
     <div className="giris-sayfa">
+      <aside className="giris-marka" aria-hidden="true">
+        <div className="giris-marka__logo">
+          <span className="giris-marka__isaret">A</span>
+          <span className="giris-marka__ad">AURIX</span>
+        </div>
+        <div className="giris-marka__metin">
+          <h2>Kuyumculukta tüm işleriniz tek ekranda.</h2>
+          <p>Stok, cari, alış-satış, kasa ve banka yönetimi; canlı altın ve döviz kurlarıyla birlikte.</p>
+          <ul>
+            <li>Gram, ayar ve fire takibi</li>
+            <li>Çok şubeli, rol bazlı yetkilendirme</li>
+            <li>Anlık raporlar ve kâr analizi</li>
+          </ul>
+        </div>
+        <small>© Aurix — Kuyumcu ERP</small>
+      </aside>
+      {bekleyenOturum ? (
+        <div className="giris-kutu">
+          <div className="marka">AURIX</div>
+          <h1>Şube seçin</h1>
+          <p className="aciklama">Hangi şubede çalışacaksınız? Daha sonra üst çubuktan değiştirebilirsiniz.</p>
+          <div className="giris-sube-liste">
+            {bekleyenOturum.Subeler.map((s) => (
+              <Button
+                key={s.SubeId}
+                variant={s.SubeId === bekleyenOturum.AktifSubeId ? 'primary' : 'outline'}
+                onClick={() => {
+                  oturumuAyarla({ ...bekleyenOturum, AktifSubeId: s.SubeId })
+                  navigate('/firma/dashboard', { replace: true })
+                }}
+              >
+                {s.SubeAdi}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : (
       <form className="giris-kutu" onSubmit={formuGonder}>
         <div className="marka">AURIX</div>
-        <h1>Firma Girişi</h1>
+        <h1>Hoş geldiniz</h1>
         <p className="aciklama">
           {altAlanBilgi.deger
             ? `${altAlanBilgi.deger} hesabına giriş`
@@ -96,6 +140,7 @@ function Login() {
           Giriş Yap
         </Button>
       </form>
+      )}
     </div>
   )
 }

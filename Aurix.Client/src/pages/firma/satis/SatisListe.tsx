@@ -5,6 +5,7 @@ import { Button, ConfirmDialog, useToast } from '../../../components/ui'
 import { useAuth } from '../../../auth/AuthContext'
 import { useSatislar } from '../../../hooks/useSatislar'
 import { satisIptalEt, satisTamamla } from '../../../services/SatisService'
+import { csvIndir } from '../../../utils/csvDisaAktar'
 import { YetkiKodlari, firmaYoneticiMi } from '../../../utils/yetkiYardimcisi'
 
 function SatisListe() {
@@ -71,6 +72,23 @@ function SatisListe() {
           <p>Satış belgelerini oluşturun, tamamlayın ve takip edin.</p>
         </div>
         <div className="ax-urun-sayfa__aksiyonlar">
+          <Button
+            variant="outline"
+            disabled={s.liste.length === 0}
+            onClick={() =>
+              csvIndir('satis', [
+                { baslik: 'Satış No', deger: (x) => x.SatisNo },
+                { baslik: 'Tarih', deger: (x) => x.SatisTarihi?.slice(0, 10) },
+                { baslik: 'Şube', deger: (x) => x.SubeAdi },
+                { baslik: 'Cari', deger: (x) => x.CariAdi },
+                { baslik: 'Genel Toplam', deger: (x) => x.GenelToplam },
+                { baslik: 'Para Birimi', deger: (x) => x.ParaBirimi },
+                { baslik: 'Durum', deger: (x) => x.Durum },
+              ], s.liste)
+            }
+          >
+            Excel'e Aktar
+          </Button>
           {yeniGoster ? (
             <Button variant="primary" onClick={() => navigate('/firma/satis/yeni')}>
               Yeni Satış

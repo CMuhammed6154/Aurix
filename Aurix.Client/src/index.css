@@ -16,24 +16,8 @@ body {
 }
 
 /* —— Login (mevcut tasarım korunur) —— */
-.giris-sayfa {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background:
-    linear-gradient(160deg, var(--ax-navy-900) 0%, var(--ax-navy-700) 48%, var(--ax-gray-50) 48%);
-}
-
-.giris-kutu {
-  width: min(100%, 420px);
-  background: var(--beyaz);
-  border: 1px solid var(--kenar);
-  border-radius: var(--ax-radius-lg);
-  padding: 40px 36px;
-  display: grid;
-  gap: 10px;
-  box-shadow: var(--ax-shadow-lg);
+.giris-kutu h1 {
+  letter-spacing: -0.015em;
 }
 
 .marka {

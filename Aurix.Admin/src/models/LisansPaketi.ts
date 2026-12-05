@@ -14,6 +14,7 @@ export const MODUL_GORUNEN_ADLARI: Record<string, string> = {
   Kur: 'Kur (Altın / Döviz)',
   Rapor: 'Raporlar',
   Urun: 'Ürün',
+  Tamir: 'Tamir / Servis',
   Ayarlar: 'Ayarlar',
   Dashboard: 'Dashboard',
 }
@@ -32,6 +33,9 @@ const GORUNEN_AD_ESLESMESI: Record<string, string> = {
   ürün: 'Urun',
   urun: 'Urun',
   stok: 'Stok',
+  tamir: 'Tamir',
+  servis: 'Tamir',
+  'tamir / servis': 'Tamir',
   satış: 'Satis',
   satis: 'Satis',
   alış: 'Alis',

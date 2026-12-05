@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { useEffect, type FormEvent } from 'react'
 import { Button, EmptyState, FormField, Input, Select, Textarea, Loading } from '../ui'
 import type { SelectOption } from '../ui'
 import { sinifBirlestir } from '../../utils/sinifBirlestir'
@@ -75,6 +75,10 @@ type Props = {
   onFiyatiOnizle?: () => void
 }
 
+function bolumEtiketi(id: string): string {
+  return URUN_FORM_SEKMELER.find((s) => s.id === id)?.etiket ?? id
+}
+
 function sayiInput(deger: number | null | undefined): string {
   return deger == null ? '' : String(deger)
 }
@@ -120,6 +124,23 @@ function UrunFormKart({
   fiyatHata,
   onFiyatiOnizle,
 }: Props) {
+  // Kaydırırken sol gezintide görünen bölümü vurgula (scroll-spy).
+  useEffect(() => {
+    if (yukleniyor) return
+    const bolumler = Array.from(document.querySelectorAll<HTMLElement>('[data-bolum]'))
+    if (bolumler.length === 0 || typeof IntersectionObserver === 'undefined') return
+    const gozlemci = new IntersectionObserver(
+      (kayitlar) => {
+        const gorunen = kayitlar.find((k) => k.isIntersecting)
+        const id = gorunen?.target.getAttribute('data-bolum')
+        if (id) onSekme(id as UrunFormSekme)
+      },
+      { rootMargin: '-96px 0px -60% 0px' },
+    )
+    bolumler.forEach((b) => gozlemci.observe(b))
+    return () => gozlemci.disconnect()
+  }, [yukleniyor, onSekme])
+
   if (yukleniyor) {
     return <Loading metin="Form yükleniyor…" />
   }
@@ -169,7 +190,7 @@ function UrunFormKart({
       .map((m) => ({ value: String(m.Id), label: m.Ad })),
   ]
   return (
-    <form className="ax-form-card ax-urun-form" onSubmit={onSubmit} noValidate>
+    <form className="ax-urun-form-sayfa" onSubmit={onSubmit} noValidate>
       <div className="ax-urun-form__baslik">
         <h2 className="ax-form-card__title">{baslik}</h2>
         {duzenlemeMi && urunNo ? (
@@ -179,22 +200,34 @@ function UrunFormKart({
 
       {hata && <div className="hata">{hata}</div>}
 
-      <div className="ax-tabs ax-urun-form__tabs" role="tablist">
+      <div className="ax-bolumlu-form">
+      <nav className="ax-bolumlu-form__nav" aria-label="Form bölümleri">
         {URUN_FORM_SEKMELER.map((s) => (
           <button
             key={s.id}
             type="button"
-            role="tab"
-            aria-selected={sekme === s.id}
-            className={sinifBirlestir('ax-tabs__btn', sekme === s.id && 'ax-tabs__btn--active')}
-            onClick={() => onSekme(s.id)}
+            aria-current={sekme === s.id ? 'true' : undefined}
+            className={sinifBirlestir(
+              'ax-bolumlu-form__nav-btn',
+              sekme === s.id && 'ax-bolumlu-form__nav-btn--aktif',
+            )}
+            onClick={() => {
+              onSekme(s.id)
+              document
+                .getElementById(`urun-bolum-${s.id}`)
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }}
           >
             {s.etiket}
           </button>
         ))}
-      </div>
+      </nav>
+      <div className="ax-bolumlu-form__icerik">
 
-      {sekme === 'genel' && (
+      <section id="urun-bolum-genel" className="ax-bolum" data-bolum="genel">
+        <div className="ax-bolum__baslik">
+          <h2>{bolumEtiketi('genel')}</h2>
+        </div>
         <div className="ax-urun-form__govde">
           <section className="ax-form-section ax-form-section--ilk">
             <h3 className="ax-form-section__title">Genel Bilgiler</h3>
@@ -306,9 +339,12 @@ function UrunFormKart({
             </div>
           </section>
         </div>
-      )}
+      </section>
 
-      {sekme === 'maden' && (
+      <section id="urun-bolum-maden" className="ax-bolum" data-bolum="maden">
+        <div className="ax-bolum__baslik">
+          <h2>{bolumEtiketi('maden')}</h2>
+        </div>
         <div className="ax-urun-form__govde">
           <section className="ax-form-section ax-form-section--ilk">
             <h3 className="ax-form-section__title">Maden / Ağırlık</h3>
@@ -450,15 +486,21 @@ function UrunFormKart({
             </div>
           </section>
         </div>
-      )}
+      </section>
 
-      {sekme === 'barkod' && (
+      <section id="urun-bolum-barkod" className="ax-bolum" data-bolum="barkod">
+        <div className="ax-bolum__baslik">
+          <h2>{bolumEtiketi('barkod')}</h2>
+        </div>
         <div className="ax-urun-form__govde">
           <UrunBarkodPaneli barkodlar={form.Barkodlar ?? []} onDegistir={onBarkodlar} />
         </div>
-      )}
+      </section>
 
-      {sekme === 'tas' && (
+      <section id="urun-bolum-tas" className="ax-bolum" data-bolum="tas">
+        <div className="ax-bolum__baslik">
+          <h2>{bolumEtiketi('tas')}</h2>
+        </div>
         <div className="ax-urun-form__govde">
           {!tasMi ? (
             <EmptyState
@@ -473,9 +515,12 @@ function UrunFormKart({
             />
           )}
         </div>
-      )}
+      </section>
 
-      {sekme === 'bilesen' && (
+      <section id="urun-bolum-bilesen" className="ax-bolum" data-bolum="bilesen">
+        <div className="ax-bolum__baslik">
+          <h2>{bolumEtiketi('bilesen')}</h2>
+        </div>
         <div className="ax-urun-form__govde">
           <UrunBilesenPaneli
             bilesenler={form.Bilesenler ?? []}
@@ -483,9 +528,12 @@ function UrunFormKart({
             onDegistir={onBilesenler}
           />
         </div>
-      )}
+      </section>
 
-      {sekme === 'varyant' && (
+      <section id="urun-bolum-varyant" className="ax-bolum" data-bolum="varyant">
+        <div className="ax-bolum__baslik">
+          <h2>{bolumEtiketi('varyant')}</h2>
+        </div>
         <div className="ax-urun-form__govde">
           <UrunVaryantPaneli
             anaUrunId={form.AnaUrunId}
@@ -499,18 +547,24 @@ function UrunFormKart({
             onVaryantGoster={onVaryantGoster}
           />
         </div>
-      )}
+      </section>
 
-      {sekme === 'sertifika' && (
+      <section id="urun-bolum-sertifika" className="ax-bolum" data-bolum="sertifika">
+        <div className="ax-bolum__baslik">
+          <h2>{bolumEtiketi('sertifika')}</h2>
+        </div>
         <div className="ax-urun-form__govde">
           <UrunSertifikaPaneli
             sertifikalar={form.Sertifikalar ?? []}
             onDegistir={onSertifikalar}
           />
         </div>
-      )}
+      </section>
 
-      {sekme === 'fiyat' && (
+      <section id="urun-bolum-fiyat" className="ax-bolum" data-bolum="fiyat">
+        <div className="ax-bolum__baslik">
+          <h2>{bolumEtiketi('fiyat')}</h2>
+        </div>
         <div className="ax-urun-form__govde">
           <section className="ax-form-section ax-form-section--ilk">
             <h3 className="ax-form-section__title">Maliyet Bileşenleri</h3>
@@ -677,9 +731,12 @@ function UrunFormKart({
             </section>
           )}
         </div>
-      )}
+      </section>
 
-      {sekme === 'gorsel' && (
+      <section id="urun-bolum-gorsel" className="ax-bolum" data-bolum="gorsel">
+        <div className="ax-bolum__baslik">
+          <h2>{bolumEtiketi('gorsel')}</h2>
+        </div>
         <div className="ax-urun-form__govde">
           <UrunGorselPaneli
             gorselDosyaId={form.GorselDosyaId}
@@ -690,9 +747,12 @@ function UrunFormKart({
             }}
           />
         </div>
-      )}
+      </section>
 
-      {sekme === 'aciklama' && (
+      <section id="urun-bolum-aciklama" className="ax-bolum" data-bolum="aciklama">
+        <div className="ax-bolum__baslik">
+          <h2>{bolumEtiketi('aciklama')}</h2>
+        </div>
         <div className="ax-urun-form__govde">
           <section className="ax-form-section ax-form-section--ilk">
             <h3 className="ax-form-section__title">Açıklama</h3>
@@ -707,15 +767,23 @@ function UrunFormKart({
             </FormField>
           </section>
         </div>
-      )}
+      </section>
 
-      <div className="ax-urun-form__aksiyonlar">
-        <Button type="button" variant="ghost" onClick={onIptal} disabled={kaydediliyor}>
-          İptal
-        </Button>
-        <Button type="submit" variant="primary" disabled={kaydediliyor}>
-          {kaydediliyor ? 'Kaydediliyor…' : duzenlemeMi ? 'Güncelle' : 'Kaydet'}
-        </Button>
+      </div>
+      </div>
+
+      <div className="ax-kaydet-cubugu">
+        <span className="ax-kaydet-cubugu__not">
+          {duzenlemeMi ? 'Değişiklikler kaydedilince ürüne uygulanır.' : 'Zorunlu alanları doldurup kaydedin.'}
+        </span>
+        <div className="ax-kaydet-cubugu__aksiyonlar">
+          <Button type="button" variant="secondary" onClick={onIptal} disabled={kaydediliyor}>
+            İptal
+          </Button>
+          <Button type="submit" variant="primary" disabled={kaydediliyor}>
+            {kaydediliyor ? 'Kaydediliyor…' : duzenlemeMi ? 'Güncelle' : 'Kaydet'}
+          </Button>
+        </div>
       </div>
     </form>
   )

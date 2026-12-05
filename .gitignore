@@ -26,3 +26,7 @@ Desktop.ini
 # Uploads (dosya sistemi depolama)
 **/uploads/
 !**/uploads/.gitkeep
+
+# Debug logları
+Aurix.Api/logs-*.txt
+Aurix.Api/logs-*.txt.err

@@ -1,10 +1,10 @@
-/**
+﻿/**
  * Aurix Design System — Tipografi
  * Gövde: Source Sans 3 (okunabilir ticari UI)
  * Marka / vurgu başlık: Cormorant Garamond
  */
 :root {
-  --ax-font-sans: 'Source Sans 3', 'Segoe UI', sans-serif;
+  --ax-font-sans: 'Inter', 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
   --ax-font-display: 'Cormorant Garamond', 'Georgia', serif;
 
   --ax-text-xs: 0.75rem; /* 12 — küçük açıklama */
@@ -122,3 +122,4 @@
   color: var(--ax-success);
   font-weight: var(--ax-weight-medium);
 }
+

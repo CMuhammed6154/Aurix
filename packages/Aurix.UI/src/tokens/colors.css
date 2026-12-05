@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Aurix Design System — Renk tokenları
  * Kuyumcu ticari yazılımı: altın + koyu lacivert + nötr yüzeyler
  */
@@ -25,10 +25,10 @@
 
   /* —— Nötr —— */
   --ax-white: #ffffff;
-  --ax-gray-50: #f5f7fa;
-  --ax-gray-100: #eef1f5;
-  --ax-gray-200: #e2e7ee;
-  --ax-gray-300: #cdd5e0;
+  --ax-gray-50: #f7f8fb;
+  --ax-gray-100: #eff2f7;
+  --ax-gray-200: #e4e8ef;
+  --ax-gray-300: #d3dae4;
   --ax-gray-400: #9aa6b5;
   --ax-gray-500: #6b7a8d;
   --ax-gray-600: #5a6b7d;
@@ -55,15 +55,15 @@
   --ax-color-primary-contrast: var(--ax-navy-900);
   --ax-color-secondary: var(--ax-navy-800);
   --ax-color-secondary-hover: var(--ax-navy-700);
-  --ax-color-bg: var(--ax-gray-50);
+  --ax-color-bg: #f3f5f9;
   --ax-color-surface: var(--ax-white);
   --ax-color-border: var(--ax-gray-300);
   --ax-color-border-subtle: var(--ax-gray-200);
   --ax-color-text: var(--ax-navy-800);
-  --ax-color-text-muted: var(--ax-gray-600);
+  --ax-color-text-muted: #566678;
   --ax-color-text-inverse: var(--ax-gray-100);
-  --ax-color-sidebar: var(--ax-navy-900);
-  --ax-color-sidebar-text: #a8b8c8;
+  --ax-color-sidebar: var(--ax-navy-950);
+  --ax-color-sidebar-text: #aebdcf;
   --ax-color-sidebar-active: var(--ax-gold-400);
   --ax-color-table-header: var(--ax-gray-100);
   --ax-color-focus-ring: rgba(184, 146, 42, 0.35);
@@ -108,3 +108,4 @@
   --ax-color-primary-contrast: #ffffff;
   --ax-color-focus-ring: rgba(0, 0, 0, 0.55);
 }
+

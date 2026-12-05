@@ -1,151 +1,81 @@
-# Aurix V0 — Release Readiness (Yayın Hazırlığı)
+# Aurix — Mimari ve Hazırlık Durumu
 
-**Tarih:** 2026-08-05  
-**Kapsam:** Yalnızca analiz. Yeni özellik / ekran / modül eklenmedi.  
-**Soru:** Aurix V0, V1 Kuyumcu ERP geliştirmesine başlamaya hazır mı?
+**Son güncelleme:** 2026-12-05 (kodla karşılaştırılarak revize edildi; ilk sürüm 2026-08-05 V0 analiziydi)  
+**Kapsam:** Mevcut kodun durumu. Yazılı bir roadmap bu repoda yoktur; bu doküman roadmap içermez.
 
 ---
 
-## 1. Genel Değerlendirme
+## 1. Genel durum
 
-Aurix V0, **çok kiracılı SaaS platform iskeleti** olarak tamamlanmıştır:
+Aurix, çok kiracılı (multi-tenant) kuyumcu ERP'dir. V0 platform iskeleti, V1 ERP modülleri kodda mevcuttur.
 
 | Bileşen | Durum |
 |---------|--------|
-| `Aurix.Api` (.NET 8) | Merkez + firma DB, dual JWT, operasyonel API’ler |
-| `Aurix.Admin` (React 19 / Vite) | Firma, lisans, şube, log, yedek, ayar |
-| `Aurix.Client` (React 19 / Vite) | Login, dashboard, ayarlar, kullanıcı/rol, ERP placeholder |
-| `Aurix.Api.Tests` | 9 unit test (zarf + validation) |
-| `docs/` + `sql/` | Platform standartları ve şema script’leri |
+| `Aurix.Domain` | Entity (merkez + firma), `Rules/` iş kuralları, `ValueObjects/` |
+| `Aurix.Application` | DTO, arayüzler, servisler, FluentValidation, yetki sabitleri, `CalismaContext` / `SubeContext` |
+| `Aurix.Infrastructure` | Dapper repository'ler, merkez `AurixMerkezDbContext` (EF Core), migration çalıştırıcıları, tenant, dış servisler |
+| `Aurix.Api` (.NET 8) | 35 controller, dual JWT, `ApiYanit` zarfı, middleware ve filtreler |
+| `Aurix.Admin` (React 19 / Vite 8, port 5173) | Firma, şube, lisans, lisans paketi, sistem yöneticisi, güncelleme, sistem/hata logu, yedekleme, ayar |
+| `Aurix.Client` (React 19 / Vite 8, port 5174) | Cari, ürün, tamir, stok, alış, satış, kasa, banka, kur, rapor, duyuru, kullanıcı/rol, firma ayarları |
+| `Aurix.Api.Tests` | 943 test (domain kuralları, yardımcılar, kaynak taramaları); gerçek DB veya HTTP entegrasyon testi yok |
+| `docs/` + `sql/` | Platform standartları, `sql/aurix_sema.sql` referans şeması ve modül script'leri |
 
-V0 bilerek **Cari / Ürün / Stok / Alış / Satış / Kasa / Rapor** domain tablolarını ve API’lerini içermez. Bu eksiklik değildir; V1 kapsamıdır.
+## 2. Mimari özeti
 
-**V1 geliştirmeye hazırlık puanı: 78/100**  
-**Public internet prod deploy (ayrı eksen): ~62/100** — V1’e başlamayı engellemez.
+- **Katmanlar:** Domain ← Application ← Infrastructure ← Api. Controller → Application servisi → Repository.
+- **Merkez DB (`aurix_merkez`):** Firma, Lisans, LisansPaketi, SistemYoneticisi (+ refresh token), FirmaSube, Guncelleme, SistemAyar, SistemLog, HataLog, YedekKayit, YedeklemeAyar, Bildirimler, DosyaBilgileri, SistemVersiyonlari.
+- **Firma DB (firma başına ayrı veritabanı):** `Subeler`, kullanıcı/rol/yetki, `Cari*`, `Urun*`, `Stok*`, `Kasa*`, `BankaHesap/Hareket`, `Satis*`, `Alis*`, `Kur`, `FiyatListesi*`, `Tamir`, muhasebe entegrasyon tabloları vb. Veri erişimi Dapper ile (EF yalnızca merkezde).
+- **Tenant:** `TenantMiddleware` `X-AltAlanAdi` header'ı veya host alt alanından firmayı çözer; firma aktif ve lisans geçerli olmalıdır. Firma bağlantısı merkezde şifreli saklanır (`BaglantiSifrelemeYardimcisi`), `TenantContext` ile kullanılır.
+- **Kimlik:** Admin ve Firma için ayrı JWT şeması ve ayrı secret (`Jwt:AdminSecret`, `Jwt:FirmaSecret`); refresh token'lar hash'li saklanır.
+- **Şube:** `X-Sube-Id` header'ı + `SubeContextMiddleware` + sunucu tarafı şube yetki doğrulaması (`SubeContextDogrulayici`).
+- **Güvenlik katmanları:** login rate limit (`RateLimiting`), başarısız giriş kilidi (`GirisGuvenlik`), PBKDF2 parola, `HassasVeriTemizleyici`, dosya uzantı allowlist, CORS allowlist (`AllowAnyOrigin` yok).
+- **İzlenebilirlik:** SistemLog, HataLog, yavaş istek (`YavasIstekMiddleware`), `X-Istek-Id`.
+- **Arka plan servisleri:** yedekleme zamanlayıcı, muhasebe gönderimi, otomatik kur güncelleme.
 
----
+## 3. Migration durumu
 
-## 2. Güçlü Yönler
+- **Kaynaklar:** firma migration'ları `FirmaMigrasyonKayitDefteri.Gomulu` (versiyon 1–103), merkez migration'ları `MerkezMigrasyonKayitDefteri.Gomulu` (001–002), referans şema `sql/aurix_sema.sql`. Ayrı migration klasörü kullanılmaz (bkz. `firma-db-migrasyon.md`).
+- **Merkez:** API her açılışta eksik merkez migration'ını uygular.
+- **Firma:** yeni firma oluşturulurken şema kurulur, baseline yazılır, ardından eksik migration'lar sırayla uygulanır. Hata olursa oluşturulan firma veritabanı ve merkez kayıtları geri alınır.
+- **Doğrulama (2026-12-05):** geçici bir veritabanında akış uçtan uca denendi; 2–103 arası 32 migration sırayla ve hatasız uygulandı, `SistemVersiyon` kaydında başarısız satır yok. Admin panelinden oluşturulan gerçek bir firmada da son versiyon 103, başarısız kayıt 0.
+- **Düzeltilen hata:** 103 migration'ında `SELECT DISTINCT ... NULL` ifadesi `UstGrupId` kolonuna text olarak gidiyordu (`42804`); `NULL::INTEGER` ile giderildi (`aurix_sema.sql` dahil).
+- **Not:** 010 ve 020 migration'ları, sonraki migration'lar tamamlandıktan sonra elle yeniden çalıştırılırsa `MuhasebeKodu` kolonu bulunamadığı için hata verir. Migration'lar sürüme göre bir kez uygulandığından normal akışı etkilemez.
 
-1. **Katmanlı API:** Controller → Service → Repository (merkez); policy ile Admin / Firma ayrımı.
-2. **Tenant izolasyonu:** JWT `FirmaId` → şifreli bağlantı → firma DB; dosya sahiplik kontrolü.
-3. **Yetki standardı:** `SistemYoneticisi` / `FirmaKullanici` / `FirmaYoneticisi`; `YetkiKodlari` (V1 + legacy); `ERR_YETKI`.
-4. **API standardı:** `ApiYanit` zarfı, FluentValidation (422), `X-Istek-Id`, global exception → HataLog.
-5. **Şube mimarisi:** Firma `Subeler` operasyonel kaynak; merkez `FirmaSube` mirror; Id hizalama tasarımı.
-6. **Sayfalama:** Liste endpoint’lerinde `sayfa` / `sayfaBoyutu` (varsayılan 20, max 100).
-7. **Güvenlik temeli:** PBKDF2 şifre, secret’lar User Secrets / `AURIX_*`, hassas veri temizleyici, dosya allowlist.
-8. **İzlenebilirlik:** SistemLog, HataLog, YavasIstek (≥1s), YetkiReddi.
-9. **Dokümantasyon:** secret, şifre, hassas veri, dosya, yetki, API/validation, şube, performans.
-10. **FE iskeleti:** Ortak `ax-*` design system; Admin list/filter standardı; Client route guard’ları.
+## 4. Güçlü yönler
 
----
+1. Katmanlı mimari ve ortak API standardı (`ApiYanit`, FluentValidation 422, global exception handler).
+2. Tenant izolasyonu: tenant çözümleme, bağlantı doğrulama (`TenantBaglantiGuvenligi`), şifreli firma bağlantısı.
+3. Yetki standardı: `SistemYoneticisi` / `FirmaKullanici` / `FirmaYoneticisi` politikaları, `YetkiKodlari`.
+4. Şube bağlamının HTTP'ye taşınması ve sunucuda doğrulanması.
+5. Firma DB transaction altyapısı (`FirmaDbTransactionServisi`, bkz. `firma-db-transaction.md`) ve ortak repository temeli (`FirmaDbRepositoryTemeli`).
+6. Secret'ların User Secrets / `AURIX_*` ortam değişkenlerinden okunması; `appsettings` içinde gizli değer yok.
+7. Geniş birim test kapsamı (943 test).
 
-## 3. Tespit Edilen Eksikler
+## 5. Bilinen eksikler ve riskler
 
-| Seviye | Eksik |
+| Seviye | Madde |
 |--------|--------|
-| Yüksek | Mevcut ortamlarda `aurix_sema.sql` (CREATE IF NOT EXISTS) uygulanma durumu doğrulanmamış |
-| Yüksek | Şube sync hata yutma → merkez ↔ tenant Id drift riski |
-| Yüksek | Aktif şube seçimi Client’ta local; API isteklerine taşınmıyor |
-| Orta | Entegrasyon / auth / tenant testleri yok |
-| Orta | Prod CORS ve API taban URL hâlâ localhost |
-| Orta | Login rate-limit / lockout yok |
-| Orta | SistemLog / HataLog retention yok |
-| Düşük | Bildirim ve yedekleme ayar listelerinde tam sayfalama yok |
-| Düşük | FluentValidation tüm yazma DTO’larını kapsamıyor |
-| Düşük | Client canlı menüde ERP placeholder’ları yok (route stub var) |
+| Orta | Entegrasyon testi yok (gerçek DB, HTTP, tenant akışı); testler birim düzeyinde. |
+| Orta | Production CORS listesi `appsettings.json` içinde boş; deploy'da tanımlanmalı (boşsa başlangıçta uyarı loglanır). |
+| Orta | `appsettings.json` içindeki `pg_dump` / `pg_restore` yolları Windows'a sabit (`C:\psql\18\bin`). |
+| Orta | Merkez veritabanı otomatik yedeği kapalı (`YedeklemeAyar`, merkez için `AktifMi = false`); sonraki iş olarak planlandı. |
+| Düşük | Log (SistemLog / HataLog) için saklama/arşiv politikası kodda bulunamadı; yedeklerde `SaklamaGunSayisi` var. |
+| Düşük | Yüklenen dosyalarda içerik (magic-byte) doğrulaması bulunamadı; uzantı allowlist ve boyut sınırı var. |
+| Düşük | Bazı büyük ADO servisleri (`FirmaKullaniciYonetimServisi`, `FirmaKimlikDogrulamaServisi`, `YedeklemeService`). |
+| Düşük | Lisans modül kısıtı `FirmaYetkiGerekliAttribute` içinde okunuyor; tüm uç noktalarda uygulanıp uygulanmadığı doğrulanmadı. |
+| Düşük | Client JS paketi yaklaşık 718 kB (Vite boyut uyarısı). |
+
+## 6. Bağımlılık güvenliği
+
+- NuGet: restore ve build hatasız, bilinen derleme uyarısı 1 (`KurOtomatikGuncellemeServisi.cs` olası null).
+- npm: Admin ve Client'ta `npm audit fix` (semver uyumlu) ile `vite` 8.4.x, `react-router-dom` 7.18.7 ve geçişli paketler güncellendi; `npm audit` 0 açık gösteriyor. `package.json` değişmedi, yalnızca `package-lock.json`.
+
+## 7. Geliştirmeye başlarken
+
+- Yeni ERP modülü: `FirmaMigrasyonKayitDefteri.Gomulu` + `sql/aurix_sema.sql` birlikte güncellenir; seçmeli alanlar Ayarlar > Tanımlamalar tablolarından gelir (bkz. `CLAUDE.md`, `.cursor/rules`).
+- Cari grubu bu kurala uyar: `CariGrubu` tanım tablosu (migration 083), `Cari.CariGrubuId` FK, Tanımlamalar sekmesinde CRUD ve pasife alma, formda Select. Eski `Cari.CariGrubu` metin kolonu geçiş için tutulur.
+- API çalışırken `dotnet build` DLL kilidi verir; önce API sürecini durdurun.
 
 ---
 
-## 4. Düzeltilmesi Tavsiye Edilen Noktalar
-
-- Şube senkron başarı/başarısızlık için health veya metrik.
-- Refresh token hash + reuse tespiti.
-- Admin access token süresi veya admin refresh.
-- Upload’da magic-byte / içerik doğrulama.
-- Host logger’a giden raw exception scrub.
-- `AurixException` ile tutarlı iş kuralı hataları (şu an çoğunlukla `(sonuç, hata)` + 400).
-- Çift firma login yüzeyi (`api/auth` vs `api/firma-kimlik`) sadeleştirme.
-
----
-
-## 5. Teknik Borçlar
-
-- Büyük ADO servisleri (`FirmaKullaniciYonetimServisi`, `FirmaKimlikDogrulamaServisi`, `YedeklemeService`).
-- Firma-tenant repository soyutlaması yok.
-- Tek proje monolit (Domain/Application ayrımı yok) — V1 modülleri büyüdükçe risk.
-- Admin/Client TypeScript / lint tooling farkı.
-- Kullanılmayan eski Client menü bileşenleri.
-- Cache bilinçli olarak yok (V1 yükünde yeniden değerlendirilecek).
-
----
-
-## 6. V1 İçin Riskler
-
-| Alan | Risk | Azaltma |
-|------|------|---------|
-| Cari / Stok / Satış | SubeId olmadan yazım → yeniden yazım | İlk sprint: şube header + sunucu doğrulama |
-| Tüm ERP | Şube Id drift | Migration + sync doğrulama |
-| Stok / Kasa | Transaction standardı henüz yok | V1’de Npgsql transaction kalıbı |
-| Lisanslı modüller | ModulListesi enforce zayıf kalabilir | Paket modül gate |
-| Genel | İnce test ağı | En az smoke integration testleri |
-
-**V1 altyapı yeterliliği (modül bazlı):**
-
-| Modül | Altyapı | Not |
-|-------|---------|-----|
-| Cari | Yeterli başlangıç | Yetki + şube + tenant hazır; tablo/API yok |
-| Ürün | Yeterli başlangıç | Aynı |
-| Stok | Yeterli başlangıç | Şube + transaction kalıbı şart |
-| Alış | Yeterli başlangıç | Cari/Ürün/Stok ile bağımlı tasarım |
-| Satış | Yeterli başlangıç | Aynı |
-| Kasa | Yeterli başlangıç | Şube + kasa hareket tutarlılığı |
-| Raporlama | Kısmen | Okuma modeli ve yetki var; rapor motoru yok |
-
----
-
-## 7. V1 Öncesi Yapılması Zorunlu İşler
-
-1. Merkez DB’de `sql/aurix_sema.sql` BÖLÜM 1 uygulandığını doğrula.
-2. Her mevcut firma DB’de `sql/aurix_sema.sql` BÖLÜM 2 (+ Admin şube sync) uygulandığını doğrula.
-3. Örnek firmada `FirmaSube.Id` ↔ `Subeler.Id` eşleşmesini kontrol et.
-4. V1 kod standardını kilitle: aktif şube request bağlamı (ör. `X-Sube-Id`) + sunucu tarafı doğrulama (kullanıcının şube yetkisi).
-5. **Public prod’a açılacaksa** (V1’den bağımsız): CORS origins, HTTPS API URL, Admin≠Firma secret, login rate-limit.
-
----
-
-## 8. V1 Öncesi Yapılması Faydalı İşler
-
-- 2–3 integration smoke test (Admin login, Firma login, 403 yetki, tenant dosya).
-- Log retention / arşiv politikası.
-- Client ERP menü + placeholder hizalama.
-- Bildirim listesinde standart sayfalama.
-- Bağlantı şifrelemede AES-GCM / bütünlük.
-- Yedek zamanlayıcı çok-firma yük gözlemi.
-
----
-
-## 9. Yayın Hazırlık Puanı (0–100)
-
-| Eksen | Puan | Açıklama |
-|-------|------|----------|
-| **V1 geliştirmeye hazırlık** | **78** | Platform sözleşmeleri yeterli |
-| Public prod deploy | ~62 | CORS/URL/rate-limit eksik |
-
-Puan kırılımı (V1 ekseni): platform +30, güvenlik temeli +20, API/log/sayfalama +15, FE iskeleti +10; eksi test (−8), şube HTTP (−6), ops migration (−5), prod config (−3).
-
----
-
-## 10. Sonuç
-
-Aurix V0, Kuyumcu ERP’nin kendisi değildir; **üzerine ERP kurulacak çok kiracılı platformdur**. Kimlik, yetki, şube, API standardı, Admin/Client kabukları ve operasyonel servisler yerindedir. Domain tablolarının olmaması V0 için doğrudur.
-
-Ortam migration doğrulaması ve şube request bağlamı V1’in ilk iş paketi olarak ele alınmalıdır; bunlar platformun “yokluğu” değil, V1 başlangıç disiplinidir.
-
-### Karar
-
-**V1 geliştirmesine başlanabilir.**
-
----
-
-*İnceleme alanları: mimari, güvenlik, veritabanı, API, frontend, performans, log, V1 hazırlık. Kod değişikliği yapılmamıştır.*
+*Bu doküman mevcut kodla doğrulanan bilgileri içerir; doğrulanmayan noktalar açıkça belirtilmiştir.*

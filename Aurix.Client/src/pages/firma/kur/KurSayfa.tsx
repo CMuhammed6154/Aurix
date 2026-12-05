@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Badge, Button, Loading, useToast } from '../../../components/ui'
+import { Button, Loading, useToast } from '../../../components/ui'
 import {
   kurCanliGetir,
   type KurCanliKalem,
@@ -34,28 +34,6 @@ function zamanTr(iso: string) {
   } catch {
     return iso
   }
-}
-
-function AlisSatisCubuk({ alis, satis }: { alis: number | null; satis: number | null }) {
-  const a = alis ?? 0
-  const s = satis ?? a
-  const max = Math.max(a, s, 1)
-  return (
-    <div className="ax-kur-cubuk" aria-hidden>
-      <div className="ax-kur-cubuk__satir">
-        <span>A</span>
-        <div className="ax-kur-cubuk__iz">
-          <div className="ax-kur-cubuk__dolgu ax-kur-cubuk__dolgu--alis" style={{ width: `${(a / max) * 100}%` }} />
-        </div>
-      </div>
-      <div className="ax-kur-cubuk__satir">
-        <span>S</span>
-        <div className="ax-kur-cubuk__iz">
-          <div className="ax-kur-cubuk__dolgu ax-kur-cubuk__dolgu--satis" style={{ width: `${(s / max) * 100}%` }} />
-        </div>
-      </div>
-    </div>
-  )
 }
 
 function Sparkline({ noktalar, kod }: { noktalar: KurCanliGecmisNokta[]; kod: string }) {
@@ -96,42 +74,67 @@ function Sparkline({ noktalar, kod }: { noktalar: KurCanliGecmisNokta[]; kod: st
   )
 }
 
-function KurKart({ k, fraksiyon }: { k: KurCanliKalem; fraksiyon: number }) {
+type Yon = 'up' | 'down'
+
+function KurTahta({
+  baslik,
+  kalemler,
+  fraksiyon,
+  yonler,
+}: {
+  baslik: string
+  kalemler: KurCanliKalem[]
+  fraksiyon: number
+  yonler: Record<string, Yon>
+}) {
   return (
-    <article className="ax-kur-kart">
-      <header className="ax-kur-kart__baslik">
-        <div>
-          <strong>{k.Ad}</strong>
-          <div className="ax-kur-kart__kod">{k.Kod}</div>
-        </div>
-        <Badge variant="neutral">{k.Kaynak}</Badge>
+    <section className="ax-kur-tahta" aria-label={baslik}>
+      <header className="ax-kur-tahta__ust">
+        <h2>{baslik}</h2>
+        <span>ALIŞ</span>
+        <span>SATIŞ</span>
+        <span>DEĞİŞİM</span>
       </header>
-      <div className="ax-kur-kart__fiyatlar">
-        <div>
-          <span className="ax-kur-kart__etiket">Alış</span>
-          <div className="ax-kur-kart__deger ax-kur-kart__deger--alis">{para(k.Alis, fraksiyon)}</div>
-        </div>
-        <div>
-          <span className="ax-kur-kart__etiket">Satış</span>
-          <div className="ax-kur-kart__deger ax-kur-kart__deger--satis">{para(k.Satis, fraksiyon)}</div>
-        </div>
-      </div>
-      <AlisSatisCubuk alis={k.Alis} satis={k.Satis} />
-      {k.DegisimYuzde != null && (
-        <div
-          className={
-            k.DegisimYuzde >= 0 ? 'ax-kur-kart__degisim ax-kur-kart__degisim--up' : 'ax-kur-kart__degisim ax-kur-kart__degisim--down'
-          }
-        >
-          {k.DegisimYuzde >= 0 ? '+' : ''}
-          {k.DegisimYuzde.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}%
-        </div>
+      {kalemler.length === 0 ? (
+        <p className="ax-kur-tahta__bos">Veri yok.</p>
+      ) : (
+        <ul className="ax-kur-tahta__liste">
+          {kalemler.map((k) => {
+            const yon = yonler[k.Kod]
+            const d = k.DegisimYuzde
+            return (
+              <li key={k.Kod} className="ax-kur-satir">
+                <div className="ax-kur-satir__ad">
+                  <strong>{k.Ad}</strong>
+                  <small>{k.Kod}</small>
+                </div>
+                <span
+                  key={`a-${k.Alis}`}
+                  className={`ax-kur-satir__fiyat${yon ? ` ax-kur-flas--${yon}` : ''}`}
+                >
+                  {para(k.Alis, fraksiyon)}
+                </span>
+                <span
+                  key={`s-${k.Satis}`}
+                  className={`ax-kur-satir__fiyat ax-kur-satir__fiyat--satis${yon ? ` ax-kur-flas--${yon}` : ''}`}
+                >
+                  {para(k.Satis, fraksiyon)}
+                </span>
+                <span
+                  className={`ax-kur-satir__degisim${
+                    d == null ? '' : d >= 0 ? ' ax-kur-satir__degisim--up' : ' ax-kur-satir__degisim--down'
+                  }`}
+                >
+                  {d == null ? '—' : `${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toLocaleString('tr-TR', { maximumFractionDigits: 2 })}%`}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
       )}
-      {k.Aciklama && <p className="ax-kur-kart__not">{k.Aciklama}</p>}
-    </article>
+    </section>
   )
 }
-
 function KurSayfa() {
   const toast = useToast()
   const { oturum, yetkiKontrol } = useAuth()
@@ -146,11 +149,31 @@ function KurSayfa() {
   const [hata, setHata] = useState<string | null>(null)
   const [canliMi, setCanliMi] = useState(true)
 
+  const [yonler, setYonler] = useState<Record<string, Yon>>({})
+  const oncekiRef = useRef<Record<string, number>>({})
+  const [saat, setSaat] = useState(() => new Date())
+
+  useEffect(() => {
+    const id = window.setInterval(() => setSaat(new Date()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+
   const yukle = useCallback(async (sessiz = false) => {
     if (!sessiz) setYukleniyor(true)
     setHata(null)
     try {
       const s = await kurCanliGetir()
+      // Önceki çekime göre yön: yeşil yukarı, kırmızı aşağı (kısa süreli yanıp söner).
+      const yeni: Record<string, Yon> = {}
+      const simdiki: Record<string, number> = {}
+      for (const k of [...s.Dovizler, ...s.Altinlar]) {
+        if (k.Alis == null) continue
+        simdiki[k.Kod] = k.Alis
+        const onceki = oncekiRef.current[k.Kod]
+        if (onceki != null && onceki !== k.Alis) yeni[k.Kod] = k.Alis > onceki ? 'up' : 'down'
+      }
+      oncekiRef.current = simdiki
+      setYonler(yeni)
       setVeri(s)
     } catch (e) {
       const mesaj = e instanceof Error ? e.message : 'Canlı kurlar alınamadı.'
@@ -205,16 +228,19 @@ function KurSayfa() {
       </div>
 
       {veri && (
-        <div className="ax-kur-canli__meta">
-          <Badge variant="success">Canlı</Badge>
-          <span>Çekilme: {zamanTr(veri.CekilmeZamaniUtc)}</span>
+        <div className="ax-kur-serit">
+          <span className="ax-kur-serit__canli">
+            <i aria-hidden /> CANLI
+          </span>
+          <time className="ax-kur-serit__saat" dateTime={saat.toISOString()}>
+            {saat.toLocaleTimeString('tr-TR')}
+          </time>
+          <span>Son çekim: {zamanTr(veri.CekilmeZamaniUtc)}</span>
           {veri.BultenTarihi && <span>Bülten: {veri.BultenTarihi}</span>}
-          {veri.BultenNo && <span>No: {veri.BultenNo}</span>}
           <span>Döviz: {veri.DovizKaynak}</span>
           <span>Altın: {veri.AltinKaynak}</span>
         </div>
       )}
-
       {veri?.Uyari && (
         <div className="ax-kur-canli__uyari" role="status">
           {veri.Uyari}
@@ -230,28 +256,10 @@ function KurSayfa() {
         </div>
       ) : veri ? (
         <>
-          <section className="ax-form-section">
-            <h2 className="ax-form-section__title">Döviz (TCMB alış / satış)</h2>
-            <div className="ax-kur-grid">
-              {veri.Dovizler.map((k) => (
-                <KurKart key={k.Kod} k={k} fraksiyon={4} />
-              ))}
-            </div>
-          </section>
-
-          <section className="ax-form-section">
-            <h2 className="ax-form-section__title">Altın — gram / ayar</h2>
-            {veri.Altinlar.length === 0 ? (
-              <p className="ax-text-muted">Altın verisi yok.</p>
-            ) : (
-              <div className="ax-kur-grid">
-                {veri.Altinlar.map((k) => (
-                  <KurKart key={k.Kod} k={k} fraksiyon={2} />
-                ))}
-              </div>
-            )}
-          </section>
-
+          <div className="ax-kur-tahtalar">
+            <KurTahta baslik="Altın — gram / ayar" kalemler={veri.Altinlar} fraksiyon={2} yonler={yonler} />
+            <KurTahta baslik="Döviz — TCMB" kalemler={veri.Dovizler} fraksiyon={4} yonler={yonler} />
+          </div>
           <section className="ax-kur-grafik-grid">
             <div className="ax-form-card ax-kur-panel">
               <h3 className="ax-form-section__title">Altın karşılaştırması</h3>

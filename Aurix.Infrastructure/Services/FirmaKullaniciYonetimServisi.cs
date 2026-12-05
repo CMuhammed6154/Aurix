@@ -18,6 +18,7 @@ public interface IFirmaKullaniciYonetimServisi
     Task<(FirmaKullaniciDto? Kayit, string? Hata)> GuncelleAsync(ClaimsPrincipal kullanici, int id, FirmaKullaniciGuncelleDto dto);
     Task<(FirmaKullaniciDto? Kayit, string? Hata)> SifreDegistirAsync(ClaimsPrincipal kullanici, int id, FirmaKullaniciSifreDto dto);
     Task<(FirmaKullaniciDto? Kayit, string? Hata)> PasifYapAsync(ClaimsPrincipal kullanici, int id);
+    Task<string?> KendiSifresiniDegistirAsync(ClaimsPrincipal kullanici, string mevcutSifre, string yeniSifre);
 }
 
 public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
@@ -186,6 +187,39 @@ public class FirmaKullaniciYonetimServisi : IFirmaKullaniciYonetimServisi
 
         await _jwtGuvenlik.YetkiSurumuArtirAsync(id);
         return (await GetirAsync(kullanici, id), null);
+    }
+
+    /// <summary>Oturum açmış kullanıcının kendi parolasını (mevcut parolayı doğrulayarak) değiştirir. Hata varsa mesaj döner.</summary>
+    public async Task<string?> KendiSifresiniDegistirAsync(
+        ClaimsPrincipal kullanici,
+        string mevcutSifre,
+        string yeniSifre)
+    {
+        if (KimlikYardimcisi.KullaniciIdAl(kullanici) is not int id)
+        {
+            return "Oturum bilgisi doğrulanamadı.";
+        }
+
+        if (string.IsNullOrEmpty(mevcutSifre))
+        {
+            return "Mevcut parola zorunludur.";
+        }
+
+        var politikaHata = SifreYardimcisi.PolitikaKontrolEt(yeniSifre);
+        if (politikaHata is not null)
+        {
+            return politikaHata;
+        }
+
+        var hash = await _kullaniciRepository.SifreHashGetirAsync(kullanici, id);
+        if (string.IsNullOrEmpty(hash) || !SifreYardimcisi.Dogrula(mevcutSifre, hash))
+        {
+            return "Mevcut parola hatalı.";
+        }
+
+        await _kullaniciRepository.SifreHashGuncelleAsync(kullanici, id, SifreYardimcisi.Hashle(yeniSifre));
+        await _jwtGuvenlik.YetkiSurumuArtirAsync(id);
+        return null;
     }
 
     public async Task<(FirmaKullaniciDto? Kayit, string? Hata)> PasifYapAsync(ClaimsPrincipal kullanici, int id)

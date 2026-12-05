@@ -144,6 +144,31 @@ public class LisansModulYardimcisiTests
     }
 
     [Fact]
+    public void Tum_erp_modulleri_lisans_modul_secenekleri_arasindadir()
+    {
+        foreach (var modul in YetkiKodlari.ErpModuller)
+        {
+            Assert.Contains(modul, LisansModulYardimcisi.VarsayilanModuller);
+        }
+
+        Assert.Equal("Tamir", LisansModulYardimcisi.KanonikModulAdi("Tamir / Servis"));
+        Assert.True(LisansModulYardimcisi.YetkiIcinModulAktifMi(["Cari", "Tamir"], YetkiKodlari.Tamir.Goruntule));
+        Assert.False(LisansModulYardimcisi.YetkiIcinModulAktifMi(["Cari"], YetkiKodlari.Tamir.Goruntule));
+    }
+
+    [Fact]
+    public void Merkez_migration_003_kisitli_paketlere_tamir_ekler_bos_listeye_dokunmaz()
+    {
+        var tanim = Aurix.Infrastructure.Database.Migrasyon.MerkezMigrasyonKayitDefteri.Gomulu
+            .Single(m => m.Versiyon == 3);
+        Assert.Equal("003_LisansPaketiTamirModulu.sql", tanim.DosyaAdi);
+        Assert.Contains("jsonb_array_length(j) > 0", tanim.Sql);
+        Assert.Contains("'[\"Tamir\"]'::JSONB", tanim.Sql);
+        Assert.DoesNotContain("DELETE", tanim.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("DROP", tanim.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Banka_varsayilan_modullerde_ve_lisansla_kisitlanabilir()
     {
         Assert.Contains("Banka", LisansModulYardimcisi.VarsayilanModuller);

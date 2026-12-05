@@ -21,6 +21,7 @@ import {
 } from '../components/layout'
 import { Avatar, Button } from '../components/ui'
 import BildirimPaneli from '../components/BildirimPaneli'
+import GlobalArama from '../components/GlobalArama'
 import { loginYoluOlustur } from '../utils/altAlanAdi'
 import {
   SayfaKodlari,
@@ -38,6 +39,9 @@ const sayfaBasliklari: Record<string, string> = {
   '/firma/ayarlar/kullanicilar': 'Kullanıcılar',
   '/firma/ayarlar/roller': 'Roller',
   '/firma/yetkisiz': 'Yetkisiz Erişim',
+  '/firma/profil': 'Profilim',
+  '/firma/satis/hizli': 'Hızlı Satış',
+  '/firma/ayarlar/islem-gecmisi': 'İşlem Geçmişi',
   '/firma/cari': 'Cari',
   '/firma/urunler': 'Ürünler',
   '/firma/tamir': 'Tamir / Servis',
@@ -45,6 +49,10 @@ const sayfaBasliklari: Record<string, string> = {
   '/firma/alis': 'Alış',
   '/firma/satis': 'Satış',
   '/firma/kasa': 'Kasa',
+  '/firma/kasa/tahsilat': 'Tahsilat / Ödeme',
+  '/firma/kasa/cek-senet': 'Çek / Senet',
+  '/firma/kasa/siparis-emanet': 'Sipariş / Emanet',
+  '/firma/stok/sayim': 'Stok Sayımı',
   '/firma/banka': 'Banka',
   '/firma/kur': 'Canlı Kurlar',
   '/firma/kur/yonetim': 'Firma Kur Yönetimi',
@@ -214,7 +222,44 @@ function FirmaLayout() {
 
     for (const s of erpSayfalar) {
       if (gorebilir(s.kod)) {
-        ogeler.push({ yol: s.yol, etiket: s.etiket, ikon: s.ikon })
+        if (s.yol === '/firma/kasa') {
+          ogeler.push({
+            yol: s.yol,
+            etiket: s.etiket,
+            ikon: s.ikon,
+            aktifOnEk: '/firma/kasa',
+            altMenuler: [
+              { yol: '/firma/kasa', etiket: 'Kasa Listesi', tamEslesme: true },
+              { yol: '/firma/kasa/tahsilat', etiket: 'Tahsilat / Ödeme' },
+              { yol: '/firma/kasa/cek-senet', etiket: 'Çek / Senet' },
+              { yol: '/firma/kasa/siparis-emanet', etiket: 'Sipariş / Emanet' },
+            ],
+          })
+        } else if (s.yol === '/firma/satis') {
+          ogeler.push({
+            yol: s.yol,
+            etiket: s.etiket,
+            ikon: s.ikon,
+            aktifOnEk: '/firma/satis',
+            altMenuler: [
+              { yol: '/firma/satis', etiket: 'Satış Listesi', tamEslesme: true },
+              { yol: '/firma/satis/hizli', etiket: 'Hızlı Satış' },
+            ],
+          })
+        } else if (s.yol === '/firma/stok') {
+          ogeler.push({
+            yol: s.yol,
+            etiket: s.etiket,
+            ikon: s.ikon,
+            aktifOnEk: '/firma/stok',
+            altMenuler: [
+              { yol: '/firma/stok', etiket: 'Stok Listesi', tamEslesme: true },
+              { yol: '/firma/stok/sayim', etiket: 'Stok Sayımı' },
+            ],
+          })
+        } else {
+          ogeler.push({ yol: s.yol, etiket: s.etiket, ikon: s.ikon })
+        }
       }
     }
 
@@ -253,6 +298,7 @@ function FirmaLayout() {
           { yol: '/firma/ayarlar/muhasebe', etiket: 'Muhasebe Entegrasyonu' },
           { yol: '/firma/ayarlar/kullanicilar', etiket: 'Kullanıcılar' },
           { yol: '/firma/ayarlar/roller', etiket: 'Roller' },
+          { yol: '/firma/ayarlar/islem-gecmisi', etiket: 'İşlem Geçmişi' },
         ],
       })
     }
@@ -272,6 +318,7 @@ function FirmaLayout() {
       baslik={baslikAl(konum.pathname)}
       topbarAksiyonlari={
         <>
+          <GlobalArama />
           <BildirimPaneli />
 
           {aktifSube && (
@@ -295,15 +342,17 @@ function FirmaLayout() {
             </div>
           )}
 
-          <span
+          <button
+            type="button"
             className="ax-topbar__profil"
-            title={oturum?.Email ?? oturum?.KullaniciAdi ?? ''}
+            title="Profilim"
+            onClick={() => navigate('/firma/profil')}
           >
             <Avatar ad={oturum?.AdSoyad || oturum?.KullaniciAdi || 'Kullanıcı'} size="sm" />
             <span className="ax-topbar__aksiyon-metin">
               {oturum?.AdSoyad || oturum?.KullaniciAdi || 'Profil'}
             </span>
-          </span>
+          </button>
 
           <Button
             variant="secondary"
