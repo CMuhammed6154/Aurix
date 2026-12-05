@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Birim, UrunBilesenOlustur } from '../../models/Urun'
 import { URUN_BILESEN_TURLERI } from '../../models/Urun'
@@ -88,8 +88,8 @@ function UrunBilesenPaneli({ bilesenler, birimler, onDegistir, saltOkunurMu, bir
     setFormAcik(true)
   }
 
-  function kaydet(e: FormEvent) {
-    e.preventDefault()
+  function kaydet(e?: FormEvent) {
+    e?.preventDefault()
     if (!form.BilesenTuru) {
       setHata('Bileşen türü seçiniz.')
       return
@@ -194,7 +194,7 @@ function UrunBilesenPaneli({ bilesenler, birimler, onDegistir, saltOkunurMu, bir
       </div>
 
       {formAcik && !saltOkunurMu ? (
-        <form className="ax-form-card ax-urun-tas__form" onSubmit={kaydet}>
+        <div className="ax-form-card ax-urun-tas__form" onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); kaydet() } }}>
           {hata ? <div className="hata">{hata}</div> : null}
           <div className="ax-form-grid">
             <FormField label="Bileşen Türü" zorunluMu>
@@ -253,11 +253,11 @@ function UrunBilesenPaneli({ bilesenler, birimler, onDegistir, saltOkunurMu, bir
             <Button type="button" variant="ghost" size="sm" onClick={() => setFormAcik(false)}>
               Vazgeç
             </Button>
-            <Button type="submit" variant="primary" size="sm">
+            <Button type="button" variant="primary" size="sm" onClick={() => kaydet()}>
               {duzenlenenIndex != null ? 'Güncelle' : 'Ekle'}
             </Button>
           </div>
-        </form>
+        </div>
       ) : null}
 
       {satirlar.length === 0 ? (

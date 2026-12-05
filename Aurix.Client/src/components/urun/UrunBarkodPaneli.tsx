@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import type { UrunBarkodOlustur } from '../../models/Urun'
 import { URUN_BARKOD_TIPLERI } from '../../models/Urun'
@@ -101,7 +101,7 @@ function UrunBarkodPaneli({ barkodlar, onDegistir, saltOkunurMu }: Props) {
       </div>
 
       {!saltOkunurMu ? (
-        <form className="ax-urun-barkod__ekle" onSubmit={ekleVeyaGuncelle}>
+        <div className="ax-urun-barkod__ekle" onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); ekleVeyaGuncelle() } }}>
           <FormField label="Barkod" htmlFor="urunBarkodHizli" hata={hata || undefined} className="ax-urun-barkod__alan">
             <div className="ax-urun-barkod__satir">
               <Input
@@ -122,7 +122,7 @@ function UrunBarkodPaneli({ barkodlar, onDegistir, saltOkunurMu }: Props) {
                 onChange={(e) => setBarkodTipi(e.target.value)}
                 aria-label="Barkod tipi"
               />
-              <Button type="submit" variant="primary" size="sm">
+              <Button type="button" variant="primary" size="sm" onClick={() => ekleVeyaGuncelle()}>
                 {duzenlenenIndex != null ? 'Güncelle' : '+ Ekle'}
               </Button>
               {duzenlenenIndex != null ? (
@@ -132,7 +132,7 @@ function UrunBarkodPaneli({ barkodlar, onDegistir, saltOkunurMu }: Props) {
               ) : null}
             </div>
           </FormField>
-        </form>
+        </div>
       ) : null}
 
       {barkodlar.length === 0 ? (

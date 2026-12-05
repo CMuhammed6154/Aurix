@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { TasTanim, UrunTasOlustur } from '../../models/Urun'
 import {
@@ -90,8 +90,8 @@ function UrunTasPaneli({
     setFormAcik(true)
   }
 
-  function kaydet(e: FormEvent) {
-    e.preventDefault()
+  function kaydet(e?: FormEvent) {
+    e?.preventDefault()
     if (!form.TasId) {
       setHata('Taş türü seçiniz.')
       return
@@ -190,7 +190,7 @@ function UrunTasPaneli({
       </div>
 
       {formAcik && !saltOkunurMu ? (
-        <form className="ax-form-card ax-urun-tas__form" onSubmit={kaydet}>
+        <div className="ax-form-card ax-urun-tas__form" onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); kaydet() } }}>
           {hata ? <div className="hata">{hata}</div> : null}
           <div className="ax-form-grid">
             <FormField label="Taş Türü" zorunluMu>
@@ -255,11 +255,11 @@ function UrunTasPaneli({
             <Button type="button" variant="ghost" size="sm" onClick={() => setFormAcik(false)}>
               Vazgeç
             </Button>
-            <Button type="submit" variant="primary" size="sm">
+            <Button type="button" variant="primary" size="sm" onClick={() => kaydet()}>
               {duzenlenenIndex != null ? 'Güncelle' : 'Ekle'}
             </Button>
           </div>
-        </form>
+        </div>
       ) : null}
 
       {satirlar.length === 0 ? (
