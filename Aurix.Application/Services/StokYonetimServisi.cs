@@ -123,6 +123,24 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
         };
     }
 
+    public async Task KritikEsikAyarlaAsync(
+        int urunId,
+        decimal? kritikStokMiktari,
+        CancellationToken iptalToken = default)
+    {
+        var ctx = BaglamAl();
+        if (kritikStokMiktari is < 0)
+        {
+            throw new AurixValidationException("Kritik stok eşiği negatif olamaz.");
+        }
+
+        if (urunId <= 0 || !await _stokRepository.KritikEsikGuncelleAsync(
+                ctx.FirmaId, urunId, kritikStokMiktari, iptalToken))
+        {
+            throw new AurixNotFoundException("Ürün bulunamadı.");
+        }
+    }
+
     public async Task<StokUrunOzetDto?> UrunOzetGetirAsync(
         int urunId,
         CancellationToken iptalToken = default)
@@ -493,7 +511,8 @@ public sealed class StokYonetimServisi : IStokYonetimServisi
         Miktar = s.Miktar,
         Gram = s.Gram,
         HasGram = s.HasGram,
-        BirimMaliyet = s.BirimMaliyet
+        BirimMaliyet = s.BirimMaliyet,
+        KritikStokMiktari = s.KritikStokMiktari
     };
 
     private static StokDto DetayDtoMap(StokDetaySatir s) => new()

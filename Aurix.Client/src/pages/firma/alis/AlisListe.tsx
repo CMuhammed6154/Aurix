@@ -90,6 +90,11 @@ function AlisListe() {
             Excel'e Aktar
           </Button>
           {yeniGoster ? (
+            <Button variant="secondary" onClick={() => navigate('/firma/alis/hurda')}>
+              Hurda Alış
+            </Button>
+          ) : null}
+          {yeniGoster ? (
             <Button variant="primary" onClick={() => navigate('/firma/alis/yeni')}>
               Yeni Alış
             </Button>

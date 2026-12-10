@@ -180,6 +180,7 @@ function AlisDetayIcerik({
       yetkiKontrol(YetkiKodlari.Alis.Guncelle))
 
   const durumEtiket = alisDurumEtiket(kayit.Durum)
+  const hurdaMi = kayit.AlisTuru === 'Hurda'
   const pb = kayit.ParaBirimi
 
   const kalemKolonlar: TableColumn<AlisKalem>[] = [
@@ -236,11 +237,11 @@ function AlisDetayIcerik({
     <div className="ax-page ax-alis-sayfa">
       {hata && <div className="hata">{hata}</div>}
       <BelgeFisi
-        baslik="ALIŞ BELGESİ"
+        baslik={hurdaMi ? 'HURDA ALIM BELGESİ' : 'ALIŞ BELGESİ'}
         belgeNo={kayit.AlisNo}
         tarih={tarih(kayit.AlisTarihi)}
         subeAdi={kayit.SubeAdi}
-        cariAdi={kayit.CariAdi}
+        cariAdi={hurdaMi ? `${kayit.HurdaSahibiAdi} (Kimlik: ${kayit.HurdaSahibiKimlikNo})` : kayit.CariAdi}
         satirlar={kayit.Kalemler.map((k) => ({
           ad: k.UrunAdi || k.UrunNo || 'Ürün',
           detay: k.Gram != null ? `${k.Gram} gr` : undefined,
@@ -277,7 +278,7 @@ function AlisDetayIcerik({
             Liste
           </Button>
           <YazdirButonu />
-          {duzenleGoster ? (
+          {duzenleGoster && !hurdaMi ? (
             <Button
               variant="outline"
               onClick={() => navigate(`/firma/alis/${alisId}/duzenle`)}
@@ -306,7 +307,16 @@ function AlisDetayIcerik({
           </CardHeader>
           <CardBody>
             <div className="ax-info-grid">
-              {satir('Cari', kayit.CariAdi)}
+              {hurdaMi ? (
+                <>
+                  {satir('Belge türü', 'Hurda alışı (müşteriden)')}
+                  {satir('Müşteri', kayit.HurdaSahibiAdi)}
+                  {satir('Kimlik no', kayit.HurdaSahibiKimlikNo)}
+                  {satir('Telefon', kayit.HurdaSahibiTelefon)}
+                </>
+              ) : (
+                satir('Cari', kayit.CariAdi)
+              )}
               {satir('Para Birimi', kayit.ParaBirimi)}
               {satir('Ara Toplam', para(kayit.AraToplam, kayit.ParaBirimi))}
               {satir('İndirim', para(kayit.IndirimTutari, kayit.ParaBirimi))}

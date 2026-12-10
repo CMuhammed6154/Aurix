@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import {
@@ -11,6 +11,7 @@ import {
   StatCard,
 } from '../../components/ui'
 import type { Bildirim } from '../../models/Bildirim'
+import DashboardAnaliz from '../../components/dashboard/DashboardAnaliz'
 import { bildirimleriGetir } from '../../services/BildirimService'
 import { kullanicilariGetir } from '../../services/KullaniciService'
 import { raporOzetGetir, type RaporOzet } from '../../services/RaporService'
@@ -263,6 +264,8 @@ function Dashboard() {
         />
       ) : null}
 
+      <DashboardAnaliz raporOzet={raporOzet} satisGorebilir={izinli(SayfaKodlari.SATIS)} kurGorebilir={kurGorebilir} kasaGorebilir={izinli(SayfaKodlari.KASA)} bankaGorebilir={izinli(SayfaKodlari.BANKA)} stokGorebilir={izinli(SayfaKodlari.STOK)} />
+
       <section className="ax-dash-grid--3">
         <Card>
           <CardHeader>
@@ -375,3 +378,5 @@ function Dashboard() {
 }
 
 export default Dashboard
+
+

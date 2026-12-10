@@ -2,6 +2,15 @@ using Aurix.Domain.Exceptions;
 
 namespace Aurix.Domain.ValueObjects;
 
+/// <summary>Alis.AlisTuru kalıcı değerleri: tedarikçi alışı veya müşteriden hurda alımı.</summary>
+public static class AlisTurleri
+{
+    public const string Normal = "Normal";
+    public const string Hurda = "Hurda";
+
+    public static bool GecerliMi(string? deger) => deger is Normal or Hurda;
+}
+
 /// <summary>Alis.Durum kalıcı değerleri.</summary>
 public static class AlisDurumlari
 {

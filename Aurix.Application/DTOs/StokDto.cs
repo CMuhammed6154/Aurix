@@ -13,6 +13,14 @@ public sealed class StokListeDto
     public decimal? HasGram { get; set; }
     /// <summary>Ağırlıklı ortalama birim maliyet (TRY/adet, C-18).</summary>
     public decimal BirimMaliyet { get; set; }
+    /// <summary>Ürün kartındaki kritik stok eşiği (null = tanımsız).</summary>
+    public decimal? KritikStokMiktari { get; set; }
+}
+
+public sealed class KritikEsikGuncelleDto
+{
+    /// <summary>null veya boş = eşiği kaldır; 0 veya üzeri değer.</summary>
+    public decimal? KritikStokMiktari { get; set; }
 }
 
 public sealed class StokDto

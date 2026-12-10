@@ -1,50 +1,50 @@
 ﻿/**
  * Aurix Design System — Renk tokenları
- * Kuyumcu ticari yazılımı: altın + koyu lacivert + nötr yüzeyler
+ * Premium SaaS: açık zemin, beyaz yüzey, koyu lacivert yapı, kontrollü altın vurgu.
  */
 :root {
-  /* —— Altın (ana marka) —— */
+  /* —— Altın (yalnızca marka vurgusu, aktif durum, önemli aksiyon) —— */
   --ax-gold-50: #fbf7ee;
   --ax-gold-100: #f3e8cf;
   --ax-gold-200: #e6d0a0;
-  --ax-gold-300: #d4b56a;
-  --ax-gold-400: #c9a227;
-  --ax-gold-500: #b8922a;
-  --ax-gold-600: #9a7a1f;
-  --ax-gold-700: #7a6018;
+  --ax-gold-300: #dcc072;
+  --ax-gold-400: #d1ab3e;
+  --ax-gold-500: #c9a227;
+  --ax-gold-600: #a8851c;
+  --ax-gold-700: #86691a;
   --ax-gold-800: #5c4812;
 
   /* —— Koyu lacivert (yapı / menü) —— */
-  --ax-navy-950: #0b1726;
-  --ax-navy-900: #101f33;
-  --ax-navy-800: #142437;
-  --ax-navy-700: #1b2d42;
-  --ax-navy-600: #223a53;
-  --ax-navy-500: #2c4a68;
-  --ax-navy-400: #44658a;
+  --ax-navy-950: #0f172a;
+  --ax-navy-900: #172033;
+  --ax-navy-800: #1e293b;
+  --ax-navy-700: #273449;
+  --ax-navy-600: #334155;
+  --ax-navy-500: #475569;
+  --ax-navy-400: #64748b;
 
   /* —— Nötr —— */
   --ax-white: #ffffff;
-  --ax-gray-50: #f7f8fb;
-  --ax-gray-100: #eff2f7;
-  --ax-gray-200: #e4e8ef;
-  --ax-gray-300: #d3dae4;
-  --ax-gray-400: #9aa6b5;
-  --ax-gray-500: #6b7a8d;
-  --ax-gray-600: #5a6b7d;
-  --ax-gray-700: #3d4a5c;
-  --ax-gray-800: #243041;
+  --ax-gray-50: #f8fafc;
+  --ax-gray-100: #f1f5f9;
+  --ax-gray-200: #e2e8f0;
+  --ax-gray-300: #cbd5e1;
+  --ax-gray-400: #94a3b8;
+  --ax-gray-500: #64748b;
+  --ax-gray-600: #526173;
+  --ax-gray-700: #334155;
+  --ax-gray-800: #1e293b;
 
   /* —— Anlam renkleri —— */
-  --ax-success: #1b7a4a;
-  --ax-success-bg: #e8f5ee;
-  --ax-success-border: #b7dfc8;
-  --ax-warning: #b7791f;
-  --ax-warning-bg: #fff8e8;
-  --ax-warning-border: #f0d59a;
-  --ax-error: #b91c1c;
-  --ax-error-bg: #feeeee;
-  --ax-error-border: #f0b4b4;
+  --ax-success: #16a34a;
+  --ax-success-bg: #e8f7ee;
+  --ax-success-border: #b6e3c6;
+  --ax-warning: #d97706;
+  --ax-warning-bg: #fff6e6;
+  --ax-warning-border: #f3d29b;
+  --ax-error: #dc2626;
+  --ax-error-bg: #fdecec;
+  --ax-error-border: #f3b8b8;
   --ax-info: #1d5a8a;
   --ax-info-bg: #eaf3f9;
 
@@ -52,22 +52,22 @@
   --ax-color-primary: var(--ax-gold-500);
   --ax-color-primary-hover: var(--ax-gold-600);
   --ax-color-primary-active: var(--ax-gold-700);
-  --ax-color-primary-contrast: var(--ax-navy-900);
+  --ax-color-primary-contrast: var(--ax-navy-950);
   --ax-color-secondary: var(--ax-navy-800);
   --ax-color-secondary-hover: var(--ax-navy-700);
-  --ax-color-bg: #f3f5f9;
+  --ax-color-bg: #f8fafc;
   --ax-color-surface: var(--ax-white);
-  --ax-color-border: var(--ax-gray-300);
-  --ax-color-border-subtle: var(--ax-gray-200);
-  --ax-color-text: var(--ax-navy-800);
-  --ax-color-text-muted: #566678;
+  --ax-color-border: var(--ax-gray-200);
+  --ax-color-border-subtle: #edf1f6;
+  --ax-color-text: #0f172a;
+  --ax-color-text-muted: #64748b;
   --ax-color-text-inverse: var(--ax-gray-100);
-  --ax-color-sidebar: var(--ax-navy-950);
-  --ax-color-sidebar-text: #aebdcf;
+  --ax-color-sidebar: var(--ax-navy-800);
+  --ax-color-sidebar-text: #b4c0d0;
   --ax-color-sidebar-active: var(--ax-gold-400);
-  --ax-color-table-header: var(--ax-gray-100);
-  --ax-color-focus-ring: rgba(184, 146, 42, 0.35);
-  --ax-color-overlay: rgba(10, 22, 40, 0.48);
+  --ax-color-table-header: var(--ax-gray-50);
+  --ax-color-focus-ring: rgba(201, 162, 39, 0.35);
+  --ax-color-overlay: rgba(15, 23, 42, 0.5);
 
   /* —— Legacy köprü (mevcut ekranlar bozulmasın) —— */
   --zemin: var(--ax-color-bg);
@@ -95,7 +95,7 @@
   --ax-color-primary-active: var(--ax-navy-800);
   --ax-color-primary-contrast: var(--ax-white);
   --ax-color-sidebar-active: #9fb6cc;
-  --ax-color-focus-ring: rgba(34, 58, 83, 0.35);
+  --ax-color-focus-ring: rgba(51, 65, 85, 0.35);
 }
 
 :root[data-tema='YuksekKontrast'] {
@@ -108,4 +108,3 @@
   --ax-color-primary-contrast: #ffffff;
   --ax-color-focus-ring: rgba(0, 0, 0, 0.55);
 }
-

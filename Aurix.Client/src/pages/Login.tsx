@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { Button, FormField, Input } from '../components/ui'
 import type { FirmaOturum } from '../models/FirmaOturum'
@@ -139,6 +139,9 @@ function Login() {
         >
           Giriş Yap
         </Button>
+        <p className="aciklama">
+          <Link to="/sifremi-unuttum">Şifremi unuttum</Link>
+        </p>
       </form>
       )}
     </div>

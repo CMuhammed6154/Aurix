@@ -23,6 +23,24 @@ public sealed class UyariRepository : FirmaDbRepositoryTemeli, IUyariRepository
             new { firmaId, subeler = subeIdleri.ToArray() }, ct);
     }
 
+    public async Task<int> KritikStokSayisiAsync(
+        int firmaId, IReadOnlyList<int> subeIdleri, CancellationToken ct = default)
+    {
+        FirmaIdDogrula(firmaId);
+        if (subeIdleri.Count == 0) return 0;
+        await using var oturum = await OturumAcAsync(ct);
+        return await oturum.SkalerAsync<int>(
+            """
+            SELECT COUNT(*)::int FROM "Stok" s
+            JOIN "Urun" u ON u."Id" = s."UrunId" AND u."AktifMi" = TRUE
+            WHERE s."FirmaId" = @firmaId AND s."SubeId" = ANY(@subeler)
+              AND s."AktifMi" = TRUE
+              AND u."KritikStokMiktari" IS NOT NULL
+              AND s."Miktar" > 0 AND s."Miktar" <= u."KritikStokMiktari"
+            """,
+            new { firmaId, subeler = subeIdleri.ToArray() }, ct);
+    }
+
     public async Task<(int Geciken, int Yaklasan)> CekVadeOzetiAsync(
         int firmaId, IReadOnlyList<int> subeIdleri, CancellationToken ct = default)
     {

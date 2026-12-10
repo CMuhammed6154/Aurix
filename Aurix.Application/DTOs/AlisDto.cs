@@ -13,6 +13,8 @@ public sealed class AlisListeDto
     public string ParaBirimi { get; set; } = string.Empty;
     public string Durum { get; set; } = string.Empty;
     public int OlusturanKullaniciId { get; set; }
+    public string AlisTuru { get; set; } = "Normal";
+    public string HurdaSahibiAdi { get; set; } = string.Empty;
 }
 
 public sealed class AlisDto
@@ -34,6 +36,11 @@ public sealed class AlisDto
     public int OlusturanKullaniciId { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
     public DateTime? GuncellemeTarihi { get; set; }
+    /// <summary>Normal | Hurda.</summary>
+    public string AlisTuru { get; set; } = "Normal";
+    public string HurdaSahibiAdi { get; set; } = string.Empty;
+    public string HurdaSahibiKimlikNo { get; set; } = string.Empty;
+    public string HurdaSahibiTelefon { get; set; } = string.Empty;
     public IReadOnlyList<AlisKalemDto> Kalemler { get; set; } = [];
     public IReadOnlyList<AlisOdemeDto> Odemeler { get; set; } = [];
 }
@@ -139,6 +146,11 @@ public sealed class AlisOlusturDto
     public string? Aciklama { get; set; }
     /// <summary>true ise kayıt sonrası hemen tamamlanır (stok+kasa).</summary>
     public bool Tamamla { get; set; }
+    /// <summary>Normal (tedarikçi) | Hurda (müşteriden hurda alımı; cari opsiyonel, kimlik zorunlu).</summary>
+    public string AlisTuru { get; set; } = "Normal";
+    public string? HurdaSahibiAdi { get; set; }
+    public string? HurdaSahibiKimlikNo { get; set; }
+    public string? HurdaSahibiTelefon { get; set; }
     public List<AlisKalemOlusturDto> Kalemler { get; set; } = [];
     public List<AlisOdemeOlusturDto> Odemeler { get; set; } = [];
 }
@@ -146,6 +158,9 @@ public sealed class AlisOlusturDto
 public sealed class AlisGuncelleDto
 {
     public int? CariId { get; set; }
+    public string? HurdaSahibiAdi { get; set; }
+    public string? HurdaSahibiKimlikNo { get; set; }
+    public string? HurdaSahibiTelefon { get; set; }
     public DateTime AlisTarihi { get; set; }
     public decimal IndirimTutari { get; set; }
     public string? Aciklama { get; set; }

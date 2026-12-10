@@ -15,6 +15,7 @@ public interface ICekSenetYonetimServisi
         CancellationToken ct = default);
     Task<CekSenetDto?> GetirAsync(int id, CancellationToken ct = default);
     Task<CekSenetDto> OlusturAsync(CekSenetOlusturDto dto, CancellationToken ct = default);
+    Task<IReadOnlyList<CekSenetDto>> TaksitPlaniOlusturAsync(CekSenetTaksitPlaniDto dto, CancellationToken ct = default);
     Task<CekSenetDto> DurumDegistirAsync(int id, CekSenetDurumDto dto, CancellationToken ct = default);
 }
 
@@ -115,6 +116,50 @@ public sealed class CekSenetYonetimServisi : TakipServisTemeli, ICekSenetYonetim
             ctx.FirmaId, ctx.AktifSubeId, ctx.KullaniciId, dto, ParaBirimiNormalize(dto.ParaBirimi), ct);
         return await _repo.GetirAsync(ctx.FirmaId, id, ct)
             ?? throw new AurixBusinessException("Kayıt oluşturuldu ancak okunamadı.");
+    }
+
+    public async Task<IReadOnlyList<CekSenetDto>> TaksitPlaniOlusturAsync(
+        CekSenetTaksitPlaniDto dto, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        if (dto.TaksitSayisi is < 2 or > 60)
+            throw new AurixValidationException("Taksit sayısı 2 ile 60 arasında olmalıdır.");
+        if (dto.AralikAy is < 1 or > 12)
+            throw new AurixValidationException("Taksit aralığı 1 ile 12 ay arasında olmalıdır.");
+        if (dto.ToplamTutar <= 0)
+            throw new AurixValidationException("Toplam tutar sıfırdan büyük olmalıdır.");
+        if (dto.IlkVadeTarihi == default)
+            throw new AurixValidationException("İlk vade tarihi zorunludur.");
+
+        var taksitTutari = Math.Round(dto.ToplamTutar / dto.TaksitSayisi, 2, MidpointRounding.ToZero);
+        if (taksitTutari <= 0)
+            throw new AurixValidationException("Taksit tutarı çok küçük; taksit sayısını azaltın.");
+        var sonTaksit = dto.ToplamTutar - taksitTutari * (dto.TaksitSayisi - 1);
+
+        var onEk = dto.BelgeNoOnEki?.Trim();
+        var plan = new List<CekSenetOlusturDto>(dto.TaksitSayisi);
+        for (var i = 1; i <= dto.TaksitSayisi; i++)
+        {
+            var not = $"Taksit {i}/{dto.TaksitSayisi}";
+            plan.Add(new CekSenetOlusturDto
+            {
+                Tur = dto.Tur,
+                Yon = dto.Yon,
+                BelgeNo = string.IsNullOrEmpty(onEk) ? null : $"{onEk}-{i:00}",
+                CariId = dto.CariId,
+                Tutar = i == dto.TaksitSayisi ? sonTaksit : taksitTutari,
+                ParaBirimi = dto.ParaBirimi,
+                DuzenlemeTarihi = dto.DuzenlemeTarihi,
+                VadeTarihi = dto.IlkVadeTarihi.AddMonths((i - 1) * dto.AralikAy),
+                BankaAdi = dto.BankaAdi,
+                Aciklama = string.IsNullOrWhiteSpace(dto.Aciklama) ? not : $"{dto.Aciklama.Trim()} · {not}"
+            });
+        }
+
+        var sonuc = new List<CekSenetDto>(plan.Count);
+        foreach (var kalem in plan)
+            sonuc.Add(await OlusturAsync(kalem, ct));
+        return sonuc;
     }
 
     public async Task<CekSenetDto> DurumDegistirAsync(int id, CekSenetDurumDto dto, CancellationToken ct = default)
@@ -251,13 +296,16 @@ public sealed class SiparisEmanetYonetimServisi : TakipServisTemeli, ISiparisEma
 public sealed class StokSayimYonetimServisi : TakipServisTemeli, IStokSayimYonetimServisi
 {
     private readonly IStokSayimRepository _repo;
+    private readonly IStokYonetimServisi _stok;
 
     public StokSayimYonetimServisi(
         IStokSayimRepository repo,
+        IStokYonetimServisi stok,
         IFirmaCalismaContextAccessor ctx,
         IHttpContextAccessor http) : base(ctx, http)
     {
         _repo = repo;
+        _stok = stok;
     }
 
     public Task<IReadOnlyList<StokSayimListeDto>> ListeleAsync(CancellationToken ct = default) =>
@@ -302,6 +350,25 @@ public sealed class StokSayimYonetimServisi : TakipServisTemeli, IStokSayimYonet
             throw new AurixBusinessException("Yalnızca açık sayımın durumu değiştirilebilir.");
         if (durum is not (StokSayimSabitleri.Tamamlandi or StokSayimSabitleri.Iptal))
             throw new AurixValidationException("Geçersiz durum.");
+
+        if (durum == StokSayimSabitleri.Tamamlandi)
+        {
+            // Sayım farklarını stoğa yansıt: fazla → ManuelGiris, eksik → ManuelCikis.
+            foreach (var k in sayim.Kalemler.Where(k => k.SayilanMiktar is not null && k.SayilanMiktar != k.SistemMiktari))
+            {
+                var fark = k.SayilanMiktar!.Value - k.SistemMiktari;
+                await _stok.KaynakliHareketUygulaAsync(
+                    sayim.Sayim.SubeId,
+                    k.UrunId,
+                    fark > 0 ? "ManuelGiris" : "ManuelCikis",
+                    "StokSayim",
+                    id,
+                    Math.Abs(fark),
+                    DateTime.Now,
+                    aciklama: $"Stok sayımı #{id} farkı",
+                    iptalToken: ct);
+            }
+        }
 
         await _repo.DurumGuncelleAsync(ctx.FirmaId, id, durum, ct);
         return (await _repo.GetirAsync(ctx.FirmaId, id, ct))!;

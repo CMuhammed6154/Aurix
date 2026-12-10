@@ -49,6 +49,24 @@ public sealed class CekSenetOlusturDto
     public string? Aciklama { get; set; }
 }
 
+/// <summary>Toplam tutarı eşit aylık vadelere bölen çek/senet taksit planı isteği.</summary>
+public sealed class CekSenetTaksitPlaniDto
+{
+    public string Tur { get; set; } = string.Empty;
+    public string Yon { get; set; } = string.Empty;
+    public string? BelgeNoOnEki { get; set; }
+    public int? CariId { get; set; }
+    public decimal ToplamTutar { get; set; }
+    public string? ParaBirimi { get; set; }
+    public int TaksitSayisi { get; set; }
+    public DateTime IlkVadeTarihi { get; set; }
+    /// <summary>Taksitler arası ay sayısı (varsayılan 1).</summary>
+    public int AralikAy { get; set; } = 1;
+    public DateTime? DuzenlemeTarihi { get; set; }
+    public string? BankaAdi { get; set; }
+    public string? Aciklama { get; set; }
+}
+
 public sealed class CekSenetDurumDto
 {
     /// <summary>Tamamlandi (tahsil edildi / ödendi), Karsiliksiz veya Iptal.</summary>

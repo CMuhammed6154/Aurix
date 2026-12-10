@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react'
+﻿import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { sinifBirlestir } from '../../utils/sinifBirlestir'
 import Sidebar, { type SidebarMenuOgesi } from './Sidebar'
-import Topbar from './Topbar'
+import Topbar, { type Kirinti } from './Topbar'
 import ContentArea from './ContentArea'
 
 const DARALT_ANAHTAR = 'aurix-firma-sidebar-daralt'
@@ -35,6 +36,21 @@ function AppShell({
     }
   })
   const [mobilAcikMi, setMobilAcikMi] = useState(false)
+  const konum = useLocation()
+
+  /** Menü yapısından "Ana sayfa > üst grup" yolu türetilir. */
+  const kirintilar = useMemo<Kirinti[]>(() => {
+    const yol = konum.pathname.replace(/\/+$/, '')
+    const liste: Kirinti[] = []
+    const grup = menu.find((m) => m.altMenuler?.some((a) => a.yol === yol))
+    if (grup) {
+      liste.push({ etiket: grup.etiket })
+    } else if (!menu.some((m) => m.yol === yol)) {
+      const ust = menu.find((m) => m.yol !== '/firma/dashboard' && yol.startsWith(`${m.yol}/`))
+      if (ust) liste.push({ etiket: ust.etiket, yol: ust.yol })
+    }
+    return [{ etiket: 'Ana sayfa', yol: '/firma/dashboard' }, ...liste]
+  }, [konum.pathname, menu])
 
   useEffect(() => {
     try {
@@ -101,6 +117,7 @@ function AppShell({
       <div className="ax-main">
         <Topbar
           baslik={baslik}
+          kirintilar={konum.pathname.startsWith('/firma/dashboard') ? undefined : kirintilar}
           aksiyonlar={topbarAksiyonlari}
           onMobilMenu={() => setMobilAcikMi(true)}
         />
@@ -111,3 +128,4 @@ function AppShell({
 }
 
 export default AppShell
+

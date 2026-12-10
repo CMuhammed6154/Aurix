@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import StokListeTablo from '../../../components/stok/StokListeTablo'
 import StokHareketDialog from '../../../components/stok/StokHareketDialog'
-import { Button } from '../../../components/ui'
+import { Button, Dialog, FormField, Input, useToast } from '../../../components/ui'
 import { useAuth } from '../../../auth/AuthContext'
 import { useStoklar } from '../../../hooks/useStoklar'
 import { useStokHareketForm } from '../../../hooks/useStokHareketForm'
 import type { StokHareketModu, StokListe } from '../../../models/Stok'
 import type { UrunListe } from '../../../models/Urun'
+import { kritikEsikAyarla } from '../../../services/StokService'
 import { urunleriGetir } from '../../../services/UrunService'
+import { csvIndir } from '../../../utils/csvDisaAktar'
 import { YetkiKodlari, firmaYoneticiMi } from '../../../utils/yetkiYardimcisi'
 
 function StokSayfa() {
@@ -31,6 +33,11 @@ function StokSayfa() {
     yetkiKontrol(YetkiKodlari.Stok.Hareket) ||
     yetkiKontrol(YetkiKodlari.Stok.Ekle)
 
+  const esikGoster = girisGoster
+  const toast = useToast()
+  const [esikSatir, setEsikSatir] = useState<StokListe | null>(null)
+  const [esikDeger, setEsikDeger] = useState('')
+  const [esikKaydediliyor, setEsikKaydediliyor] = useState(false)
   const [modu, setModu] = useState<StokHareketModu | null>(null)
   const [onYukleme, setOnYukleme] = useState<{ subeId?: number; urunId?: number } | undefined>()
   const [acilisAnahtari, setAcilisAnahtari] = useState(0)
@@ -59,6 +66,32 @@ function StokSayfa() {
     setOnYukleme(undefined)
   }
 
+  const esikAc = (satir: StokListe) => {
+    setEsikSatir(satir)
+    setEsikDeger(satir.KritikStokMiktari != null ? String(satir.KritikStokMiktari) : '')
+  }
+
+  const esikKaydet = async () => {
+    if (!esikSatir) return
+    const metin = esikDeger.trim().replace(',', '.')
+    const deger = metin === '' ? null : Number(metin)
+    if (deger !== null && (!Number.isFinite(deger) || deger < 0)) {
+      toast.hata('Eşik 0 veya daha büyük bir sayı olmalıdır (boş bırakırsanız kaldırılır).')
+      return
+    }
+    setEsikKaydediliyor(true)
+    try {
+      await kritikEsikAyarla(esikSatir.UrunId, deger)
+      toast.basari(deger === null ? 'Kritik stok eşiği kaldırıldı.' : 'Kritik stok eşiği kaydedildi.')
+      setEsikSatir(null)
+      await s.yenile()
+    } catch (e) {
+      toast.hata(e instanceof Error ? e.message : 'Kaydedilemedi.')
+    } finally {
+      setEsikKaydediliyor(false)
+    }
+  }
+
   const kaydet = async () => {
     const ok = await form.kaydet()
     if (ok) {
@@ -75,6 +108,37 @@ function StokSayfa() {
           <p>Şube bakiyeleri, hareket geçmişi, manuel işlem ve şube transferi.</p>
         </div>
         <div className="ax-urun-sayfa__aksiyonlar">
+          <Button
+            variant="outline"
+            disabled={s.sekme === 'bakiye' ? s.liste.length === 0 : s.hareketler.length === 0}
+            onClick={() =>
+              s.sekme === 'bakiye'
+                ? csvIndir('stok-bakiye', [
+                    { baslik: 'Ürün No', deger: (x) => x.UrunNo },
+                    { baslik: 'Ürün', deger: (x) => x.UrunAdi },
+                    { baslik: 'Şube', deger: (x) => x.SubeAdi },
+                    { baslik: 'Miktar', deger: (x) => x.Miktar },
+                    { baslik: 'Gram', deger: (x) => x.Gram },
+                    { baslik: 'Has Gram', deger: (x) => x.HasGram },
+                    { baslik: 'Birim Maliyet', deger: (x) => x.BirimMaliyet },
+                  ], s.liste)
+                : csvIndir('stok-hareketleri', [
+                    { baslik: 'Tarih', deger: (x) => x.HareketTarihi?.slice(0, 10) },
+                    { baslik: 'Ürün No', deger: (x) => x.UrunNo },
+                    { baslik: 'Ürün', deger: (x) => x.UrunAdi },
+                    { baslik: 'Şube', deger: (x) => x.SubeAdi },
+                    { baslik: 'Tip', deger: (x) => x.HareketTipi },
+                    { baslik: 'Miktar', deger: (x) => x.Miktar },
+                    { baslik: 'Gram', deger: (x) => x.Gram },
+                    { baslik: 'Has Gram', deger: (x) => x.HasGram },
+                    { baslik: 'Önceki', deger: (x) => x.OncekiStok },
+                    { baslik: 'Sonraki', deger: (x) => x.SonrakiStok },
+                    { baslik: 'Açıklama', deger: (x) => x.Aciklama },
+                  ], s.hareketler)
+            }
+          >
+            Excel'e Aktar
+          </Button>
           {girisGoster ? (
             <Button variant="primary" onClick={() => ac('giris')}>
               Stok Girişi
@@ -114,6 +178,8 @@ function StokSayfa() {
         girisGoster={girisGoster}
         cikisGoster={cikisGoster}
         transferGoster={transferGoster}
+        esikGoster={esikGoster}
+        onKritikEsik={esikAc}
         onArama={s.setArama}
         onSube={s.setSubeFiltresi}
         onUrun={s.setUrunFiltresi}
@@ -126,6 +192,28 @@ function StokSayfa() {
         onCikis={(satir) => ac('cikis', satir)}
         onTransfer={(satir) => ac('transfer', satir)}
       />
+
+      <Dialog
+        acik={esikSatir != null}
+        onKapat={() => setEsikSatir(null)}
+        baslik="Kritik stok eşiği"
+        onKaydet={() => void esikKaydet()}
+        kaydetMetin="Kaydet"
+        kaydediliyorMu={esikKaydediliyor}
+      >
+        <p>
+          <strong>{esikSatir?.UrunNo}</strong> {esikSatir?.UrunAdi}: stok bu miktara veya altına inince uyarı verilir.
+          Boş bırakırsanız eşik kaldırılır. Eşik ürün geneli içindir; her şubede ayrı ayrı değerlendirilir.
+        </p>
+        <FormField label="Kritik miktar" htmlFor="kritikEsik">
+          <Input
+            id="kritikEsik"
+            inputMode="decimal"
+            value={esikDeger}
+            onChange={(e) => setEsikDeger(e.target.value)}
+          />
+        </FormField>
+      </Dialog>
 
       {modu ? (
         <StokHareketDialog

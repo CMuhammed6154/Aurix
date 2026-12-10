@@ -55,6 +55,19 @@ public sealed class UyariController : ControllerBase
                     Yol = "/firma/stok"
                 });
             }
+
+            var kritik = await _repo.KritikStokSayisiAsync(ctx.FirmaId, subeler, ct);
+            if (kritik > 0)
+            {
+                uyarilar.Add(new UyariDto
+                {
+                    Tur = "Stok",
+                    Seviye = "Uyari",
+                    Baslik = "Kritik stok",
+                    Mesaj = $"{kritik} ürün kritik stok eşiğinin altına indi.",
+                    Yol = "/firma/stok"
+                });
+            }
         }
 
         if (Yetkili(YetkiKodlari.Kasa.Goruntule))

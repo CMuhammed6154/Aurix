@@ -104,7 +104,14 @@ function AlisListeTablo({
     {
       id: 'cari',
       baslik: 'Cari',
-      hucre: (s) => s.CariAdi || '—',
+      hucre: (s) =>
+        s.AlisTuru === 'Hurda' ? (
+          <>
+            <Badge variant="warning">Hurda</Badge> {s.HurdaSahibiAdi}
+          </>
+        ) : (
+          s.CariAdi || '—'
+        ),
     },
     {
       id: 'sube',

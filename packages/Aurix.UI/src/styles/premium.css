@@ -149,6 +149,16 @@ body {
   width: 100%;
 }
 
+/* Mobil: flex/grid çocukları içeriğe göre genişleyip sayfayı yatay taşırmasın */
+.ax-page > *,
+.ax-table-shell,
+.ax-table-toolbar,
+.ax-table-toolbar__filters,
+.ax-table-toolbar .ax-filtre-satir {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .ax-page__header h1 {
   font-size: var(--ax-text-2xl);
   letter-spacing: -0.015em;
@@ -876,3 +886,9 @@ body .firma-placeholder h1 {
     width: 100%;
   }
 }
+
+/* Hurda alış formu: tahsilat kartından geniş. */
+.ax-hurda-kart {
+  max-width: 980px;
+}
+

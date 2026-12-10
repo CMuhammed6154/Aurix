@@ -21,6 +21,20 @@ public class Alis : SubeErpVarlikTemeli
     public string Aciklama { get; set; } = string.Empty;
     /// <summary>DB VARCHAR — <see cref="AlisDurumlari"/>.</summary>
     public string Durum { get; set; } = AlisDurumlari.Taslak;
+    /// <summary>DB VARCHAR — <see cref="AlisTurleri"/>.</summary>
+    public string AlisTuru { get; set; } = AlisTurleri.Normal;
+    /// <summary>Hurda alışında altını satan kişinin adı (kimlik kaydı).</summary>
+    public string HurdaSahibiAdi { get; set; } = string.Empty;
+    public string HurdaSahibiKimlikNo { get; set; } = string.Empty;
+    public string HurdaSahibiTelefon { get; set; } = string.Empty;
+
+    public void HurdaBilgisiAta(string? ad, string? kimlikNo, string? telefon)
+    {
+        AlisTuru = AlisTurleri.Hurda;
+        HurdaSahibiAdi = (ad ?? string.Empty).Trim();
+        HurdaSahibiKimlikNo = (kimlikNo ?? string.Empty).Trim();
+        HurdaSahibiTelefon = (telefon ?? string.Empty).Trim();
+    }
 
     public static Alis Olustur(
         int firmaId,

@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Aurix.Application.CalismaContext;
 using Aurix.Application.DTOs;
 using Aurix.Application.Exceptions;
@@ -100,15 +100,23 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
                 throw new AurixValidationException("Şube bulunamadı.");
             }
 
-            await CariDogrulaAsync(ctx.FirmaId, dto.CariId, iptalToken);
+            var hurdaMi = dto.AlisTuru == AlisTurleri.Hurda;
+            if (!hurdaMi && !string.IsNullOrWhiteSpace(dto.AlisTuru) && dto.AlisTuru != AlisTurleri.Normal)
+            {
+                throw new AurixValidationException("Alış türü geçersiz.");
+            }
+
+            if (hurdaMi) HurdaSahibiDogrula(dto.HurdaSahibiAdi, dto.HurdaSahibiKimlikNo);
+            await CariDogrulaAsync(ctx.FirmaId, dto.CariId, iptalToken, cariOpsiyonel: hurdaMi);
             var kalemler = await KalemleriOlusturAsync(
-                ctx.FirmaId, dto.ParaBirimi, dto.AlisTarihi, dto.Kalemler, iptalToken);
+                ctx.FirmaId, dto.ParaBirimi, dto.AlisTarihi, dto.Kalemler, iptalToken, hurdaMi);
             var odemeler = await OdemeleriOlusturAsync(
                 ctx.FirmaId, subeId, dto.ParaBirimi, dto.AlisTarihi, dto.Odemeler, dto.Tamamla, dto.CariId, iptalToken);
 
             var alis = Alis.Olustur(
                 ctx.FirmaId, subeId, dto.AlisTarihi, dto.ParaBirimi, ctx.KullaniciId,
                 dto.CariId, dto.IndirimTutari, dto.Aciklama);
+            if (hurdaMi) alis.HurdaBilgisiAta(dto.HurdaSahibiAdi, dto.HurdaSahibiKimlikNo, dto.HurdaSahibiTelefon);
 
             var id = await _alisRepository.OlusturAsync(alis, kalemler, odemeler, dto.Tamamla, iptalToken);
             return await GetirAsync(id, iptalToken)
@@ -134,9 +142,11 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
 
         try
         {
-            await CariDogrulaAsync(ctx.FirmaId, dto.CariId, iptalToken);
+            var hurdaMi = mevcut.AlisTuru == AlisTurleri.Hurda;
+            if (hurdaMi) HurdaSahibiDogrula(dto.HurdaSahibiAdi, dto.HurdaSahibiKimlikNo);
+            await CariDogrulaAsync(ctx.FirmaId, dto.CariId, iptalToken, cariOpsiyonel: hurdaMi);
             var kalemler = await KalemleriOlusturAsync(
-                ctx.FirmaId, mevcut.ParaBirimi, dto.AlisTarihi, dto.Kalemler, iptalToken);
+                ctx.FirmaId, mevcut.ParaBirimi, dto.AlisTarihi, dto.Kalemler, iptalToken, hurdaMi);
             var odemeler = await OdemeleriOlusturAsync(
                 ctx.FirmaId, mevcut.SubeId, mevcut.ParaBirimi, dto.AlisTarihi, dto.Odemeler, tamamlaIcin: false, dto.CariId, iptalToken);
 
@@ -147,6 +157,7 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
             entity.AlisNoAta(mevcut.AlisNo);
             entity.Durum = mevcut.Durum;
             entity.BilgileriGuncelle(dto.AlisTarihi, dto.CariId, dto.IndirimTutari, dto.Aciklama, ctx.KullaniciId);
+            if (hurdaMi) entity.HurdaBilgisiAta(dto.HurdaSahibiAdi, dto.HurdaSahibiKimlikNo, dto.HurdaSahibiTelefon);
 
             await _alisRepository.GuncelleAsync(entity, kalemler, odemeler, iptalToken);
             return await GetirAsync(id, iptalToken)
@@ -208,10 +219,25 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
         }
     }
 
-    private async Task CariDogrulaAsync(int firmaId, int? cariId, CancellationToken ct)
+    private static void HurdaSahibiDogrula(string? ad, string? kimlikNo)
+    {
+        if (string.IsNullOrWhiteSpace(ad))
+        {
+            throw new AurixValidationException("Hurda alışında müşteri adı soyadı zorunludur.");
+        }
+
+        var kimlik = (kimlikNo ?? string.Empty).Trim();
+        if (kimlik.Length is < 5 or > 20)
+        {
+            throw new AurixValidationException("Hurda alışında kimlik no (T.C. / pasaport) zorunludur.");
+        }
+    }
+
+    private async Task CariDogrulaAsync(int firmaId, int? cariId, CancellationToken ct, bool cariOpsiyonel = false)
     {
         if (cariId is null or <= 0)
         {
+            if (cariOpsiyonel) return;
             throw new AurixValidationException("Tedarikçi (cari) zorunludur.");
         }
 
@@ -223,7 +249,8 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
     }
 
     private async Task<List<AlisKalem>> KalemleriOlusturAsync(
-        int firmaId, string paraBirimi, DateTime alisTarihi, List<AlisKalemOlusturDto> kalemDto, CancellationToken ct)
+        int firmaId, string paraBirimi, DateTime alisTarihi, List<AlisKalemOlusturDto> kalemDto, CancellationToken ct,
+        bool hurdaMi = false)
     {
         if (kalemDto is null || kalemDto.Count == 0)
         {
@@ -260,6 +287,11 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
             if (!urun.AktifMi)
             {
                 throw new AurixValidationException($"Pasif ürün alınamaz: {urun.UrunNo}");
+            }
+
+            if (hurdaMi && urun.UrunTipi != UrunTipleri.Hurda)
+            {
+                throw new AurixValidationException($"Hurda alışında yalnızca Hurda tipi ürün kullanılabilir: {urun.UrunNo}");
             }
 
             var milyem = urun.AyarId is > 0 && ayarlar.TryGetValue(urun.AyarId.Value, out var m) ? m : (decimal?)null;
@@ -408,6 +440,10 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
             OlusturanKullaniciId = s.OlusturanKullaniciId,
             OlusturmaTarihi = s.OlusturmaTarihi,
             GuncellemeTarihi = s.GuncellemeTarihi,
+            AlisTuru = s.AlisTuru,
+            HurdaSahibiAdi = s.HurdaSahibiAdi,
+            HurdaSahibiKimlikNo = s.HurdaSahibiKimlikNo,
+            HurdaSahibiTelefon = s.HurdaSahibiTelefon,
             Kalemler = kalemler.Select(k => new AlisKalemDto
             {
                 Id = k.Id,
@@ -462,7 +498,9 @@ public sealed class AlisYonetimServisi : IAlisYonetimServisi
         GenelToplam = s.GenelToplam,
         ParaBirimi = s.ParaBirimi,
         Durum = s.Durum,
-        OlusturanKullaniciId = s.OlusturanKullaniciId
+        OlusturanKullaniciId = s.OlusturanKullaniciId,
+        AlisTuru = s.AlisTuru,
+        HurdaSahibiAdi = s.HurdaSahibiAdi
     };
 
     private FirmaCalismaContext BaglamAl() => _calismaContext.Gerekli();

@@ -63,6 +63,24 @@ export async function cekSenetOlustur(dto: CekSenetOlustur): Promise<CekSenet> {
   return oku(y, 'Çek/senet kaydedilemedi.')
 }
 
+export type CekSenetTaksitPlani = {
+  Tur: string
+  Yon: string
+  BelgeNoOnEki: string
+  CariId: number | null
+  ToplamTutar: number
+  TaksitSayisi: number
+  IlkVadeTarihi: string
+  AralikAy: number
+  BankaAdi: string
+  Aciklama: string
+}
+
+export async function cekSenetTaksitPlaniOlustur(dto: CekSenetTaksitPlani): Promise<CekSenet[]> {
+  const y = await apiIstek('/api/cek-senet/taksit-plani', { method: 'POST', body: JSON.stringify(camel({ ...dto })) })
+  return oku(y, 'Taksit planı oluşturulamadı.')
+}
+
 export async function cekSenetDurum(id: number, durum: string, kasaId?: number | null): Promise<CekSenet> {
   const y = await apiIstek(`/api/cek-senet/${id}/durum`, {
     method: 'POST',

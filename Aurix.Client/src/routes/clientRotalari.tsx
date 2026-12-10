@@ -11,6 +11,7 @@ import KasaSayfa from '../pages/firma/kasa/KasaSayfa'
 import TahsilatOdemeSayfa from '../pages/firma/kasa/TahsilatOdemeSayfa'
 import CekSenetSayfa from '../pages/firma/kasa/CekSenetSayfa'
 import SiparisEmanetSayfa from '../pages/firma/kasa/SiparisEmanetSayfa'
+import GiderPusulasiSayfa from '../pages/firma/kasa/GiderPusulasiSayfa'
 import StokSayimSayfa from '../pages/firma/stok/StokSayimSayfa'
 import BankaSayfa from '../pages/firma/banka/BankaSayfa'
 import CariDetay from '../pages/firma/cari/CariDetay'
@@ -25,6 +26,7 @@ import Tamirler from '../pages/firma/tamir/Tamirler'
 import AlisDetaySayfa from '../pages/firma/alis/AlisDetaySayfa'
 import AlisFormSayfa from '../pages/firma/alis/AlisFormSayfa'
 import AlisListe from '../pages/firma/alis/AlisListe'
+import HurdaAlisSayfa from '../pages/firma/alis/HurdaAlisSayfa'
 import SatisDetaySayfa from '../pages/firma/satis/SatisDetaySayfa'
 import SatisFormSayfa from '../pages/firma/satis/SatisFormSayfa'
 import HizliSatisSayfa from '../pages/firma/satis/HizliSatisSayfa'
@@ -34,6 +36,7 @@ import KurYonetimSayfa from '../pages/firma/kur/KurYonetimSayfa'
 import RaporAlisSayfa from '../pages/firma/raporlar/RaporAlisSayfa'
 import RaporCariSayfa from '../pages/firma/raporlar/RaporCariSayfa'
 import RaporGenelSayfa from '../pages/firma/raporlar/RaporGenelSayfa'
+import RaporMasakSayfa from '../pages/firma/raporlar/RaporMasakSayfa'
 import RaporKasaSayfa from '../pages/firma/raporlar/RaporKasaSayfa'
 import RaporSatisSayfa from '../pages/firma/raporlar/RaporSatisSayfa'
 import RaporStokSayfa from '../pages/firma/raporlar/RaporStokSayfa'
@@ -47,6 +50,7 @@ import Kullanicilar from '../pages/firma/ayarlar/Kullanicilar'
 import Roller from '../pages/firma/ayarlar/Roller'
 import RolYetkileri from '../pages/firma/ayarlar/RolYetkileri'
 import Login from '../pages/Login'
+import { SifremiUnuttum, SifreSifirla } from '../pages/SifreSifirlama'
 import Yetkisiz from '../pages/Yetkisiz'
 import { loginYoluOlustur } from '../utils/altAlanAdi'
 import { SayfaKodlari } from '../utils/yetkiYardimcisi'
@@ -57,6 +61,8 @@ export function ClientRotalari() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/sifremi-unuttum" element={<SifremiUnuttum />} />
+      <Route path="/sifre-sifirla" element={<SifreSifirla />} />
       <Route element={<KorumaliRoute />}>
         <Route path="/firma" element={<FirmaLayout />}>
           <Route path="dashboard" element={<Dashboard />} />
@@ -88,6 +94,7 @@ export function ClientRotalari() {
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.ALIS} />}>
             <Route path="alis" element={<AlisListe />} />
             <Route path="alis/yeni" element={<AlisFormSayfa />} />
+            <Route path="alis/hurda" element={<HurdaAlisSayfa />} />
             <Route path="alis/:id" element={<AlisDetaySayfa />} />
             <Route path="alis/:id/duzenle" element={<AlisFormSayfa />} />
           </Route>
@@ -103,6 +110,7 @@ export function ClientRotalari() {
             <Route path="kasa/tahsilat" element={<TahsilatOdemeSayfa />} />
             <Route path="kasa/cek-senet" element={<CekSenetSayfa />} />
             <Route path="kasa/siparis-emanet" element={<SiparisEmanetSayfa />} />
+            <Route path="kasa/gider-pusulasi" element={<GiderPusulasiSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.BANKA} />}>
             <Route path="banka" element={<BankaSayfa />} />
@@ -121,6 +129,7 @@ export function ClientRotalari() {
             <Route path="raporlar/cari" element={<RaporCariSayfa />} />
             <Route path="raporlar/urun" element={<RaporUrunSayfa />} />
             <Route path="raporlar/tamir" element={<RaporTamirSayfa />} />
+            <Route path="raporlar/masak" element={<RaporMasakSayfa />} />
           </Route>
 
           <Route

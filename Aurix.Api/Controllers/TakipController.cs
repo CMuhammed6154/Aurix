@@ -43,10 +43,59 @@ public sealed class CekSenetController : ControllerBase
     public async Task<ActionResult<CekSenetDto>> Olustur([FromBody] CekSenetOlusturDto dto, CancellationToken ct = default) =>
         Ok(await _servis.OlusturAsync(dto, ct));
 
+    /// <summary>Toplam tutarı aylık vadelere bölerek taksit planı (çoklu çek/senet) oluşturur.</summary>
+    [HttpPost("taksit-plani")]
+    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Ekle)]
+    public async Task<ActionResult<IReadOnlyList<CekSenetDto>>> TaksitPlani(
+        [FromBody] CekSenetTaksitPlaniDto dto, CancellationToken ct = default) =>
+        Ok(await _servis.TaksitPlaniOlusturAsync(dto, ct));
+
     [HttpPost("{id:int}/durum")]
     [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Ekle)]
     public async Task<ActionResult<CekSenetDto>> Durum(int id, [FromBody] CekSenetDurumDto dto, CancellationToken ct = default) =>
         Ok(await _servis.DurumDegistirAsync(id, dto, ct));
+}
+
+/// <summary>Gider pusulası (mükellef olmayandan mal/hizmet alımı). Yetki: Kasa.</summary>
+[ApiController]
+[Route("api/gider-pusulasi")]
+[Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
+[FirmaCalismaGerekli]
+public sealed class GiderPusulasiController : ControllerBase
+{
+    private readonly IGiderPusulasiYonetimServisi _servis;
+
+    public GiderPusulasiController(IGiderPusulasiYonetimServisi servis) => _servis = servis;
+
+    [HttpGet]
+    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Goruntule)]
+    public async Task<ActionResult<SayfalamaYanit<GiderPusulasiDto>>> Listele(
+        [FromQuery] string? durum = null,
+        [FromQuery] string? arama = null,
+        [FromQuery] DateTime? baslangic = null,
+        [FromQuery] DateTime? bitis = null,
+        [FromQuery] int sayfa = 1,
+        [FromQuery] int sayfaBoyutu = 20,
+        CancellationToken ct = default) =>
+        Ok(await _servis.ListeleAsync(durum, arama, baslangic, bitis, sayfa, sayfaBoyutu, ct));
+
+    [HttpGet("{id:int}")]
+    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Goruntule)]
+    public async Task<ActionResult<GiderPusulasiDto>> Getir(int id, CancellationToken ct = default)
+    {
+        var k = await _servis.GetirAsync(id, ct);
+        return k is null ? NotFound() : Ok(k);
+    }
+
+    [HttpPost]
+    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Ekle)]
+    public async Task<ActionResult<GiderPusulasiDto>> Olustur([FromBody] GiderPusulasiOlusturDto dto, CancellationToken ct = default) =>
+        Ok(await _servis.OlusturAsync(dto, ct));
+
+    [HttpPost("{id:int}/iptal")]
+    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Ekle)]
+    public async Task<ActionResult<GiderPusulasiDto>> Iptal(int id, CancellationToken ct = default) =>
+        Ok(await _servis.IptalEtAsync(id, ct));
 }
 
 /// <summary>Sipariş (kapora) ve emanet takibi. Yetki: Kasa.</summary>

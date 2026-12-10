@@ -83,7 +83,8 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
             $"""
             SELECT s."Id", s."AlisNo", s."AlisTarihi", s."SubeId", sb."SubeAdi",
                    s."CariId", c."Unvan" AS "CariAdi",
-                   s."GenelToplam", s."ParaBirimi", s."Durum", s."OlusturanKullaniciId"
+                   s."GenelToplam", s."ParaBirimi", s."Durum", s."OlusturanKullaniciId",
+                   s."AlisTuru", s."HurdaSahibiAdi"
             FROM "Alis" s
             LEFT JOIN "Subeler" sb ON sb."Id" = s."SubeId"
             LEFT JOIN "Cari" c ON c."Id" = s."CariId"
@@ -107,7 +108,8 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                    s."CariId", c."Unvan" AS "CariAdi", s."AlisTarihi",
                    s."AraToplam", s."IndirimTutari", s."GenelToplam", s."ParaBirimi",
                    s."Aciklama", s."Durum", s."OlusturanKullaniciId",
-                   s."OlusturmaTarihi", s."GuncellemeTarihi"
+                   s."OlusturmaTarihi", s."GuncellemeTarihi",
+                   s."AlisTuru", s."HurdaSahibiAdi", s."HurdaSahibiKimlikNo", s."HurdaSahibiTelefon"
             FROM "Alis" s
             LEFT JOIN "Subeler" sb ON sb."Id" = s."SubeId"
             LEFT JOIN "Cari" c ON c."Id" = s."CariId"
@@ -239,6 +241,9 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                         "IndirimTutari" = @IndirimTutari,
                         "GenelToplam" = @GenelToplam,
                         "Aciklama" = @Aciklama,
+                        "HurdaSahibiAdi" = @HurdaSahibiAdi,
+                        "HurdaSahibiKimlikNo" = @HurdaSahibiKimlikNo,
+                        "HurdaSahibiTelefon" = @HurdaSahibiTelefon,
                         "GuncelleyenKullaniciId" = @GuncelleyenKullaniciId,
                         "GuncellemeTarihi" = @GuncellemeTarihi
                     WHERE "Id" = @Id AND "FirmaId" = @FirmaId
@@ -460,6 +465,7 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                 "FirmaId", "SubeId", "AlisNo", "CariId", "AlisTarihi",
                 "AraToplam", "IndirimTutari", "GenelToplam", "ParaBirimi",
                 "Aciklama", "Durum", "AktifMi",
+                "AlisTuru", "HurdaSahibiAdi", "HurdaSahibiKimlikNo", "HurdaSahibiTelefon",
                 "OlusturanKullaniciId", "OlusturmaTarihi"
             )
             VALUES
@@ -467,6 +473,7 @@ public sealed class AlisRepository : FirmaDbRepositoryTemeli, IAlisRepository
                 @FirmaId, @SubeId, @AlisNo, @CariId, @AlisTarihi,
                 @AraToplam, @IndirimTutari, @GenelToplam, @ParaBirimi,
                 @Aciklama, @Durum, @AktifMi,
+                @AlisTuru, @HurdaSahibiAdi, @HurdaSahibiKimlikNo, @HurdaSahibiTelefon,
                 @OlusturanKullaniciId, @OlusturmaTarihi
             )
             RETURNING "Id"

@@ -12,6 +12,8 @@ export type StokListe = {
   HasGram?: number | null
   /** Ağırlıklı ortalama birim maliyet (TRY/adet, C-18). */
   BirimMaliyet: number
+  /** Ürün kartındaki kritik stok eşiği (null = tanımsız). */
+  KritikStokMiktari?: number | null
 }
 
 export type Stok = {

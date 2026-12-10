@@ -25,6 +25,7 @@ public sealed class FirmaIslemLogFilter : IAsyncActionFilter
         ["tamir"] = "Tamir",
         ["cek-senet"] = "Çek / Senet",
         ["siparis-emanet"] = "Sipariş / Emanet",
+        ["gider-pusulasi"] = "Gider Pusulası",
         ["kur"] = "Kur",
         ["ayar"] = "Ayarlar",
         ["firma-ayar"] = "Ayarlar",

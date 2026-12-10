@@ -22,6 +22,8 @@ type ListeApi = {
   paraBirimi: string
   durum: string
   olusturanKullaniciId: number
+  alisTuru?: string
+  hurdaSahibiAdi?: string
 }
 
 type KalemApi = {
@@ -81,6 +83,10 @@ type AlisApi = {
   olusturanKullaniciId: number
   olusturmaTarihi: string
   guncellemeTarihi?: string | null
+  alisTuru?: string
+  hurdaSahibiAdi?: string
+  hurdaSahibiKimlikNo?: string
+  hurdaSahibiTelefon?: string
   kalemler?: KalemApi[]
   odemeler?: OdemeApi[]
 }
@@ -141,6 +147,8 @@ function listeCevir(a: ListeApi): AlisListe {
     ParaBirimi: a.paraBirimi,
     Durum: a.durum,
     OlusturanKullaniciId: a.olusturanKullaniciId,
+    AlisTuru: a.alisTuru,
+    HurdaSahibiAdi: a.hurdaSahibiAdi,
   }
 }
 
@@ -163,6 +171,10 @@ function alisCevir(a: AlisApi): Alis {
     OlusturanKullaniciId: a.olusturanKullaniciId,
     OlusturmaTarihi: a.olusturmaTarihi,
     GuncellemeTarihi: a.guncellemeTarihi,
+    AlisTuru: a.alisTuru,
+    HurdaSahibiAdi: a.hurdaSahibiAdi,
+    HurdaSahibiKimlikNo: a.hurdaSahibiKimlikNo,
+    HurdaSahibiTelefon: a.hurdaSahibiTelefon,
     Kalemler: (a.kalemler ?? []).map(kalemCevir),
     Odemeler: (a.odemeler ?? []).map(odemeCevir),
   }
@@ -248,6 +260,10 @@ export async function alisOlustur(dto: AlisOlustur): Promise<Alis> {
       indirimTutari: dto.IndirimTutari,
       aciklama: dto.Aciklama?.trim() || null,
       tamamla: dto.Tamamla,
+      alisTuru: dto.AlisTuru ?? 'Normal',
+      hurdaSahibiAdi: dto.HurdaSahibiAdi?.trim() || null,
+      hurdaSahibiKimlikNo: dto.HurdaSahibiKimlikNo?.trim() || null,
+      hurdaSahibiTelefon: dto.HurdaSahibiTelefon?.trim() || null,
       kalemler: dto.Kalemler.map(kalemGovde),
       odemeler: dto.Odemeler.map(odemeGovde),
     }),

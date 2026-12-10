@@ -18,6 +18,9 @@ public interface IStokYonetimServisi
 
     Task<StokUrunOzetDto?> UrunOzetGetirAsync(int urunId, CancellationToken iptalToken = default);
 
+    /// <summary>Ürün kartındaki kritik stok eşiğini ayarlar (null = kaldırır).</summary>
+    Task KritikEsikAyarlaAsync(int urunId, decimal? kritikStokMiktari, CancellationToken iptalToken = default);
+
     Task<SayfalamaYanit<StokHareketListeDto>> HareketListeleAsync(
         StokHareketFiltreDto? filtre = null,
         CancellationToken iptalToken = default);

@@ -52,6 +52,7 @@ const sayfaBasliklari: Record<string, string> = {
   '/firma/kasa/tahsilat': 'Tahsilat / Ödeme',
   '/firma/kasa/cek-senet': 'Çek / Senet',
   '/firma/kasa/siparis-emanet': 'Sipariş / Emanet',
+  '/firma/kasa/gider-pusulasi': 'Gider Pusulası',
   '/firma/stok/sayim': 'Stok Sayımı',
   '/firma/banka': 'Banka',
   '/firma/kur': 'Canlı Kurlar',
@@ -65,6 +66,7 @@ const sayfaBasliklari: Record<string, string> = {
   '/firma/raporlar/cari': 'Cari Raporu',
   '/firma/raporlar/urun': 'Ürün Raporu',
   '/firma/raporlar/tamir': 'Tamir Raporu',
+  '/firma/raporlar/masak': 'MASAK Raporu',
 }
 
 function baslikAl(pathname: string): string {
@@ -233,6 +235,7 @@ function FirmaLayout() {
               { yol: '/firma/kasa/tahsilat', etiket: 'Tahsilat / Ödeme' },
               { yol: '/firma/kasa/cek-senet', etiket: 'Çek / Senet' },
               { yol: '/firma/kasa/siparis-emanet', etiket: 'Sipariş / Emanet' },
+              { yol: '/firma/kasa/gider-pusulasi', etiket: 'Gider Pusulası' },
             ],
           })
         } else if (s.yol === '/firma/satis') {
@@ -278,6 +281,7 @@ function FirmaLayout() {
           { yol: '/firma/raporlar/cari', etiket: 'Cari Raporu' },
           { yol: '/firma/raporlar/urun', etiket: 'Ürün Raporu' },
           { yol: '/firma/raporlar/tamir', etiket: 'Tamir Raporu' },
+          { yol: '/firma/raporlar/masak', etiket: 'MASAK Raporu' },
         ],
       })
     }

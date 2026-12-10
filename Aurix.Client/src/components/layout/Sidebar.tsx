@@ -1,7 +1,23 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { sinifBirlestir } from '../../utils/sinifBirlestir'
 import { IkonDaralt, IkonGenislet } from './MenuIkonlari'
+
+/** Menü öğesi yoluna göre kategori başlığı (aynı kategorinin ilk öğesinde gösterilir). */
+const MENU_KATEGORILERI: Record<string, string> = {
+  '/firma/dashboard': 'Genel',
+  '/firma/cari': 'Kayıtlar',
+  '/firma/urunler': 'Kayıtlar',
+  '/firma/tamir': 'Kayıtlar',
+  '/firma/stok': 'Kayıtlar',
+  '/firma/alis': 'İşlemler',
+  '/firma/satis': 'İşlemler',
+  '/firma/kasa': 'İşlemler',
+  '/firma/banka': 'İşlemler',
+  '/firma/raporlar': 'Analiz',
+  '/firma/duyurular': 'Analiz',
+  '/firma/ayarlar': 'Yönetim',
+}
 
 export type SidebarAltMenuOgesi = {
   yol: string
@@ -121,7 +137,14 @@ function Sidebar({
       )}
 
       <nav className="ax-sidebar__nav" aria-label="Ana menü">
-        {menu.map((oge) => {
+        {menu.map((oge, sira) => {
+          const kat = MENU_KATEGORILERI[oge.yol]
+          const oncekiKat = sira > 0 ? MENU_KATEGORILERI[menu[sira - 1].yol] : undefined
+          const baslik =
+            kat && kat !== oncekiKat && !daraltildiMi ? (
+              <div className="ax-sidebar__kategori">{kat}</div>
+            ) : null
+          const dugum = (() => {
           const altVar = Boolean(oge.altMenuler?.length)
           const grupAcik = Boolean(acikGruplar[oge.yol])
           const grupAktif = altVar && altMenudeMi(konum.pathname, oge)
@@ -201,6 +224,13 @@ function Sidebar({
               {oge.ikon && <span className="ax-sidebar__icon">{oge.ikon}</span>}
               {!daraltildiMi && <span>{oge.etiket}</span>}
             </NavLink>
+          )
+          })()
+          return (
+            <Fragment key={oge.yol}>
+              {baslik}
+              {dugum}
+            </Fragment>
           )
         })}
       </nav>

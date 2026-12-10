@@ -1,7 +1,7 @@
-/* Renk / tipografi tokenları: styles/theme */
+﻿/* Renk / tipografi tokenları: styles/theme */
 :root {
   /* Firma paneli açık menü yüzeyi (sidebar koyu navy yerine beyaz) */
-  --menu-zemin: var(--ax-white);
+  --menu-zemin: var(--ax-color-sidebar);
   --menu-kenar: var(--ax-color-border-subtle);
   font-family: var(--ax-font-sans);
   color: var(--yazi);
@@ -47,7 +47,7 @@ body {
 
 .giris-kutu input {
   border: 1px solid var(--kenar);
-  background: #fff;
+  background: var(--ax-color-surface);
   padding: 10px 12px;
   font: inherit;
 }
@@ -109,7 +109,7 @@ body {
   font-size: 1.35rem;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: var(--ax-navy-800);
+  color: var(--ax-color-text);
 }
 
 .firma-menu {
@@ -253,7 +253,7 @@ body {
   min-width: 160px;
   padding: 8px 10px;
   border: 1px solid var(--kenar);
-  background: #fff;
+  background: var(--ax-color-surface);
   color: var(--yazi);
   font: inherit;
   font-weight: 500;
@@ -277,7 +277,7 @@ body {
 
 .firma-cikis {
   border: 1px solid var(--kenar);
-  background: #fff;
+  background: var(--ax-color-surface);
   color: var(--yazi);
   padding: 8px 12px;
   cursor: pointer;
@@ -394,7 +394,7 @@ body {
   padding: 16px 22px 20px;
   margin-top: 0;
   border-top: 1px solid var(--kenar);
-  background: #fafafa;
+  background: var(--ax-gray-50);
 }
 
 .form-alan {
@@ -436,7 +436,7 @@ body {
 .firma-form select,
 .firma-form textarea {
   border: 1px solid var(--kenar);
-  background: #fff;
+  background: var(--ax-color-surface);
   padding: 10px 12px;
   font: inherit;
   width: 100%;
@@ -512,7 +512,7 @@ body {
 }
 
 .ikincil-dugme {
-  background: #fff;
+  background: var(--ax-color-surface);
   color: var(--yazi);
   border: 1px solid var(--kenar);
   border-radius: var(--ax-radius-md);
@@ -556,7 +556,7 @@ body {
 
 .islem-grup button {
   border: 1px solid var(--kenar);
-  background: #fff;
+  background: var(--ax-color-surface);
   padding: 6px 10px;
   font: inherit;
   cursor: pointer;
@@ -606,3 +606,4 @@ body {
     align-items: stretch;
   }
 }
+

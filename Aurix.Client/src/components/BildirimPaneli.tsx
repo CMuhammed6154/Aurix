@@ -32,7 +32,25 @@ function tarihKisa(deger: string): string {
   }
 }
 
+const GORULEN_UYARI_ANAHTARI = 'aurix_gorulen_uyarilar'
+
+/** Uyarılar sunucuda kayıtlı değildir; "görüldü" bilgisi tarayıcıda tutulur, metin değişince yeniden okunmamış olur. */
+function uyariAnahtari(u: Uyari): string {
+  return `${u.Tur}|${u.Baslik}|${u.Mesaj}`
+}
+
+function gorulenleriOku(): string[] {
+  try {
+    const ham = window.localStorage.getItem(GORULEN_UYARI_ANAHTARI)
+    const dizi = ham ? (JSON.parse(ham) as unknown) : []
+    return Array.isArray(dizi) ? dizi.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
 function BildirimPaneli() {
+  const [gorulenUyarilar, setGorulenUyarilar] = useState<string[]>(gorulenleriOku)
   const [acik, setAcik] = useState(false)
   const [liste, setListe] = useState<Bildirim[]>([])
   const [okunmamis, setOkunmamis] = useState(0)
@@ -104,9 +122,23 @@ function BildirimPaneli() {
     }
   }
 
+  function uyarilariGorulduYap(hedef: Uyari[]) {
+    const yeni = Array.from(new Set([...gorulenUyarilar, ...hedef.map(uyariAnahtari)]))
+    setGorulenUyarilar(yeni)
+    try {
+      window.localStorage.setItem(GORULEN_UYARI_ANAHTARI, JSON.stringify(yeni))
+    } catch {
+      /* depolama kapalıysa yalnızca bu oturumda geçerli */
+    }
+  }
+
+  const okunmamisUyarilar = uyarilar.filter((u) => !gorulenUyarilar.includes(uyariAnahtari(u)))
+  const toplamOkunmamis = okunmamis + okunmamisUyarilar.length
+
   async function tumunuOkundu() {
     try {
-      await bildirimTumuOkundu()
+      if (okunmamis > 0) await bildirimTumuOkundu()
+      uyarilariGorulduYap(uyarilar)
       await yukle()
     } catch (err) {
       setHata(err instanceof Error ? err.message : 'İşlem başarısız.')
@@ -124,10 +156,8 @@ function BildirimPaneli() {
         onClick={() => void panelAc()}
       >
         <IkonBildirim size={18} />
-        {okunmamis + uyarilar.length > 0 && (
-          <span className="ax-bildirim-badge">
-            {okunmamis + uyarilar.length > 99 ? '99+' : okunmamis + uyarilar.length}
-          </span>
+        {toplamOkunmamis > 0 && (
+          <span className="ax-bildirim-badge">{toplamOkunmamis > 99 ? '99+' : toplamOkunmamis}</span>
         )}
       </button>
 
@@ -138,7 +168,7 @@ function BildirimPaneli() {
             <button
               type="button"
               className="ax-bildirim-menu__aksiyon"
-              disabled={okunmamis === 0 || yukleniyor}
+              disabled={toplamOkunmamis === 0 || yukleniyor}
               onClick={() => void tumunuOkundu()}
             >
               Tümünü okundu yap
@@ -152,10 +182,11 @@ function BildirimPaneli() {
                 type="button"
                 className={sinifBirlestir(
                   'ax-bildirim-oge',
-                  'ax-bildirim-oge--okunmamis',
+                  !gorulenUyarilar.includes(uyariAnahtari(u)) && 'ax-bildirim-oge--okunmamis',
                   u.Seviye === 'Kritik' ? 'ax-bildirim-oge--hata' : 'ax-bildirim-oge--uyari',
                 )}
                 onClick={() => {
+                  uyarilariGorulduYap([u])
                   if (u.Yol) {
                     setAcik(false)
                     navigate(u.Yol)

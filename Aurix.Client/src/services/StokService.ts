@@ -21,6 +21,7 @@ type ListeApi = {
   gram?: number | null
   hasGram?: number | null
   birimMaliyet: number
+  kritikStokMiktari?: number | null
 }
 
 type StokApi = {
@@ -115,6 +116,7 @@ function listeCevir(a: ListeApi): StokListe {
     Gram: a.gram,
     HasGram: a.hasGram,
     BirimMaliyet: a.birimMaliyet,
+    KritikStokMiktari: a.kritikStokMiktari ?? null,
   }
 }
 
@@ -339,4 +341,14 @@ export async function stokTransferYap(dto: StokTransfer): Promise<{
     CikisHareket: hareketCevir(govde.cikisHareket),
     GirisHareket: hareketCevir(govde.girisHareket),
   }
+}
+
+/** Ürünün kritik stok eşiğini ayarlar; null eşiği kaldırır. */
+export async function kritikEsikAyarla(urunId: number, kritikStokMiktari: number | null): Promise<void> {
+  const yanit = await apiIstek(`/api/stok/urun/${urunId}/kritik-esik`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kritikStokMiktari }),
+  })
+  if (!yanit.ok) throw new Error(await apiHataOku(yanit, 'Kritik stok eşiği kaydedilemedi.'))
 }

@@ -59,6 +59,8 @@ public sealed class AlisListeSatir
     public string ParaBirimi { get; set; } = string.Empty;
     public string Durum { get; set; } = string.Empty;
     public int OlusturanKullaniciId { get; set; }
+    public string AlisTuru { get; set; } = "Normal";
+    public string HurdaSahibiAdi { get; set; } = string.Empty;
 }
 
 public sealed class AlisDetaySatir
@@ -80,6 +82,10 @@ public sealed class AlisDetaySatir
     public int OlusturanKullaniciId { get; set; }
     public DateTime OlusturmaTarihi { get; set; }
     public DateTime? GuncellemeTarihi { get; set; }
+    public string AlisTuru { get; set; } = "Normal";
+    public string HurdaSahibiAdi { get; set; } = string.Empty;
+    public string HurdaSahibiKimlikNo { get; set; } = string.Empty;
+    public string HurdaSahibiTelefon { get; set; } = string.Empty;
 }
 
 public sealed class AlisKalemSatir

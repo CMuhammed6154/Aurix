@@ -37,6 +37,54 @@ public class AuthController : ControllerBase
         return hata is null ? Ok(new { Mesaj = "Parola değiştirildi." }) : BadRequest(new { Mesaj = hata });
     }
 
+    public sealed class SifremiUnuttumIstek
+    {
+        public string AltAlanAdi { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+    }
+
+    public sealed class SifreSifirlaIstek
+    {
+        public string AltAlanAdi { get; set; } = string.Empty;
+        public string Token { get; set; } = string.Empty;
+        public string YeniSifre { get; set; } = string.Empty;
+    }
+
+    /// <summary>Şifre sıfırlama bağlantısı e-posta ile gönderilir; kullanıcı var mı bilgisi sızdırılmaz.</summary>
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingAyarlari.KimlikGirisPolicy)]
+    [HttpPost("sifremi-unuttum")]
+    public async Task<ActionResult> SifremiUnuttum(
+        [FromBody] SifremiUnuttumIstek istek,
+        [FromServices] IFirmaSifreSifirlamaServisi sifirlama,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(istek.Email) || string.IsNullOrWhiteSpace(istek.AltAlanAdi))
+        {
+            return BadRequest("E-posta ve alt alan adı zorunludur.");
+        }
+
+        await sifirlama.TalepEtAsync(istek.AltAlanAdi, istek.Email, ct);
+        return Ok(new { Mesaj = "Bu e-posta ile kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderildi." });
+    }
+
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingAyarlari.KimlikGirisPolicy)]
+    [HttpPost("sifre-sifirla")]
+    public async Task<ActionResult> SifreSifirla(
+        [FromBody] SifreSifirlaIstek istek,
+        [FromServices] IFirmaSifreSifirlamaServisi sifirlama,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(istek.AltAlanAdi) || string.IsNullOrWhiteSpace(istek.Token))
+        {
+            return BadRequest(new { Mesaj = "Sıfırlama bağlantısı geçersiz." });
+        }
+
+        var hata = await sifirlama.SifirlaAsync(istek.AltAlanAdi, istek.Token, istek.YeniSifre, ct);
+        return hata is null ? Ok(new { Mesaj = "Şifreniz güncellendi." }) : BadRequest(new { Mesaj = hata });
+    }
+
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitingAyarlari.KimlikGirisPolicy)]
     [HttpPost("login")]

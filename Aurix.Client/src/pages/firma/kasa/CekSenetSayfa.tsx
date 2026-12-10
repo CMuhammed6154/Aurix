@@ -15,7 +15,7 @@ import {
 import { useAuth } from '../../../auth/AuthContext'
 import { carileriGetir } from '../../../services/CariService'
 import { kasalariGetir } from '../../../services/KasaService'
-import { cekSenetDurum, cekSenetListele, cekSenetOlustur } from '../../../services/TakipService'
+import { cekSenetDurum, cekSenetListele, cekSenetOlustur, cekSenetTaksitPlaniOlustur } from '../../../services/TakipService'
 import { CEK_DURUM_ETIKET, type CekSenet } from '../../../models/Takip'
 import type { CariListe } from '../../../models/Cari'
 import type { KasaListe } from '../../../models/Kasa'
@@ -43,6 +43,34 @@ const BOS_FORM = {
   Aciklama: '',
 }
 
+const BOS_PLAN = {
+  Tur: 'Cek',
+  Yon: 'Alinan',
+  CariId: '',
+  BelgeNoOnEki: '',
+  ToplamTutar: '',
+  TaksitSayisi: '6',
+  AralikAy: '1',
+  IlkVadeTarihi: '',
+  BankaAdi: '',
+  Aciklama: '',
+}
+
+/** Sunucudaki bölme kuralının önizlemesi: kuruş aşağı yuvarlanır, kalan son taksite eklenir. */
+function planOnizleme(toplam: number, adet: number, aralik: number, ilkVade: string) {
+  if (!(toplam > 0) || adet < 2 || adet > 60 || !ilkVade) return []
+  const bir = Math.floor((toplam / adet) * 100) / 100
+  const son = Math.round((toplam - bir * (adet - 1)) * 100) / 100
+  return Array.from({ length: adet }, (_, i) => {
+    const d = new Date(`${ilkVade}T00:00:00`)
+    const gun = d.getDate()
+    d.setDate(1)
+    d.setMonth(d.getMonth() + i * aralik)
+    d.setDate(Math.min(gun, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()))
+    return { sira: i + 1, vade: d, tutar: i === adet - 1 ? son : bir }
+  })
+}
+
 /** Çek / senet portföyü: vade ve tahsil/ödeme takibi. */
 function CekSenetSayfa() {
   const toast = useToast()
@@ -55,6 +83,8 @@ function CekSenetSayfa() {
   const [yaklasan, setYaklasan] = useState(false)
   const [yeniAcik, setYeniAcik] = useState(false)
   const [form, setForm] = useState(BOS_FORM)
+  const [planAcik, setPlanAcik] = useState(false)
+  const [plan, setPlan] = useState(BOS_PLAN)
   const [cariler, setCariler] = useState<CariListe[]>([])
   const [kasalar, setKasalar] = useState<KasaListe[]>([])
   const [islem, setIslem] = useState<{ kayit: CekSenet; durum: string } | null>(null)
@@ -116,6 +146,38 @@ function CekSenetSayfa() {
       await yukle()
     } catch (e) {
       toast.hata(e instanceof Error ? e.message : 'Kaydedilemedi.')
+    } finally {
+      setIslemde(false)
+    }
+  }
+
+  const planToplam = Number(plan.ToplamTutar.replace(',', '.'))
+  const planSatirlari = planOnizleme(planToplam, Number(plan.TaksitSayisi), Number(plan.AralikAy) || 1, plan.IlkVadeTarihi)
+
+  async function planKaydet() {
+    if (!Number.isFinite(planToplam) || planToplam <= 0) return toast.hata('Toplam tutar sıfırdan büyük olmalıdır.')
+    if (!plan.IlkVadeTarihi) return toast.hata('İlk vade tarihi zorunludur.')
+    if (planSatirlari.length === 0) return toast.hata('Taksit sayısı 2 ile 60 arasında olmalıdır.')
+    setIslemde(true)
+    try {
+      const olusan = await cekSenetTaksitPlaniOlustur({
+        Tur: plan.Tur,
+        Yon: plan.Yon,
+        BelgeNoOnEki: plan.BelgeNoOnEki,
+        CariId: plan.CariId ? Number(plan.CariId) : null,
+        ToplamTutar: planToplam,
+        TaksitSayisi: Number(plan.TaksitSayisi),
+        IlkVadeTarihi: plan.IlkVadeTarihi,
+        AralikAy: Number(plan.AralikAy) || 1,
+        BankaAdi: plan.BankaAdi,
+        Aciklama: plan.Aciklama,
+      })
+      toast.basari(`${olusan.length} taksitlik plan oluşturuldu.`)
+      setPlanAcik(false)
+      setPlan(BOS_PLAN)
+      await yukle()
+    } catch (e) {
+      toast.hata(e instanceof Error ? e.message : 'Plan oluşturulamadı.')
     } finally {
       setIslemde(false)
     }
@@ -193,6 +255,9 @@ function CekSenetSayfa() {
             }
           >
             Excel'e Aktar
+          </Button>
+          <Button variant="outline" onClick={() => setPlanAcik(true)}>
+            Taksit Planı
           </Button>
           <Button variant="primary" onClick={() => setYeniAcik(true)}>
             Yeni Çek / Senet
@@ -302,6 +367,83 @@ function CekSenetSayfa() {
             <Textarea id="csAciklama" value={form.Aciklama} onChange={(e) => setForm({ ...form, Aciklama: e.target.value })} />
           </FormField>
         </div>
+      </Dialog>
+
+      <Dialog
+        acik={planAcik}
+        onKapat={() => setPlanAcik(false)}
+        baslik="Çek / senet taksit planı"
+        boyut="lg"
+        onKaydet={() => void planKaydet()}
+        kaydetMetin="Planı oluştur"
+        kaydediliyorMu={islemde}
+      >
+        <div className="ax-form-grid">
+          <FormField label="Tür" htmlFor="tpTur">
+            <Select
+              id="tpTur"
+              value={plan.Tur}
+              onChange={(e) => setPlan({ ...plan, Tur: e.target.value })}
+              options={[
+                { value: 'Cek', label: 'Çek' },
+                { value: 'Senet', label: 'Senet' },
+              ]}
+            />
+          </FormField>
+          <FormField label="Yön" htmlFor="tpYon">
+            <Select
+              id="tpYon"
+              value={plan.Yon}
+              onChange={(e) => setPlan({ ...plan, Yon: e.target.value })}
+              options={[
+                { value: 'Alinan', label: 'Alınan (müşteriden)' },
+                { value: 'Verilen', label: 'Verilen (tedarikçiye)' },
+              ]}
+            />
+          </FormField>
+          <FormField label="Cari" htmlFor="tpCari">
+            <Select
+              id="tpCari"
+              aranabilirMi
+              placeholder="Cari seçin"
+              value={plan.CariId}
+              onChange={(e) => setPlan({ ...plan, CariId: e.target.value })}
+              options={cariler.map((c) => ({ value: String(c.Id), label: c.GorunenAd }))}
+            />
+          </FormField>
+          <FormField label="Belge no ön eki" htmlFor="tpNo">
+            <Input id="tpNo" value={plan.BelgeNoOnEki} onChange={(e) => setPlan({ ...plan, BelgeNoOnEki: e.target.value })} />
+          </FormField>
+          <FormField label="Toplam tutar (TRY)" htmlFor="tpToplam" zorunluMu>
+            <Input id="tpToplam" inputMode="decimal" value={plan.ToplamTutar} onChange={(e) => setPlan({ ...plan, ToplamTutar: e.target.value })} />
+          </FormField>
+          <FormField label="Taksit sayısı" htmlFor="tpAdet" zorunluMu>
+            <Input id="tpAdet" inputMode="numeric" value={plan.TaksitSayisi} onChange={(e) => setPlan({ ...plan, TaksitSayisi: e.target.value })} />
+          </FormField>
+          <FormField label="İlk vade tarihi" htmlFor="tpVade" zorunluMu>
+            <Input id="tpVade" type="date" value={plan.IlkVadeTarihi} onChange={(e) => setPlan({ ...plan, IlkVadeTarihi: e.target.value })} />
+          </FormField>
+          <FormField label="Aralık (ay)" htmlFor="tpAralik">
+            <Input id="tpAralik" inputMode="numeric" value={plan.AralikAy} onChange={(e) => setPlan({ ...plan, AralikAy: e.target.value })} />
+          </FormField>
+          <FormField label="Banka" htmlFor="tpBanka">
+            <Input id="tpBanka" value={plan.BankaAdi} onChange={(e) => setPlan({ ...plan, BankaAdi: e.target.value })} />
+          </FormField>
+          <FormField label="Açıklama" htmlFor="tpAciklama">
+            <Input id="tpAciklama" value={plan.Aciklama} onChange={(e) => setPlan({ ...plan, Aciklama: e.target.value })} />
+          </FormField>
+        </div>
+        {planSatirlari.length > 0 ? (
+          <Table
+            kolonlar={[
+              { id: 'sira', baslik: 'Taksit', hucre: (r: (typeof planSatirlari)[number]) => `${r.sira}/${planSatirlari.length}` },
+              { id: 'vade', baslik: 'Vade', hucre: (r) => r.vade.toLocaleDateString('tr-TR') },
+              { id: 'tutar', baslik: 'Tutar', hucre: (r) => para(r.tutar, 'TRY') },
+            ]}
+            veriler={planSatirlari}
+            anahtar={(r) => r.sira}
+          />
+        ) : null}
       </Dialog>
 
       <Dialog

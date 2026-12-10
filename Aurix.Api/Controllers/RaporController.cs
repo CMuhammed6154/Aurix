@@ -31,6 +31,17 @@ public sealed class RaporController : ControllerBase
     public async Task<ActionResult<RaporOzetDto>> Ozet(CancellationToken iptalToken = default) =>
         Ok(await _servis.OzetGetirAsync(iptalToken));
 
+    /// <summary>Eşik tutarı aşan alış/satış işlemleri (MASAK incelemesi için).</summary>
+    [HttpGet("masak")]
+    [FirmaYetkiGerekli(YetkiKodlari.Rapor.Goruntule)]
+    public async Task<ActionResult<MasakRaporSonucDto>> Masak(
+        [FromServices] IMasakRaporServisi masak,
+        [FromQuery] DateTime? baslangic = null,
+        [FromQuery] DateTime? bitis = null,
+        [FromQuery] decimal esik = 0,
+        CancellationToken iptalToken = default) =>
+        Ok(await masak.GetirAsync(baslangic, bitis, esik, iptalToken));
+
     [HttpGet("satis")]
     [FirmaYetkiGerekli(YetkiKodlari.Rapor.Goruntule, YetkiKodlari.Rapor.Satis)]
     public async Task<ActionResult<RaporBelgeSonucDto>> Satis(

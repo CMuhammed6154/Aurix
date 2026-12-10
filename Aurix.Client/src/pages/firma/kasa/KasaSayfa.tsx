@@ -18,6 +18,7 @@ import {
   kasalariGetir,
   kasaTransferYap,
 } from '../../../services/KasaService'
+import { csvIndir } from '../../../utils/csvDisaAktar'
 import { YetkiKodlari, firmaYoneticiMi } from '../../../utils/yetkiYardimcisi'
 
 function bugun(): string {
@@ -288,6 +289,34 @@ function KasaSayfa() {
           <p>Şube kasaları, bakiye, hareket ve transfer işlemleri.</p>
         </div>
         <div className="ax-urun-sayfa__aksiyonlar">
+          <Button
+            variant="outline"
+            disabled={k.sekme === 'kasalar' ? k.liste.length === 0 : k.hareketler.length === 0}
+            onClick={() =>
+              k.sekme === 'kasalar'
+                ? csvIndir('kasalar', [
+                    { baslik: 'Kasa', deger: (x) => x.KasaAdi },
+                    { baslik: 'Kod', deger: (x) => x.KasaKodu },
+                    { baslik: 'Şube', deger: (x) => x.SubeAdi },
+                    { baslik: 'Para Birimi', deger: (x) => x.ParaBirimi },
+                    { baslik: 'Bakiye', deger: (x) => x.Bakiye },
+                    { baslik: 'Durum', deger: (x) => (x.AktifMi ? 'Aktif' : 'Pasif') },
+                  ], k.liste)
+                : csvIndir('kasa-hareketleri', [
+                    { baslik: 'Tarih', deger: (x) => x.HareketTarihi?.slice(0, 10) },
+                    { baslik: 'Kasa', deger: (x) => x.KasaAdi },
+                    { baslik: 'Tip', deger: (x) => x.HareketTipi },
+                    { baslik: 'Cari', deger: (x) => x.CariAdi },
+                    { baslik: 'Tutar', deger: (x) => x.Tutar },
+                    { baslik: 'Para Birimi', deger: (x) => x.ParaBirimi },
+                    { baslik: 'Önceki Bakiye', deger: (x) => x.OncekiBakiye },
+                    { baslik: 'Sonraki Bakiye', deger: (x) => x.SonrakiBakiye },
+                    { baslik: 'Açıklama', deger: (x) => x.Aciklama },
+                  ], k.hareketler)
+            }
+          >
+            Excel'e Aktar
+          </Button>
           {ekleGoster ? (
             <Button variant="primary" onClick={yeniAc}>
               Yeni Kasa

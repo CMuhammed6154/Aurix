@@ -88,6 +88,13 @@ public interface IStokRepository : IFirmaDbRepository<Stok>
         string hareketTipi,
         CancellationToken iptalToken = default);
 
+    /// <summary>Ürünün kritik stok eşiğini ayarlar (null = eşiği kaldırır). Ürün yoksa false döner.</summary>
+    Task<bool> KritikEsikGuncelleAsync(
+        int firmaId,
+        int urunId,
+        decimal? kritikStokMiktari,
+        CancellationToken iptalToken = default);
+
     Task<IReadOnlyList<StokListeSatir>> UrunSubeBakiyeleriAsync(
         int firmaId,
         IReadOnlyList<int> yetkiliSubeIdleri,
@@ -107,6 +114,8 @@ public sealed class StokListeSatir
     public decimal? Gram { get; set; }
     public decimal? HasGram { get; set; }
     public decimal BirimMaliyet { get; set; }
+    /// <summary>Ürün kartındaki kritik stok eşiği (null = tanımsız).</summary>
+    public decimal? KritikStokMiktari { get; set; }
 }
 
 public sealed class StokDetaySatir

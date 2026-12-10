@@ -69,6 +69,19 @@ public sealed class StokController : ControllerBase
         return kayit is null ? NotFound() : Ok(kayit);
     }
 
+    /// <summary>Ürünün kritik stok eşiğini ayarlar; boş değer eşiği kaldırır.</summary>
+    [HttpPut("urun/{urunId:int}/kritik-esik")]
+    [FirmaYetkiGerekli(YetkiKodlari.Stok.Giris, YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Ekle)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> KritikEsikAyarla(
+        int urunId,
+        [FromBody] KritikEsikGuncelleDto dto,
+        CancellationToken iptalToken = default)
+    {
+        await _servis.KritikEsikAyarlaAsync(urunId, dto.KritikStokMiktari, iptalToken);
+        return NoContent();
+    }
+
     [HttpGet("{id:int}")]
     [FirmaYetkiGerekli(YetkiKodlari.Stok.Goruntule)]
     [ProducesResponseType(typeof(StokDto), StatusCodes.Status200OK)]

@@ -22,6 +22,8 @@ export type AlisListe = {
   ParaBirimi: string
   Durum: string
   OlusturanKullaniciId: number
+  AlisTuru?: string
+  HurdaSahibiAdi?: string
 }
 
 export type AlisKalem = {
@@ -86,6 +88,10 @@ export type Alis = {
   OlusturanKullaniciId: number
   OlusturmaTarihi: string
   GuncellemeTarihi?: string | null
+  AlisTuru?: string
+  HurdaSahibiAdi?: string
+  HurdaSahibiKimlikNo?: string
+  HurdaSahibiTelefon?: string
   Kalemler: AlisKalem[]
   Odemeler: AlisOdeme[]
 }
@@ -121,12 +127,20 @@ export type AlisOlustur = {
   IndirimTutari: number
   Aciklama?: string | null
   Tamamla: boolean
+  /** Normal (varsayılan) | Hurda. */
+  AlisTuru?: string
+  HurdaSahibiAdi?: string | null
+  HurdaSahibiKimlikNo?: string | null
+  HurdaSahibiTelefon?: string | null
   Kalemler: AlisKalemOlustur[]
   Odemeler: AlisOdemeOlustur[]
 }
 
 export type AlisGuncelle = {
   CariId?: number | null
+  HurdaSahibiAdi?: string | null
+  HurdaSahibiKimlikNo?: string | null
+  HurdaSahibiTelefon?: string | null
   AlisTarihi: string
   IndirimTutari: number
   Aciklama?: string | null

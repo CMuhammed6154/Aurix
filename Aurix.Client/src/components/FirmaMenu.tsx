@@ -48,6 +48,7 @@ const menuOgeleri: MenuOgesi[] = [
       { yol: '/firma/raporlar/cari', etiket: 'Cari Raporu' },
       { yol: '/firma/raporlar/urun', etiket: 'Ürün Raporu' },
       { yol: '/firma/raporlar/tamir', etiket: 'Tamir Raporu' },
+      { yol: '/firma/raporlar/masak', etiket: 'MASAK Raporu' },
     ],
   },
   {

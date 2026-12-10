@@ -9,7 +9,15 @@ public sealed class AlisOlusturDtoValidator : AbstractValidator<AlisOlusturDto>
     public AlisOlusturDtoValidator()
     {
         RuleFor(x => x.SubeId).GreaterThan(0).WithMessage("Şube zorunludur.");
-        RuleFor(x => x.CariId).NotNull().GreaterThan(0).WithMessage("Tedarikçi zorunludur.");
+        RuleFor(x => x.CariId).NotNull().GreaterThan(0).WithMessage("Tedarikçi zorunludur.")
+            .When(x => x.AlisTuru != "Hurda");
+        RuleFor(x => x.HurdaSahibiAdi).NotEmpty().WithMessage("Müşteri adı soyadı zorunludur.")
+            .When(x => x.AlisTuru == "Hurda");
+        RuleFor(x => x.HurdaSahibiKimlikNo).NotEmpty().WithMessage("Kimlik no zorunludur.")
+            .When(x => x.AlisTuru == "Hurda");
+        RuleFor(x => x.HurdaSahibiAdi).MaximumLength(150);
+        RuleFor(x => x.HurdaSahibiKimlikNo).MaximumLength(20);
+        RuleFor(x => x.HurdaSahibiTelefon).MaximumLength(30);
         RuleFor(x => x.AlisTarihi).NotEmpty().WithMessage("Alış tarihi zorunludur.");
         RuleFor(x => x.ParaBirimi).Must(AlisParaBirimleri.GecerliMi)
             .WithMessage("Para birimi geçersiz.");
@@ -27,7 +35,12 @@ public sealed class AlisGuncelleDtoValidator : AbstractValidator<AlisGuncelleDto
 {
     public AlisGuncelleDtoValidator()
     {
-        RuleFor(x => x.CariId).NotNull().GreaterThan(0).WithMessage("Tedarikçi zorunludur.");
+        // Hurda belgesinde (HurdaSahibiAdi dolu) cari opsiyoneldir; kesin kural serviste uygulanır.
+        RuleFor(x => x.CariId).NotNull().GreaterThan(0).WithMessage("Tedarikçi zorunludur.")
+            .When(x => string.IsNullOrWhiteSpace(x.HurdaSahibiAdi));
+        RuleFor(x => x.HurdaSahibiAdi).MaximumLength(150);
+        RuleFor(x => x.HurdaSahibiKimlikNo).MaximumLength(20);
+        RuleFor(x => x.HurdaSahibiTelefon).MaximumLength(30);
         RuleFor(x => x.AlisTarihi).NotEmpty().WithMessage("Alış tarihi zorunludur.");
         RuleFor(x => x.IndirimTutari).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Aciklama).MaximumLength(2000);

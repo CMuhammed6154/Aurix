@@ -1,4 +1,4 @@
--- ============================================================
+﻿-- ============================================================
 -- Aurix — Tek şema dosyası (manuel / referans)
 --
 -- Klasör: sql/aurix_sema.sql  (yalnız bu dosya)
@@ -1757,6 +1757,76 @@ CREATE TABLE IF NOT EXISTS "StokSayimKalem"
     CONSTRAINT "CK_StokSayimKalem_Sayilan" CHECK ("SayilanMiktar" IS NULL OR "SayilanMiktar" >= 0)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_StokSayimKalem_Sayim_Urun" ON "StokSayimKalem" ("SayimId", "UrunId");
+
+-- Hurda alış akışı (eşdeğer: 105_AlisHurdaAkisi)
+ALTER TABLE "Alis" ADD COLUMN IF NOT EXISTS "AlisTuru" VARCHAR(20) NOT NULL DEFAULT 'Normal';
+ALTER TABLE "Alis" ADD COLUMN IF NOT EXISTS "HurdaSahibiAdi" VARCHAR(150) NOT NULL DEFAULT '';
+ALTER TABLE "Alis" ADD COLUMN IF NOT EXISTS "HurdaSahibiKimlikNo" VARCHAR(20) NOT NULL DEFAULT '';
+ALTER TABLE "Alis" ADD COLUMN IF NOT EXISTS "HurdaSahibiTelefon" VARCHAR(30) NOT NULL DEFAULT '';
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'CK_Alis_AlisTuru') THEN
+        ALTER TABLE "Alis" ADD CONSTRAINT "CK_Alis_AlisTuru" CHECK ("AlisTuru" IN ('Normal', 'Hurda'));
+    END IF;
+END $$;
+CREATE INDEX IF NOT EXISTS "IX_Alis_FirmaId_AlisTuru" ON "Alis" ("FirmaId", "AlisTuru");
+
+-- Ürün kritik stok eşiği (eşdeğer: 106_UrunKritikStokMiktari)
+ALTER TABLE "Urun" ADD COLUMN IF NOT EXISTS "KritikStokMiktari" NUMERIC(18, 4) NULL;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'CK_Urun_KritikStokMiktari') THEN
+        ALTER TABLE "Urun" ADD CONSTRAINT "CK_Urun_KritikStokMiktari"
+            CHECK ("KritikStokMiktari" IS NULL OR "KritikStokMiktari" >= 0);
+    END IF;
+END $$;
+
+-- Gider pusulası (eşdeğer: 107_GiderPusulasi)
+CREATE TABLE IF NOT EXISTS "GiderPusulasi"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "BelgeNo" VARCHAR(20) NOT NULL DEFAULT '',
+    "Tarih" DATE NOT NULL DEFAULT CURRENT_DATE,
+    "SahisAdi" VARCHAR(150) NOT NULL,
+    "TcKimlikNo" VARCHAR(11) NOT NULL,
+    "Adres" VARCHAR(300) NOT NULL DEFAULT '',
+    "Telefon" VARCHAR(30) NOT NULL DEFAULT '',
+    "MalHizmet" VARCHAR(300) NOT NULL,
+    "BrutTutar" NUMERIC(18, 2) NOT NULL,
+    "StopajOrani" NUMERIC(5, 2) NOT NULL DEFAULT 0,
+    "StopajTutari" NUMERIC(18, 2) NOT NULL DEFAULT 0,
+    "NetTutar" NUMERIC(18, 2) NOT NULL,
+    "ParaBirimi" VARCHAR(10) NOT NULL DEFAULT 'TRY',
+    "KasaId" INTEGER NULL,
+    "Durum" VARCHAR(20) NOT NULL DEFAULT 'Aktif',
+    "Aciklama" VARCHAR(500) NOT NULL DEFAULT '',
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_GiderPusulasi_Sube" FOREIGN KEY ("SubeId") REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "CK_GiderPusulasi_Tutar" CHECK ("BrutTutar" > 0 AND "StopajTutari" >= 0 AND "NetTutar" >= 0),
+    CONSTRAINT "CK_GiderPusulasi_Durum" CHECK ("Durum" IN ('Aktif', 'Iptal'))
+);
+CREATE INDEX IF NOT EXISTS "IX_GiderPusulasi_FirmaId_Tarih" ON "GiderPusulasi" ("FirmaId", "Tarih");
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_GiderPusulasi_FirmaId_BelgeNo"
+    ON "GiderPusulasi" ("FirmaId", "BelgeNo") WHERE "BelgeNo" <> '';
+
+-- Şifre sıfırlama token'ları (eşdeğer: 108_SifreSifirlamaToken)
+CREATE TABLE IF NOT EXISTS "SifreSifirlamaToken"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "KullaniciId" INTEGER NOT NULL,
+    "TokenHash" VARCHAR(64) NOT NULL,
+    "SonKullanmaTarihi" TIMESTAMP NOT NULL,
+    "KullanildiMi" BOOLEAN NOT NULL DEFAULT FALSE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_SifreSifirlamaToken_Kullanici" FOREIGN KEY ("KullaniciId")
+        REFERENCES "Kullanici" ("Id") ON DELETE CASCADE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_SifreSifirlamaToken_TokenHash" ON "SifreSifirlamaToken" ("TokenHash");
+CREATE INDEX IF NOT EXISTS "IX_SifreSifirlamaToken_KullaniciId" ON "SifreSifirlamaToken" ("KullaniciId");
 
 
 

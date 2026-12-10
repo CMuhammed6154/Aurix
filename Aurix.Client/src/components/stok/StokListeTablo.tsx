@@ -25,6 +25,8 @@ type Props = {
   girisGoster: boolean
   cikisGoster: boolean
   transferGoster: boolean
+  esikGoster: boolean
+  onKritikEsik: (satir: StokListe) => void
   onArama: (v: string) => void
   onSube: (v: number | '') => void
   onUrun: (v: number | '') => void
@@ -67,6 +69,8 @@ function StokListeTablo(props: Props) {
     girisGoster,
     cikisGoster,
     transferGoster,
+    esikGoster,
+    onKritikEsik,
     onGiris,
     onCikis,
     onTransfer,
@@ -105,7 +109,18 @@ function StokListeTablo(props: Props) {
       ),
     },
     { id: 'sube', baslik: 'Şube', hucre: (s) => s.SubeAdi || '—' },
-    { id: 'miktar', baslik: 'Miktar', hucre: (s) => sayi(s.Miktar) },
+    {
+      id: 'miktar',
+      baslik: 'Miktar',
+      hucre: (s) => {
+        const esik = s.KritikStokMiktari
+        if (esik == null) return sayi(s.Miktar)
+        if (s.Miktar <= 0) return <Badge variant="danger">{sayi(s.Miktar)} · tükendi</Badge>
+        if (s.Miktar <= esik) return <Badge variant="warning">{sayi(s.Miktar)} · kritik</Badge>
+        return sayi(s.Miktar)
+      },
+    },
+    { id: 'esik', baslik: 'Kritik Eşik', hucre: (s) => sayi(s.KritikStokMiktari), gizle: 'sm' },
     { id: 'gram', baslik: 'Gram', hucre: (s) => sayi(s.Gram), gizle: 'sm' },
     { id: 'has', baslik: 'Has Gram', hucre: (s) => sayi(s.HasGram), gizle: 'sm' },
     { id: 'birimMaliyet', baslik: 'Birim Maliyet', hucre: (s) => para(s.BirimMaliyet), gizle: 'md' },
@@ -172,7 +187,7 @@ function StokListeTablo(props: Props) {
         bosBaslik="Stok bakiyesi yok"
         bosAciklama="Manuel stok girişi veya transfer ile bakiye oluşturabilirsiniz."
         satirAksiyon={
-          girisGoster || cikisGoster || transferGoster
+          girisGoster || cikisGoster || transferGoster || esikGoster
             ? (s) => {
                 const ogeler: DropdownItem[] = []
                 if (girisGoster) {
@@ -183,6 +198,9 @@ function StokListeTablo(props: Props) {
                 }
                 if (transferGoster) {
                   ogeler.push({ id: 'transfer', label: 'Şube transferi', onClick: () => onTransfer(s) })
+                }
+                if (esikGoster) {
+                  ogeler.push({ id: 'esik', label: 'Kritik stok eşiği', onClick: () => onKritikEsik(s) })
                 }
                 return <Dropdown ikonMu hizalama="right" ariaLabel="İşlemler" ogeler={ogeler} />
               }

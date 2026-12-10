@@ -1,4 +1,4 @@
-using Aurix.Application.Interfaces;
+﻿using Aurix.Application.Interfaces;
 using Aurix.Domain.Entities;
 using Aurix.Domain.ValueObjects;
 using Aurix.Infrastructure.FirmaDatabase.Transaction;
@@ -87,7 +87,7 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
             $"""
             SELECT s."Id", s."UrunId", u."UrunNo", u."UrunAdi",
                    s."SubeId", sub."SubeAdi",
-                   s."Miktar", s."Gram", s."HasGram", s."BirimMaliyet"
+                   s."Miktar", s."Gram", s."HasGram", s."BirimMaliyet", u."KritikStokMiktari"
             FROM "Stok" s
             INNER JOIN "Urun" u ON u."Id" = s."UrunId" AND u."FirmaId" = s."FirmaId"
             LEFT JOIN "Subeler" sub ON sub."Id" = s."SubeId"
@@ -510,6 +510,24 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
             iptalToken);
     }
 
+    public async Task<bool> KritikEsikGuncelleAsync(
+        int firmaId,
+        int urunId,
+        decimal? kritikStokMiktari,
+        CancellationToken iptalToken = default)
+    {
+        FirmaIdDogrula(firmaId);
+        await using var oturum = await OturumAcAsync(iptalToken);
+        var etkilenen = await oturum.YurutAsync(
+            """
+            UPDATE "Urun" SET "KritikStokMiktari" = @kritikStokMiktari
+            WHERE "Id" = @urunId AND "FirmaId" = @firmaId
+            """,
+            new { firmaId, urunId, kritikStokMiktari },
+            iptalToken);
+        return etkilenen > 0;
+    }
+
     public async Task<IReadOnlyList<StokListeSatir>> UrunSubeBakiyeleriAsync(
         int firmaId,
         IReadOnlyList<int> yetkiliSubeIdleri,
@@ -533,7 +551,7 @@ public sealed class StokRepository : FirmaDbRepositoryTemeli, IStokRepository
             """
             SELECT s."Id", s."UrunId", u."UrunNo", u."UrunAdi",
                    s."SubeId", sub."SubeAdi",
-                   s."Miktar", s."Gram", s."HasGram", s."BirimMaliyet"
+                   s."Miktar", s."Gram", s."HasGram", s."BirimMaliyet", u."KritikStokMiktari"
             FROM "Stok" s
             INNER JOIN "Urun" u ON u."Id" = s."UrunId" AND u."FirmaId" = s."FirmaId"
             LEFT JOIN "Subeler" sub ON sub."Id" = s."SubeId"
