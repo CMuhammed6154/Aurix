@@ -5,11 +5,11 @@ import { useAuth } from '../auth/AuthContext'
 import { Button, FormField, Input } from '../components/ui'
 import type { FirmaOturum } from '../models/FirmaOturum'
 import { firmaGirisYap } from '../services/FirmaAuthService'
-import { altAlanAdiAl } from '../utils/altAlanAdi'
+import { altAlanAdiAl, loginYoluOlustur, yoldanAltAlanAl } from '../utils/altAlanAdi'
 
 function Login() {
   const navigate = useNavigate()
-  const { girisYapildi, oturumuAyarla } = useAuth()
+  const { girisYapildi, oturum, oturumuAyarla } = useAuth()
   const [email, setEmail] = useState('')
   const [sifre, setSifre] = useState('')
   const [hata, setHata] = useState('')
@@ -27,7 +27,14 @@ function Login() {
     }
   }, [])
 
-  if (girisYapildi) {
+  // Eski bağlantı /login?altAlanAdi=colak → /colak (yeni biçime yönlendir)
+  if (!yoldanAltAlanAl() && altAlanBilgi.deger && window.location.search.includes('altAlanAdi=')) {
+    return <Navigate to={loginYoluOlustur(altAlanBilgi.deger)} replace />
+  }
+
+  // Başka bir firmanın oturumu açıkken farklı firma girişine gidildiyse yeniden giriş istenir (izolasyon).
+  const farkliFirma = Boolean(altAlanBilgi.deger && oturum?.AltAlanAdi && oturum.AltAlanAdi !== altAlanBilgi.deger)
+  if (girisYapildi && !farkliFirma) {
     return <Navigate to="/firma/dashboard" replace />
   }
 
@@ -140,7 +147,7 @@ function Login() {
           Giriş Yap
         </Button>
         <p className="aciklama">
-          <Link to="/sifremi-unuttum">Şifremi unuttum</Link>
+          <Link to={altAlanBilgi.deger ? `/sifremi-unuttum?altAlanAdi=${encodeURIComponent(altAlanBilgi.deger)}` : '/sifremi-unuttum'}>Şifremi unuttum</Link>
         </p>
       </form>
       )}

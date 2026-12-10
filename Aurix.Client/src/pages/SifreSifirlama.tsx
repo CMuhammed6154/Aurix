@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button, FormField, Input } from '../components/ui'
 import { API_TABAN_ADRESI } from '../services/apiAyarlari'
-import { altAlanAdiAl } from '../utils/altAlanAdi'
+import { altAlanAdiAl, loginYoluOlustur } from '../utils/altAlanAdi'
 
 async function mesajOku(yanit: Response, varsayilan: string): Promise<string> {
   try {
@@ -80,7 +80,7 @@ export function SifremiUnuttum() {
           Bağlantı gönder
         </Button>
         <p className="aciklama">
-          <Link to="/login">Girişe dön</Link>
+          <Link to={loginYoluOlustur(altAlan)}>Girişe dön</Link>
         </p>
       </form>
     </div>
@@ -121,7 +121,7 @@ export function SifreSifirla() {
         {tamam ? (
           <>
             <p className="aciklama">Şifreniz güncellendi. Yeni şifrenizle giriş yapabilirsiniz.</p>
-            <Link to="/login">Girişe git</Link>
+            <Link to={loginYoluOlustur(altAlan)}>Girişe git</Link>
           </>
         ) : !token || !altAlan ? (
           <div className="hata">Sıfırlama bağlantısı geçersiz. Lütfen yeni bir bağlantı isteyin.</div>

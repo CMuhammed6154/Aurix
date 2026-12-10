@@ -158,6 +158,8 @@ export function ClientRotalari() {
         </Route>
       </Route>
       <Route path="/dashboard" element={<Navigate to="/firma/dashboard" replace />} />
+      {/* Firma girişi: https://aurixtr.com/{firmaKodu} */}
+      <Route path="/:altAlan" element={<Login />} />
       <Route
         path="*"
         element={
