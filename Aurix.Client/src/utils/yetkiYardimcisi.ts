@@ -64,89 +64,22 @@ export function yetkiEsdegerleri(kod: string): string[] {
     ) {
       sonuc.add('Rapor.Goruntule')
       sonuc.add('RAPOR_GORUNTULE')
-    } else if (
-      [
-        'Ekle',
-        'Guncelle',
-        'Sil',
-        'Hareket',
-        'Giris',
-        'Cikis',
-        'Transfer',
-        'Olustur',
-        'Iptal',
-        'PasifYap',
-        'HareketGoruntule',
-        'HareketEkle',
-        'HareketDuzenle',
-        'DurumGuncelle',
-        'TeslimEt',
-        'GecmisGoruntule',
-      ].includes(aksiyon)
-    ) {
+    } else if (aksiyon.includes('.')) {
+      // Alt sayfa kodu (örn. Kasa.Masraf.Ekle): yalnızca kendisi geçerlidir.
+    } else if (['Ekle', 'Guncelle', 'Sil'].includes(aksiyon)) {
+      // Ekle / Güncelle / Sil birbirinin yerine geçmez; yalnızca birleşik eski _DUZENLE kodu kabul edilir.
+      sonuc.add(`${sayfa}_DUZENLE`)
+    } else if (['Hareket', 'Giris', 'Cikis', 'Transfer', 'Olustur', 'HareketEkle'].includes(aksiyon)) {
       sonuc.add(`${sayfa}_DUZENLE`)
       sonuc.add(`${modul}.Ekle`)
+    } else if (['PasifYap', 'DurumGuncelle', 'TeslimEt', 'Iptal', 'HareketDuzenle'].includes(aksiyon)) {
+      sonuc.add(`${sayfa}_DUZENLE`)
       sonuc.add(`${modul}.Guncelle`)
-      sonuc.add(`${modul}.Sil`)
-      if (modul === 'Stok') {
-        sonuc.add('Stok.Hareket')
-        sonuc.add('Stok.Giris')
-        sonuc.add('Stok.Cikis')
-        sonuc.add('Stok.Transfer')
-      }
-      if (modul === 'Kasa') {
-        sonuc.add('Kasa.Hareket')
-        sonuc.add('Kasa.Transfer')
-        sonuc.add('Kasa.HareketGoruntule')
-        if (aksiyon === 'HareketGoruntule') {
-          sonuc.add('Kasa.Goruntule')
-          sonuc.add(`${sayfa}_GORUNTULE`)
-        }
-      }
-      if (modul === 'Banka') {
-        sonuc.add('Banka.Hareket')
-        sonuc.add('Banka.Transfer')
-        sonuc.add('Banka.HareketGoruntule')
-        if (aksiyon === 'HareketGoruntule') {
-          sonuc.add('Banka.Goruntule')
-          sonuc.add(`${sayfa}_GORUNTULE`)
-        }
-      }
-      if (modul === 'Kur') {
-        sonuc.add('Kur.GecmisGoruntule')
-        if (aksiyon === 'GecmisGoruntule') {
-          sonuc.add('Kur.Goruntule')
-          sonuc.add(`${sayfa}_GORUNTULE`)
-        }
-      }
-      if (modul === 'Cari') {
-        sonuc.add('Cari.PasifYap')
-        sonuc.add('Cari.HareketGoruntule')
-        sonuc.add('Cari.HareketEkle')
-        sonuc.add('Cari.HareketDuzenle')
-        if (aksiyon === 'HareketGoruntule') {
-          sonuc.add('Cari.Goruntule')
-          sonuc.add(`${sayfa}_GORUNTULE`)
-        }
-      }
-      if (modul === 'Urun') {
-        sonuc.add('Urun.PasifYap')
-      }
-      if (modul === 'Tamir') {
-        sonuc.add('Tamir.DurumGuncelle')
-        sonuc.add('Tamir.TeslimEt')
-      }
-      if (modul === 'Satis' || modul === 'Alis') {
-        sonuc.add(`${modul}.Olustur`)
-        if (modul === 'Satis') {
-          sonuc.add('Satis.Iptal')
-        }
-        if (modul === 'Alis') {
-          sonuc.add('Alis.Iptal')
-        }
-      }
-    }
-  } else if (temiz.endsWith('_GORUNTULE')) {
+    } else if (['HareketGoruntule', 'GecmisGoruntule'].includes(aksiyon)) {
+      sonuc.add(`${sayfa}_DUZENLE`)
+      sonuc.add(`${modul}.Goruntule`)
+      sonuc.add(`${sayfa}_GORUNTULE`)
+    }  } else if (temiz.endsWith('_GORUNTULE')) {
     const sayfa = temiz.slice(0, -'_GORUNTULE'.length)
     sonuc.add(`${sayfaModulAdi(sayfa)}.Goruntule`)
     if (sayfa === 'KUR') {
@@ -266,6 +199,50 @@ export function sayfaErisilebilirMi(
   return yoneticiMi || sayfaGorebilirMi(yetkiler, sayfaKodu)
 }
 
+/** Rol yetki ekranında ana sayfanın altında ayrı yönetilen alt sayfalar (backend YetkiKodlari.AltSayfalar ile aynı). */
+export const AltSayfaYetkileri = {
+  CariKvkk: 'Cari.Kvkk',
+  StokSayim: 'Stok.Sayim',
+  StokKonsinye: 'Stok.Konsinye',
+  SatisHedef: 'Satis.Hedef',
+  KasaCekSenet: 'Kasa.CekSenet',
+  KasaSiparisEmanet: 'Kasa.SiparisEmanet',
+  KasaGiderPusulasi: 'Kasa.GiderPusulasi',
+  KasaMasraf: 'Kasa.Masraf',
+  KasaKarma: 'Kasa.Karma',
+  KasaDoviz: 'Kasa.Doviz',
+  KasaGunSonu: 'Kasa.GunSonu',
+  BankaHavale: 'Banka.Havale',
+} as const
+
+export type AltSayfaYetkiOnEki = (typeof AltSayfaYetkileri)[keyof typeof AltSayfaYetkileri]
+
+export type AltSayfaAksiyon = 'Goruntule' | 'Ekle' | 'Guncelle' | 'Sil'
+
+/** Alt sayfa yetkisi (örn. Kasa.Masraf.Ekle). Yalnızca tam kod geçerlidir. */
+export function altSayfaYetkiVarMi(
+  yetkiler: string[] | undefined | null,
+  onEk: string,
+  aksiyon: AltSayfaAksiyon = 'Goruntule',
+): boolean {
+  return !!yetkiler?.includes(`${onEk}.${aksiyon}`)
+}
+
+/** Ana sayfa (modül) ya da alt sayfalarından en az biri görüntülenebiliyor mu? Menüde modülü göstermek için. */
+export function modulVeyaAltSayfaGorebilirMi(
+  yetkiler: string[] | undefined | null,
+  sayfaKodu: string,
+): boolean {
+  if (sayfaGorebilirMi(yetkiler, sayfaKodu)) {
+    return true
+  }
+  const modul = sayfaModulAdi(sayfaKodu)
+  return (
+    yetkiler?.some(
+      (y) => y.startsWith(`${modul}.`) && y.endsWith('.Goruntule') && y.split('.').length === 3,
+    ) ?? false
+  )
+}
 export function yetkiVarMi(yetkiler: string[] | undefined | null, kod: string): boolean {
   if (!yetkiler || yetkiler.length === 0) {
     return false

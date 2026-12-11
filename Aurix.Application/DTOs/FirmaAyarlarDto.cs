@@ -1,4 +1,4 @@
-﻿namespace Aurix.Application.DTOs;
+namespace Aurix.Application.DTOs;
 
 public class FirmaKullaniciDto
 {
@@ -72,15 +72,24 @@ public class FirmaRolSayfaYetkiDto
     public string SayfaKodu { get; set; } = string.Empty;
     public string SayfaAdi { get; set; } = string.Empty;
     public int SiraNo { get; set; }
+    /// <summary>Alt sayfa ise bağlı olduğu ana sayfa kodu; ana sayfada null.</summary>
+    public string? UstSayfaKodu { get; set; }
     public bool GorebilirMi { get; set; }
     public bool DegistirebilirMi { get; set; }
+    public bool EkleyebilirMi { get; set; }
+    public bool GuncelleyebilirMi { get; set; }
+    public bool SilebilirMi { get; set; }
 }
 
 public class FirmaRolSayfaYetkiKalemDto
 {
     public int SayfaId { get; set; }
     public bool GorebilirMi { get; set; }
+    /// <summary>Eski istemciler için: Ekle/Güncelle/Sil verilmediyse bu değer üçüne de uygulanır.</summary>
     public bool DegistirebilirMi { get; set; }
+    public bool? EkleyebilirMi { get; set; }
+    public bool? GuncelleyebilirMi { get; set; }
+    public bool? SilebilirMi { get; set; }
 }
 
 public class FirmaRolYetkiGuncelleDto

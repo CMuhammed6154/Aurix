@@ -55,13 +55,16 @@ function RolYetkileriSayfasi() {
     }
   }, [rolId])
 
-  function degistir(
-    sayfaId: number,
-    alan: 'GorebilirMi' | 'DegistirebilirMi',
-    deger: boolean,
-  ) {
+  function degistir(sayfaId: number, degisim: Partial<FirmaRolSayfaYetki>) {
     setSayfaYetkileri((onceki) =>
-      onceki.map((s) => (s.SayfaId === sayfaId ? { ...s, [alan]: deger } : s)),
+      onceki.map((s) => {
+        if (s.SayfaId !== sayfaId) {
+          return s
+        }
+        const yeni = { ...s, ...degisim }
+        yeni.DegistirebilirMi = yeni.EkleyebilirMi || yeni.GuncelleyebilirMi || yeni.SilebilirMi
+        return yeni
+      }),
     )
   }
 
@@ -75,6 +78,9 @@ function RolYetkileriSayfasi() {
           SayfaId: s.SayfaId,
           GorebilirMi: s.GorebilirMi,
           DegistirebilirMi: s.DegistirebilirMi,
+          EkleyebilirMi: s.EkleyebilirMi,
+          GuncelleyebilirMi: s.GuncelleyebilirMi,
+          SilebilirMi: s.SilebilirMi,
         })),
       )
       setSayfaYetkileri(kayit)

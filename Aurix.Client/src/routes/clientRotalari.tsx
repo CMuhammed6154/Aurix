@@ -43,6 +43,7 @@ import HizliSatisSayfa from '../pages/firma/satis/HizliSatisSayfa'
 import SatisListe from '../pages/firma/satis/SatisListe'
 import KurSayfa from '../pages/firma/kur/KurSayfa'
 import KurYonetimSayfa from '../pages/firma/kur/KurYonetimSayfa'
+import KurTvSayfa from '../pages/firma/kur/KurTvSayfa'
 import RaporAlisSayfa from '../pages/firma/raporlar/RaporAlisSayfa'
 import RaporCariSayfa from '../pages/firma/raporlar/RaporCariSayfa'
 import RaporGenelSayfa from '../pages/firma/raporlar/RaporGenelSayfa'
@@ -74,6 +75,9 @@ export function ClientRotalari() {
       <Route path="/sifremi-unuttum" element={<SifremiUnuttum />} />
       <Route path="/sifre-sifirla" element={<SifreSifirla />} />
       <Route element={<KorumaliRoute />}>
+        <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KUR} />}>
+          <Route path="/firma/kur/tv" element={<KurTvSayfa />} />
+        </Route>
         <Route path="/firma" element={<FirmaLayout />}>
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="yetkisiz" element={<Yetkisiz />} />
@@ -83,7 +87,6 @@ export function ClientRotalari() {
             <Route path="cari" element={<CariListe />} />
             <Route path="cari/yeni" element={<CariForm />} />
             <Route path="cari/toptancilar" element={<ToptancilarSayfa />} />
-            <Route path="cari/kvkk" element={<KvkkSayfa />} />
             <Route path="cari/:id" element={<CariDetay />} />
             <Route path="cari/:id/duzenle" element={<CariForm />} />
           </Route>
@@ -102,8 +105,6 @@ export function ClientRotalari() {
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.STOK} />}>
             <Route path="stok" element={<StokSayfa />} />
-            <Route path="stok/sayim" element={<StokSayimSayfa />} />
-            <Route path="stok/konsinye" element={<KonsinyeSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.ALIS} />}>
             <Route path="alis" element={<AlisListe />} />
@@ -115,7 +116,6 @@ export function ClientRotalari() {
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.SATIS} />}>
             <Route path="satis" element={<SatisListe />} />
             <Route path="satis/hizli" element={<HizliSatisSayfa />} />
-            <Route path="satis/hedef" element={<PersonelHedefSayfa />} />
             <Route path="satis/yeni" element={<SatisFormSayfa />} />
             <Route path="satis/:id" element={<SatisDetaySayfa />} />
             <Route path="satis/:id/duzenle" element={<SatisFormSayfa />} />
@@ -123,16 +123,45 @@ export function ClientRotalari() {
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KASA} />}>
             <Route path="kasa" element={<KasaSayfa />} />
             <Route path="kasa/tahsilat" element={<TahsilatOdemeSayfa />} />
-            <Route path="kasa/cek-senet" element={<CekSenetSayfa />} />
-            <Route path="kasa/siparis-emanet" element={<SiparisEmanetSayfa />} />
-            <Route path="kasa/masraf" element={<MasrafSayfa />} />
-            <Route path="kasa/karma" element={<KarmaIslemSayfa />} />
-            <Route path="kasa/doviz" element={<DovizCevrimSayfa />} />
-            <Route path="kasa/gun-sonu" element={<GunSonuSayfa />} />
-            <Route path="kasa/gider-pusulasi" element={<GiderPusulasiSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.BANKA} />}>
             <Route path="banka" element={<BankaSayfa />} />
+          </Route>
+          {/* Alt sayfalar: ana modülden bağımsız, kendi Goruntule yetkisiyle korunur */}
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.CARI} altSayfaOnEki="Cari.Kvkk" />}>
+            <Route path="cari/kvkk" element={<KvkkSayfa />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.STOK} altSayfaOnEki="Stok.Sayim" />}>
+            <Route path="stok/sayim" element={<StokSayimSayfa />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.STOK} altSayfaOnEki="Stok.Konsinye" />}>
+            <Route path="stok/konsinye" element={<KonsinyeSayfa />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.SATIS} altSayfaOnEki="Satis.Hedef" />}>
+            <Route path="satis/hedef" element={<PersonelHedefSayfa />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KASA} altSayfaOnEki="Kasa.CekSenet" />}>
+            <Route path="kasa/cek-senet" element={<CekSenetSayfa />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KASA} altSayfaOnEki="Kasa.SiparisEmanet" />}>
+            <Route path="kasa/siparis-emanet" element={<SiparisEmanetSayfa />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KASA} altSayfaOnEki="Kasa.Masraf" />}>
+            <Route path="kasa/masraf" element={<MasrafSayfa />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KASA} altSayfaOnEki="Kasa.Karma" />}>
+            <Route path="kasa/karma" element={<KarmaIslemSayfa />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KASA} altSayfaOnEki="Kasa.Doviz" />}>
+            <Route path="kasa/doviz" element={<DovizCevrimSayfa />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KASA} altSayfaOnEki="Kasa.GunSonu" />}>
+            <Route path="kasa/gun-sonu" element={<GunSonuSayfa />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KASA} altSayfaOnEki="Kasa.GiderPusulasi" />}>
+            <Route path="kasa/gider-pusulasi" element={<GiderPusulasiSayfa />} />
+          </Route>
+          <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.BANKA} altSayfaOnEki="Banka.Havale" />}>
             <Route path="banka/havale-istekleri" element={<HavaleIstekleriSayfa />} />
           </Route>
           <Route element={<YetkiKorumaliRoute sayfaKodu={SayfaKodlari.KUR} />}>

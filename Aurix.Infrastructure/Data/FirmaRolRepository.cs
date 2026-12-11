@@ -168,14 +168,38 @@ public sealed class FirmaRolRepository : FirmaDbRepositoryTemeli, IFirmaRolRepos
         await using var oturum = await OturumAcAsync(kullanici, iptalToken);
         return await oturum.SorgulaAsync<FirmaRolSayfaYetkiDto>(
             """
-            SELECT s."Id" AS "SayfaId", s."SayfaKodu", s."SayfaAdi", s."SiraNo",
-                   COALESCE(rsy."GorebilirMi", FALSE) AS "GorebilirMi",
-                   COALESCE(rsy."DegistirebilirMi", FALSE) AS "DegistirebilirMi"
-            FROM "Sayfa" s
-            LEFT JOIN "RolSayfaYetki" rsy
-                ON rsy."SayfaId" = s."Id" AND rsy."RolId" = @rolId
-            WHERE s."AktifMi" = TRUE
-            ORDER BY s."SiraNo", s."SayfaAdi"
+            WITH efektif AS (
+                SELECT s."Id" AS "SayfaId", s."SayfaKodu", s."SayfaAdi", s."SiraNo", s."UstSayfaKodu",
+                       rsy."Id" IS NOT NULL AS "Kayitli",
+                       COALESCE(rsy."GorebilirMi", FALSE) AS "G",
+                       COALESCE(rsy."EkleyebilirMi", rsy."DegistirebilirMi", FALSE) AS "E",
+                       COALESCE(rsy."GuncelleyebilirMi", rsy."DegistirebilirMi", FALSE) AS "U",
+                       COALESCE(rsy."SilebilirMi", rsy."DegistirebilirMi", FALSE) AS "S"
+                FROM "Sayfa" s
+                LEFT JOIN "RolSayfaYetki" rsy
+                    ON rsy."SayfaId" = s."Id" AND rsy."RolId" = @rolId
+                WHERE s."AktifMi" = TRUE
+            )
+            SELECT e."SayfaId", e."SayfaKodu", e."SayfaAdi", e."SiraNo", e."UstSayfaKodu",
+                   x."G" AS "GorebilirMi",
+                   (x."E" OR x."U" OR x."S") AS "DegistirebilirMi",
+                   x."E" AS "EkleyebilirMi", x."U" AS "GuncelleyebilirMi", x."S" AS "SilebilirMi"
+            FROM efektif e
+            LEFT JOIN efektif m ON m."SayfaKodu" = e."UstSayfaKodu"
+            CROSS JOIN LATERAL (
+                -- Alt sayfa satırı hiç kaydedilmemişse (eski rol) ana sayfanın yetkisini devralır.
+                SELECT
+                    CASE WHEN inh.devral THEN COALESCE(m."G", FALSE) ELSE e."G" END AS "G",
+                    CASE WHEN inh.devral THEN COALESCE(m."E", FALSE) ELSE e."E" END AS "E",
+                    CASE WHEN inh.devral THEN COALESCE(m."U", FALSE) ELSE e."U" END AS "U",
+                    CASE WHEN inh.devral THEN COALESCE(m."S", FALSE) ELSE e."S" END AS "S"
+                FROM (
+                    SELECT e."UstSayfaKodu" IS NOT NULL AND NOT EXISTS (
+                        SELECT 1 FROM efektif k WHERE k."UstSayfaKodu" = e."UstSayfaKodu" AND k."Kayitli"
+                    ) AS devral
+                ) inh
+            ) x
+            ORDER BY e."SiraNo", e."SayfaAdi"
             """,
             new { rolId },
             iptalToken);
@@ -216,26 +240,37 @@ public sealed class FirmaRolRepository : FirmaDbRepositoryTemeli, IFirmaRolRepos
 
                 foreach (var kalem in kalemler)
                 {
-                    if (!kalem.GorebilirMi && !kalem.DegistirebilirMi)
-                    {
-                        continue;
-                    }
+                    // Eski istemci: yalnızca DegistirebilirMi gelir → Ekle/Güncelle/Sil'in üçüne uygulanır.
+                    var ekle = kalem.EkleyebilirMi ?? kalem.DegistirebilirMi;
+                    var guncelle = kalem.GuncelleyebilirMi ?? kalem.DegistirebilirMi;
+                    var sil = kalem.SilebilirMi ?? kalem.DegistirebilirMi;
+                    var herhangiYazma = ekle || guncelle || sil;
+                    var gorebilir = kalem.GorebilirMi || herhangiYazma;
 
+                    // Ana sayfada hiç yetki yoksa satır yazılmaz; alt sayfa satırı ise tamamen kapalı olsa bile
+                    // yazılır (ana sayfa yetkisini devralmayı bırakıp açık reddi saklar).
                     await kapsam.YurutAsync(
                         """
-                        INSERT INTO "RolSayfaYetki" ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi")
-                        VALUES (@rolId, @sayfaId, @gorebilir, @degistir)
+                        INSERT INTO "RolSayfaYetki"
+                            ("RolId", "SayfaId", "GorebilirMi", "DegistirebilirMi",
+                             "EkleyebilirMi", "GuncelleyebilirMi", "SilebilirMi")
+                        SELECT @rolId, s."Id", @gorebilir, @degistir, @ekle, @guncelle, @sil
+                        FROM "Sayfa" s
+                        WHERE s."Id" = @sayfaId
+                          AND (@gorebilir OR s."UstSayfaKodu" IS NOT NULL)
                         """,
                         new
                         {
                             rolId,
                             sayfaId = kalem.SayfaId,
-                            gorebilir = kalem.GorebilirMi || kalem.DegistirebilirMi,
-                            degistir = kalem.DegistirebilirMi
+                            gorebilir,
+                            degistir = herhangiYazma,
+                            ekle,
+                            guncelle,
+                            sil
                         },
                         ct);
                 }
-
                 return 0;
             },
             iptalToken: iptalToken);

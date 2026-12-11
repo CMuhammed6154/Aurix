@@ -11,6 +11,7 @@ namespace Aurix.Api.Controllers;
 [ApiController]
 [Route("api/doviz-cevrim")]
 [Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
+[FirmaAltSayfaYetki("Kasa.Doviz")]
 [FirmaCalismaGerekli]
 public sealed class DovizCevrimController : ControllerBase
 {
@@ -19,7 +20,6 @@ public sealed class DovizCevrimController : ControllerBase
     public DovizCevrimController(IDovizCevrimYonetimServisi servis) => _servis = servis;
 
     [HttpGet]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Goruntule)]
     public async Task<ActionResult<SayfalamaYanit<DovizCevrimDto>>> Listele(
         [FromQuery] string? yon = null,
         [FromQuery] string? durum = null,
@@ -31,12 +31,10 @@ public sealed class DovizCevrimController : ControllerBase
         Ok(await _servis.ListeleAsync(yon, durum, baslangic, bitis, sayfa, sayfaBoyutu, ct));
 
     [HttpPost]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Transfer)]
     public async Task<ActionResult<DovizCevrimDto>> Olustur([FromBody] DovizCevrimOlusturDto dto, CancellationToken ct = default) =>
         Ok(await _servis.OlusturAsync(dto, ct));
 
     [HttpPost("{id:int}/iptal")]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Transfer)]
     public async Task<ActionResult<DovizCevrimDto>> Iptal(int id, CancellationToken ct = default) =>
         Ok(await _servis.IptalEtAsync(id, ct));
 }

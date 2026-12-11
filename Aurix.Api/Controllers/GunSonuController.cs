@@ -11,6 +11,7 @@ namespace Aurix.Api.Controllers;
 [ApiController]
 [Route("api/gun-sonu")]
 [Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
+[FirmaAltSayfaYetki("Kasa.GunSonu")]
 [FirmaCalismaGerekli]
 public sealed class GunSonuController : ControllerBase
 {
@@ -19,19 +20,16 @@ public sealed class GunSonuController : ControllerBase
     public GunSonuController(IGunSonuYonetimServisi servis) => _servis = servis;
 
     [HttpGet("onizleme")]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Goruntule)]
     public async Task<ActionResult<IReadOnlyList<GunSonuKasaDto>>> Onizleme([FromQuery] DateTime tarih, CancellationToken ct = default) =>
         Ok(await _servis.OnizlemeAsync(tarih, ct));
 
     [HttpGet]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Goruntule)]
     public async Task<ActionResult<IReadOnlyList<GunSonuDto>>> Listele(
         [FromQuery] DateTime? baslangic = null, [FromQuery] DateTime? bitis = null, [FromQuery] int limit = 60,
         CancellationToken ct = default) =>
         Ok(await _servis.ListeleAsync(baslangic, bitis, limit, ct));
 
     [HttpGet("{id:int}")]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Goruntule)]
     public async Task<ActionResult<GunSonuDto>> Getir(int id, CancellationToken ct = default)
     {
         var g = await _servis.GetirAsync(id, ct);
@@ -39,7 +37,6 @@ public sealed class GunSonuController : ControllerBase
     }
 
     [HttpPost]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Ekle)]
     public async Task<ActionResult<GunSonuDto>> Kapat([FromBody] GunSonuKaydetDto dto, CancellationToken ct = default) =>
         Ok(await _servis.KapatAsync(dto, ct));
 }

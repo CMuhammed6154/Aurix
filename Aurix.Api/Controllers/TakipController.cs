@@ -11,6 +11,7 @@ namespace Aurix.Api.Controllers;
 [ApiController]
 [Route("api/cek-senet")]
 [Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
+[FirmaAltSayfaYetki("Kasa.CekSenet")]
 [FirmaCalismaGerekli]
 public sealed class CekSenetController : ControllerBase
 {
@@ -19,7 +20,6 @@ public sealed class CekSenetController : ControllerBase
     public CekSenetController(ICekSenetYonetimServisi servis) => _servis = servis;
 
     [HttpGet]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Goruntule)]
     public async Task<ActionResult<SayfalamaYanit<CekSenetDto>>> Listele(
         [FromQuery] string? durum = null,
         [FromQuery] string? yon = null,
@@ -31,7 +31,6 @@ public sealed class CekSenetController : ControllerBase
         Ok(await _servis.ListeleAsync(durum, yon, arama, vadeBitis, sayfa, sayfaBoyutu, ct));
 
     [HttpGet("{id:int}")]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Goruntule)]
     public async Task<ActionResult<CekSenetDto>> Getir(int id, CancellationToken ct = default)
     {
         var k = await _servis.GetirAsync(id, ct);
@@ -39,19 +38,16 @@ public sealed class CekSenetController : ControllerBase
     }
 
     [HttpPost]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Ekle)]
     public async Task<ActionResult<CekSenetDto>> Olustur([FromBody] CekSenetOlusturDto dto, CancellationToken ct = default) =>
         Ok(await _servis.OlusturAsync(dto, ct));
 
     /// <summary>Toplam tutarı aylık vadelere bölerek taksit planı (çoklu çek/senet) oluşturur.</summary>
     [HttpPost("taksit-plani")]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Ekle)]
     public async Task<ActionResult<IReadOnlyList<CekSenetDto>>> TaksitPlani(
         [FromBody] CekSenetTaksitPlaniDto dto, CancellationToken ct = default) =>
         Ok(await _servis.TaksitPlaniOlusturAsync(dto, ct));
 
     [HttpPost("{id:int}/durum")]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Ekle)]
     public async Task<ActionResult<CekSenetDto>> Durum(int id, [FromBody] CekSenetDurumDto dto, CancellationToken ct = default) =>
         Ok(await _servis.DurumDegistirAsync(id, dto, ct));
 }
@@ -60,6 +56,7 @@ public sealed class CekSenetController : ControllerBase
 [ApiController]
 [Route("api/gider-pusulasi")]
 [Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
+[FirmaAltSayfaYetki("Kasa.GiderPusulasi")]
 [FirmaCalismaGerekli]
 public sealed class GiderPusulasiController : ControllerBase
 {
@@ -68,7 +65,6 @@ public sealed class GiderPusulasiController : ControllerBase
     public GiderPusulasiController(IGiderPusulasiYonetimServisi servis) => _servis = servis;
 
     [HttpGet]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Goruntule)]
     public async Task<ActionResult<SayfalamaYanit<GiderPusulasiDto>>> Listele(
         [FromQuery] string? durum = null,
         [FromQuery] string? arama = null,
@@ -80,7 +76,6 @@ public sealed class GiderPusulasiController : ControllerBase
         Ok(await _servis.ListeleAsync(durum, arama, baslangic, bitis, sayfa, sayfaBoyutu, ct));
 
     [HttpGet("{id:int}")]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Goruntule)]
     public async Task<ActionResult<GiderPusulasiDto>> Getir(int id, CancellationToken ct = default)
     {
         var k = await _servis.GetirAsync(id, ct);
@@ -88,12 +83,10 @@ public sealed class GiderPusulasiController : ControllerBase
     }
 
     [HttpPost]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Ekle)]
     public async Task<ActionResult<GiderPusulasiDto>> Olustur([FromBody] GiderPusulasiOlusturDto dto, CancellationToken ct = default) =>
         Ok(await _servis.OlusturAsync(dto, ct));
 
     [HttpPost("{id:int}/iptal")]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Ekle)]
     public async Task<ActionResult<GiderPusulasiDto>> Iptal(int id, CancellationToken ct = default) =>
         Ok(await _servis.IptalEtAsync(id, ct));
 }
@@ -102,6 +95,7 @@ public sealed class GiderPusulasiController : ControllerBase
 [ApiController]
 [Route("api/siparis-emanet")]
 [Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
+[FirmaAltSayfaYetki("Kasa.SiparisEmanet")]
 [FirmaCalismaGerekli]
 public sealed class SiparisEmanetController : ControllerBase
 {
@@ -110,7 +104,6 @@ public sealed class SiparisEmanetController : ControllerBase
     public SiparisEmanetController(ISiparisEmanetYonetimServisi servis) => _servis = servis;
 
     [HttpGet]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Goruntule)]
     public async Task<ActionResult<SayfalamaYanit<SiparisEmanetDto>>> Listele(
         [FromQuery] string? tur = null,
         [FromQuery] string? durum = null,
@@ -121,7 +114,6 @@ public sealed class SiparisEmanetController : ControllerBase
         Ok(await _servis.ListeleAsync(tur, durum, arama, sayfa, sayfaBoyutu, ct));
 
     [HttpGet("{id:int}")]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Goruntule)]
     public async Task<ActionResult<SiparisEmanetDto>> Getir(int id, CancellationToken ct = default)
     {
         var k = await _servis.GetirAsync(id, ct);
@@ -129,12 +121,10 @@ public sealed class SiparisEmanetController : ControllerBase
     }
 
     [HttpPost]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Ekle)]
     public async Task<ActionResult<SiparisEmanetDto>> Olustur([FromBody] SiparisEmanetOlusturDto dto, CancellationToken ct = default) =>
         Ok(await _servis.OlusturAsync(dto, ct));
 
     [HttpPost("{id:int}/durum")]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Ekle)]
     public async Task<ActionResult<SiparisEmanetDto>> Durum(int id, [FromBody] SiparisEmanetDurumDto dto, CancellationToken ct = default) =>
         Ok(await _servis.DurumDegistirAsync(id, dto, ct));
 }
@@ -143,6 +133,7 @@ public sealed class SiparisEmanetController : ControllerBase
 [ApiController]
 [Route("api/stok-sayim")]
 [Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
+[FirmaAltSayfaYetki("Stok.Sayim")]
 [FirmaCalismaGerekli]
 public sealed class StokSayimController : ControllerBase
 {
@@ -156,12 +147,10 @@ public sealed class StokSayimController : ControllerBase
     }
 
     [HttpGet]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Goruntule)]
     public async Task<ActionResult<IReadOnlyList<StokSayimListeDto>>> Listele(CancellationToken ct = default) =>
         Ok(await _servis.ListeleAsync(ct));
 
     [HttpGet("{id:int}")]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Goruntule)]
     public async Task<ActionResult<StokSayimDetayDto>> Getir(int id, CancellationToken ct = default)
     {
         var k = await _servis.GetirAsync(id, ct);
@@ -169,18 +158,15 @@ public sealed class StokSayimController : ControllerBase
     }
 
     [HttpPost]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Ekle)]
     public async Task<ActionResult<StokSayimDetayDto>> Olustur([FromBody] StokSayimOlusturDto dto, CancellationToken ct = default) =>
         Ok(await _servis.OlusturAsync(dto, ct));
 
     [HttpPut("{id:int}/kalemler")]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Ekle)]
     public async Task<ActionResult<StokSayimDetayDto>> KalemleriKaydet(
         int id, [FromBody] StokSayimKalemGuncelleDto dto, CancellationToken ct = default) =>
         Ok(await _servis.KalemleriKaydetAsync(id, dto, ct));
 
     [HttpPost("{id:int}/durum")]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Ekle)]
     public async Task<ActionResult<StokSayimDetayDto>> Durum(int id, [FromBody] DurumIstek istek, CancellationToken ct = default) =>
         Ok(await _servis.DurumDegistirAsync(id, istek.Durum, ct));
 }

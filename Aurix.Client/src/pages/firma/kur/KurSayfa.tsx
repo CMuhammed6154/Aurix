@@ -219,6 +219,9 @@ function KurSayfa() {
           <Button variant="secondary" size="sm" onClick={() => void yukle()} disabled={yukleniyor}>
             Yenile
           </Button>
+          <Link to="/firma/kur/tv" className="ax-btn ax-btn--primary ax-btn--sm">
+            TV ekranı
+          </Link>
           {yonetimGorebilir && (
             <Link to="/firma/kur/yonetim" className="ax-btn ax-btn--secondary ax-btn--sm">
               Firma kur yönetimi
@@ -256,6 +259,38 @@ function KurSayfa() {
         </div>
       ) : veri ? (
         <>
+          <div className="ax-kur-vitrin">
+            {['HAS', 'USD', 'EUR', 'A22']
+              .map((kod) => [...veri.Altinlar, ...veri.Dovizler].find((k) => k.Kod === kod))
+              .filter((k): k is KurCanliKalem => k != null)
+              .map((k) => {
+                const d = k.DegisimYuzde
+                const yon = yonler[k.Kod]
+                return (
+                  <article key={k.Kod} className="ax-kur-vitrin__kart">
+                    <header>
+                      <span>{k.Ad}</span>
+                      <small>{k.Kod}</small>
+                    </header>
+                    <strong key={`v-${k.Satis}`} className={yon ? `ax-kur-flas--${yon}` : undefined}>
+                      {para(k.Satis, k.Kod === 'USD' || k.Kod === 'EUR' ? 4 : 2)}
+                    </strong>
+                    <footer>
+                      <span>Alış {para(k.Alis, k.Kod === 'USD' || k.Kod === 'EUR' ? 4 : 2)}</span>
+                      <em
+                        className={
+                          d == null ? '' : d >= 0 ? 'ax-kur-vitrin__fark--up' : 'ax-kur-vitrin__fark--down'
+                        }
+                      >
+                        {d == null
+                          ? '—'
+                          : `${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toLocaleString('tr-TR', { maximumFractionDigits: 2 })}%`}
+                      </em>
+                    </footer>
+                  </article>
+                )
+              })}
+          </div>
           <div className="ax-kur-tahtalar">
             <KurTahta baslik="Altın — gram / ayar" kalemler={veri.Altinlar} fraksiyon={2} yonler={yonler} />
             <KurTahta baslik="Döviz — TCMB" kalemler={veri.Dovizler} fraksiyon={4} yonler={yonler} />

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { FirmaOturumSube } from '../models/FirmaAyarlar'
 import { dosyaOnizlemeBlobUrlAl } from '../services/DosyaService'
+import { firmaMarkaYenile } from './useFirmaMarka'
 import { firmaAyarGetir, firmaAyarGuncelle } from '../services/FirmaAyarService'
 import {
   firmaSubeIletisimGuncelle,
@@ -297,6 +298,7 @@ export function useFirmaAyarlari() {
         TarihFormati: tarihFormati,
       })
       setFirmaAdi(guncel.FirmaAdi)
+      void firmaMarkaYenile()
       setBasari('Firma bilgileri güncellendi.')
     } catch (err) {
       setHata(err instanceof Error ? err.message : 'Kayıt başarısız.')

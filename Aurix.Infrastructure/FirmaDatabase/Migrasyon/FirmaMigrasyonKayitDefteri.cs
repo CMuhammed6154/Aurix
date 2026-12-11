@@ -2370,6 +2370,34 @@ public static class FirmaMigrasyonKayitDefteri
             );
             CREATE INDEX IF NOT EXISTS "IX_KvkkOnay_FirmaId_CariId" ON "KvkkOnay" ("FirmaId", "CariId");
             CREATE INDEX IF NOT EXISTS "IX_KvkkOnay_FirmaId_Tur_Durum" ON "KvkkOnay" ("FirmaId", "Tur", "Durum");
+            """),
+        new(
+            117,
+            "117_RolYetkiAltSayfa",
+            """
+            ALTER TABLE "Sayfa" ADD COLUMN IF NOT EXISTS "UstSayfaKodu" VARCHAR(50) NULL;
+            ALTER TABLE "RolSayfaYetki" ADD COLUMN IF NOT EXISTS "EkleyebilirMi" BOOLEAN NULL;
+            ALTER TABLE "RolSayfaYetki" ADD COLUMN IF NOT EXISTS "GuncelleyebilirMi" BOOLEAN NULL;
+            ALTER TABLE "RolSayfaYetki" ADD COLUMN IF NOT EXISTS "SilebilirMi" BOOLEAN NULL;
+            CREATE INDEX IF NOT EXISTS "IX_Sayfa_UstSayfaKodu" ON "Sayfa" ("UstSayfaKodu");
+
+            INSERT INTO "Sayfa" ("SayfaKodu", "SayfaAdi", "SiraNo", "AktifMi", "UstSayfaKodu")
+            SELECT v.kod, v.ad, v.sira, TRUE, v.ust
+            FROM (VALUES
+                ('CARI.KVKK'::VARCHAR, 'KVKK'::VARCHAR, 21::INTEGER, 'CARI'::VARCHAR),
+                ('STOK.SAYIM'::VARCHAR, 'Stok Sayımı'::VARCHAR, 41::INTEGER, 'STOK'::VARCHAR),
+                ('STOK.KONSINYE'::VARCHAR, 'Konsinye'::VARCHAR, 42::INTEGER, 'STOK'::VARCHAR),
+                ('SATIS.HEDEF'::VARCHAR, 'Personel Hedef / Prim'::VARCHAR, 51::INTEGER, 'SATIS'::VARCHAR),
+                ('KASA.CEKSENET'::VARCHAR, 'Çek / Senet'::VARCHAR, 551::INTEGER, 'KASA'::VARCHAR),
+                ('KASA.SIPARISEMANET'::VARCHAR, 'Sipariş / Emanet'::VARCHAR, 552::INTEGER, 'KASA'::VARCHAR),
+                ('KASA.GIDERPUSULASI'::VARCHAR, 'Gider Pusulası'::VARCHAR, 553::INTEGER, 'KASA'::VARCHAR),
+                ('KASA.MASRAF'::VARCHAR, 'Masraf / Gider'::VARCHAR, 554::INTEGER, 'KASA'::VARCHAR),
+                ('KASA.KARMA'::VARCHAR, 'Karma İşlem'::VARCHAR, 555::INTEGER, 'KASA'::VARCHAR),
+                ('KASA.DOVIZ'::VARCHAR, 'Döviz Alış-Satış'::VARCHAR, 556::INTEGER, 'KASA'::VARCHAR),
+                ('KASA.GUNSONU'::VARCHAR, 'Gün Sonu'::VARCHAR, 557::INTEGER, 'KASA'::VARCHAR),
+                ('BANKA.HAVALE'::VARCHAR, 'Havale İstekleri'::VARCHAR, 561::INTEGER, 'BANKA'::VARCHAR)
+            ) AS v(kod, ad, sira, ust)
+            WHERE NOT EXISTS (SELECT 1 FROM "Sayfa" s WHERE s."SayfaKodu" = v.kod);
             """)
     ];
 

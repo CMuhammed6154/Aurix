@@ -165,8 +165,61 @@ public static class YetkiKodlari
         Rapor.Goruntule, Rapor.Satis, Rapor.Alis, Rapor.Kasa, Rapor.Stok, Rapor.Cari, Rapor.Urun, Rapor.Tamir
     ];
 
-    /// <summary>Sayfa (RolSayfaYetki) → JWT claim listesi (V1 + legacy).</summary>
-    public static IEnumerable<string> SayfadanUret(string sayfaKodu, bool gorebilirMi, bool degistirebilirMi)
+    /// <summary>
+    /// Rol yetki ekranında ana sayfanın altında ayrı satır olarak yönetilen alt sayfa.
+    /// <see cref="ClaimOnEki"/> ile <c>Goruntule/Ekle/Guncelle/Sil</c> yetki kodları üretilir
+    /// (örn. <c>Kasa.Masraf.Ekle</c>); <see cref="RotaOnEki"/> API yolunu belirler.
+    /// </summary>
+    public sealed record AltSayfaTanimi(
+        string SayfaKodu,
+        string UstSayfaKodu,
+        string Ad,
+        int SiraNo,
+        string ClaimOnEki,
+        string RotaOnEki);
+
+    /// <summary>Alt sayfa kataloğu (Sayfa tablosundaki alt sayfa satırlarıyla birebir).</summary>
+    public static IReadOnlyList<AltSayfaTanimi> AltSayfalar { get; } =
+    [
+        new("CARI.KVKK", "CARI", "KVKK", 21, "Cari.Kvkk", "api/kvkk"),
+        new("STOK.SAYIM", "STOK", "Stok Sayımı", 41, "Stok.Sayim", "api/stok-sayim"),
+        new("STOK.KONSINYE", "STOK", "Konsinye", 42, "Stok.Konsinye", "api/konsinye"),
+        new("SATIS.HEDEF", "SATIS", "Personel Hedef / Prim", 51, "Satis.Hedef", "api/personel-hedef"),
+        new("KASA.CEKSENET", "KASA", "Çek / Senet", 551, "Kasa.CekSenet", "api/cek-senet"),
+        new("KASA.SIPARISEMANET", "KASA", "Sipariş / Emanet", 552, "Kasa.SiparisEmanet", "api/siparis-emanet"),
+        new("KASA.GIDERPUSULASI", "KASA", "Gider Pusulası", 553, "Kasa.GiderPusulasi", "api/gider-pusulasi"),
+        new("KASA.MASRAF", "KASA", "Masraf / Gider", 554, "Kasa.Masraf", "api/masraf"),
+        new("KASA.KARMA", "KASA", "Karma İşlem", 555, "Kasa.Karma", "api/karma-islem"),
+        new("KASA.DOVIZ", "KASA", "Döviz Alış-Satış", 556, "Kasa.Doviz", "api/doviz-cevrim"),
+        new("KASA.GUNSONU", "KASA", "Gün Sonu", 557, "Kasa.GunSonu", "api/gun-sonu"),
+        new("BANKA.HAVALE", "BANKA", "Havale İstekleri", 561, "Banka.Havale", "api/havale-istegi"),
+    ];
+
+    /// <summary>Alt sayfa için Goruntule/Ekle/Guncelle/Sil yetki kodlarını üretir.</summary>
+    public static IEnumerable<string> AltSayfadanUret(
+        AltSayfaTanimi altSayfa,
+        bool gorebilirMi,
+        bool ekleyebilirMi,
+        bool guncelleyebilirMi,
+        bool silebilirMi)
+    {
+        if (gorebilirMi) yield return $"{altSayfa.ClaimOnEki}.Goruntule";
+        if (ekleyebilirMi) yield return $"{altSayfa.ClaimOnEki}.Ekle";
+        if (guncelleyebilirMi) yield return $"{altSayfa.ClaimOnEki}.Guncelle";
+        if (silebilirMi) yield return $"{altSayfa.ClaimOnEki}.Sil";
+    }
+
+    /// <summary>Eski (Görebilir/Değiştirebilir) rol kaydı: Değiştirebilir = Ekle + Güncelle + Sil.</summary>
+    public static IEnumerable<string> SayfadanUret(string sayfaKodu, bool gorebilirMi, bool degistirebilirMi) =>
+        SayfadanUret(sayfaKodu, gorebilirMi, degistirebilirMi, degistirebilirMi, degistirebilirMi);
+
+    /// <summary>Sayfa (RolSayfaYetki) → JWT claim listesi; Ekle/Güncelle/Sil ayrı ayrı verilebilir.</summary>
+    public static IEnumerable<string> SayfadanUret(
+        string sayfaKodu,
+        bool gorebilirMi,
+        bool ekleyebilirMi,
+        bool guncelleyebilirMi,
+        bool silebilirMi)
     {
         var modul = SayfaModulAdi(sayfaKodu);
         var sayfa = sayfaKodu.Trim().ToUpperInvariant();
@@ -207,12 +260,9 @@ public static class YetkiKodlari
             }
         }
 
-        if (degistirebilirMi)
+        if (ekleyebilirMi)
         {
             yield return $"{modul}.Ekle";
-            yield return $"{modul}.Guncelle";
-            yield return $"{modul}.Sil";
-            yield return $"{sayfa}_DUZENLE";
 
             if (sayfa == "STOK")
             {
@@ -236,8 +286,22 @@ public static class YetkiKodlari
 
             if (sayfa == "CARI")
             {
-                yield return Cari.PasifYap;
                 yield return Cari.HareketEkle;
+            }
+
+            if (sayfa is "SATIS" or "ALIS")
+            {
+                yield return $"{modul}.Olustur";
+            }
+        }
+
+        if (guncelleyebilirMi)
+        {
+            yield return $"{modul}.Guncelle";
+
+            if (sayfa == "CARI")
+            {
+                yield return Cari.PasifYap;
                 yield return Cari.HareketDuzenle;
             }
 
@@ -252,11 +316,6 @@ public static class YetkiKodlari
                 yield return Tamir.TeslimEt;
             }
 
-            if (sayfa is "SATIS" or "ALIS")
-            {
-                yield return $"{modul}.Olustur";
-            }
-
             if (sayfa == "SATIS")
             {
                 yield return Satis.Iptal;
@@ -267,8 +326,18 @@ public static class YetkiKodlari
                 yield return Alis.Iptal;
             }
         }
-    }
 
+        if (silebilirMi)
+        {
+            yield return $"{modul}.Sil";
+        }
+
+        // Eski _DUZENLE kodu "her yazma yetkisi" anlamına geldiği için yalnızca üçü birlikte verildiğinde üretilir.
+        if (ekleyebilirMi && guncelleyebilirMi && silebilirMi)
+        {
+            yield return $"{sayfa}_DUZENLE";
+        }
+    }
     /// <summary>Bir yetki kodunun eşdeğerlerini (kendisi dahil) döner.</summary>
     public static IEnumerable<string> Esdegerler(string yetkiKodu)
     {
@@ -286,6 +355,12 @@ public static class YetkiKodlari
             var modul = kod[..nokta];
             var aksiyon = kod[(nokta + 1)..];
             var sayfa = ModulSayfaKodu(modul);
+
+            if (aksiyon.Contains('.'))
+            {
+                // Alt sayfa kodu (örn. Kasa.Masraf.Ekle): yalnızca kendisi geçerlidir.
+                yield break;
+            }
 
             if (aksiyon.Equals("Goruntule", StringComparison.OrdinalIgnoreCase))
             {
@@ -307,97 +382,27 @@ public static class YetkiKodlari
                 yield return Rapor.Goruntule;
                 yield return "RAPOR_GORUNTULE";
             }
-            else if (aksiyon is "Ekle" or "Guncelle" or "Sil" or "Hareket" or "Giris" or "Cikis" or "Transfer" or "Olustur"
-                     or "PasifYap" or "HareketGoruntule" or "HareketEkle" or "HareketDuzenle"
-                     or "DurumGuncelle" or "TeslimEt" or "Iptal" or "GecmisGoruntule")
+            else if (aksiyon is "Ekle" or "Guncelle" or "Sil")
+            {
+                // Ekle / Güncelle / Sil birbirinin yerine geçmez; yalnızca birleşik eski _DUZENLE kodu kabul edilir.
+                yield return $"{sayfa}_DUZENLE";
+            }
+            else if (aksiyon is "Hareket" or "Giris" or "Cikis" or "Transfer" or "Olustur" or "HareketEkle")
             {
                 yield return $"{sayfa}_DUZENLE";
                 yield return $"{modul}.Ekle";
-                yield return $"{modul}.Guncelle";
-                yield return $"{modul}.Sil";
-                if (modul.Equals("Stok", StringComparison.OrdinalIgnoreCase))
-                {
-                    yield return Stok.Hareket;
-                    yield return Stok.Giris;
-                    yield return Stok.Cikis;
-                    yield return Stok.Transfer;
-                }
-
-                if (modul.Equals("Kasa", StringComparison.OrdinalIgnoreCase))
-                {
-                    yield return Kasa.Hareket;
-                    yield return Kasa.Transfer;
-                    yield return Kasa.HareketGoruntule;
-                    if (aksiyon.Equals("HareketGoruntule", StringComparison.OrdinalIgnoreCase))
-                    {
-                        yield return Kasa.Goruntule;
-                        yield return $"{sayfa}_GORUNTULE";
-                    }
-                }
-
-                if (modul.Equals("Banka", StringComparison.OrdinalIgnoreCase))
-                {
-                    yield return Banka.Hareket;
-                    yield return Banka.Transfer;
-                    yield return Banka.HareketGoruntule;
-                    if (aksiyon.Equals("HareketGoruntule", StringComparison.OrdinalIgnoreCase))
-                    {
-                        yield return Banka.Goruntule;
-                        yield return $"{sayfa}_GORUNTULE";
-                    }
-                }
-
-                if (modul.Equals("Kur", StringComparison.OrdinalIgnoreCase))
-                {
-                    yield return Kur.GecmisGoruntule;
-                    if (aksiyon.Equals("GecmisGoruntule", StringComparison.OrdinalIgnoreCase))
-                    {
-                        yield return Kur.Goruntule;
-                        yield return $"{sayfa}_GORUNTULE";
-                    }
-                }
-
-                if (modul.Equals("Cari", StringComparison.OrdinalIgnoreCase))
-                {
-                    yield return Cari.PasifYap;
-                    yield return Cari.HareketGoruntule;
-                    yield return Cari.HareketEkle;
-                    yield return Cari.HareketDuzenle;
-                    if (aksiyon.Equals("HareketGoruntule", StringComparison.OrdinalIgnoreCase))
-                    {
-                        yield return Cari.Goruntule;
-                        yield return $"{sayfa}_GORUNTULE";
-                    }
-                }
-
-                if (modul.Equals("Urun", StringComparison.OrdinalIgnoreCase))
-                {
-                    yield return Urun.PasifYap;
-                }
-
-                if (modul.Equals("Tamir", StringComparison.OrdinalIgnoreCase))
-                {
-                    yield return Tamir.DurumGuncelle;
-                    yield return Tamir.TeslimEt;
-                }
-
-                if (modul.Equals("Satis", StringComparison.OrdinalIgnoreCase) ||
-                    modul.Equals("Alis", StringComparison.OrdinalIgnoreCase))
-                {
-                    yield return $"{modul}.Olustur";
-                }
-
-                if (modul.Equals("Satis", StringComparison.OrdinalIgnoreCase))
-                {
-                    yield return Satis.Iptal;
-                }
-
-                if (modul.Equals("Alis", StringComparison.OrdinalIgnoreCase))
-                {
-                    yield return Alis.Iptal;
-                }
             }
-
+            else if (aksiyon is "PasifYap" or "DurumGuncelle" or "TeslimEt" or "Iptal" or "HareketDuzenle")
+            {
+                yield return $"{sayfa}_DUZENLE";
+                yield return $"{modul}.Guncelle";
+            }
+            else if (aksiyon is "HareketGoruntule" or "GecmisGoruntule")
+            {
+                yield return $"{sayfa}_DUZENLE";
+                yield return $"{modul}.Goruntule";
+                yield return $"{sayfa}_GORUNTULE";
+            }
             yield break;
         }
 

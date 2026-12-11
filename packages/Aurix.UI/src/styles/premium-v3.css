@@ -1,0 +1,422 @@
+/**
+ * Aurix Design System — Premium v3 cilası
+ * Referans: Terminal Gold, KuyumHub, Kivi gibi sektör yazılımları —
+ * açık zemin, yoğun ama nefes alan tablolar, net KPI kartları, tek vurgu rengi.
+ * Yalnızca token kullanır; data-tema / data-yogunluk tercihleri aynen çalışır.
+ * premium.css'in SONUNDA yüklenir.
+ */
+
+:root {
+  --ax-color-bg: #f5f6f8;
+  --ax-color-border: #dde3ec;
+  --ax-color-border-subtle: #e8ecf2;
+  --ax-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --ax-shadow-md: 0 6px 16px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --ax-ring: 0 0 0 3px var(--ax-color-focus-ring);
+}
+
+body {
+  font-size: var(--ax-text-sm);
+  color: var(--ax-color-text);
+}
+
+/* —— Düğmeler: tek net birincil aksiyon —— */
+.ax-btn {
+  font-weight: var(--ax-weight-semibold);
+  font-size: var(--ax-text-sm);
+  min-height: var(--ax-control-height);
+}
+
+.ax-btn--primary {
+  background: linear-gradient(180deg, var(--ax-gold-400), var(--ax-gold-500));
+  border-color: var(--ax-gold-600);
+  color: var(--ax-navy-950);
+}
+
+.ax-btn--primary:hover:not(:disabled):not([aria-disabled='true']) {
+  background: linear-gradient(180deg, var(--ax-gold-300), var(--ax-gold-400));
+}
+
+:root[data-tema='SadeLacivert'] .ax-btn--primary {
+  background: var(--ax-color-primary);
+  border-color: var(--ax-color-primary-hover);
+  color: var(--ax-color-primary-contrast);
+}
+
+.ax-btn--secondary:hover:not(:disabled):not([aria-disabled='true']),
+.ax-btn--outline:hover:not(:disabled):not([aria-disabled='true']) {
+  border-color: var(--ax-gray-300);
+  background: var(--ax-gray-50);
+}
+
+/* —— Form alanları —— */
+.ax-input,
+.ax-select,
+.ax-textarea,
+.ax-datepicker {
+  background: var(--ax-color-surface);
+  transition: border-color var(--ax-transition), box-shadow var(--ax-transition);
+}
+
+.ax-input:hover:not(:disabled),
+.ax-select:hover:not(:disabled),
+.ax-textarea:hover:not(:disabled) {
+  border-color: var(--ax-gray-300);
+}
+
+.ax-input:focus,
+.ax-select:focus,
+.ax-textarea:focus,
+.ax-datepicker:focus-within {
+  outline: none;
+  border-color: var(--ax-color-primary);
+  box-shadow: var(--ax-ring);
+}
+
+.ax-input:disabled,
+.ax-select:disabled,
+.ax-textarea:disabled {
+  background: var(--ax-gray-100);
+  color: var(--ax-color-text-muted);
+}
+
+/* —— KPI kartları —— */
+.ax-stat-card {
+  padding: var(--ax-space-5);
+}
+
+.ax-stat-card::before {
+  width: auto;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--ax-color-primary), color-mix(in srgb, var(--ax-color-primary) 0%, transparent));
+}
+
+.ax-stat-card__value {
+  font-size: var(--ax-text-3xl);
+  font-weight: var(--ax-weight-bold);
+  letter-spacing: -0.025em;
+}
+
+.ax-stat-card:hover {
+  transform: translateY(-1px);
+}
+
+/* —— Tablolar: yoğun, okunaklı, sayılar sağa —— */
+.ax-table-shell {
+  background: var(--ax-color-surface);
+  overflow: hidden;
+}
+
+.ax-table th {
+  padding-block: 10px;
+  white-space: nowrap;
+}
+
+.ax-table td {
+  padding-block: 11px;
+  border-bottom: 1px solid var(--ax-color-border-subtle);
+}
+
+.ax-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--ax-gray-50) 70%, var(--ax-color-surface));
+}
+
+.ax-table tbody tr:hover {
+  background: color-mix(in srgb, var(--ax-color-primary) 7%, var(--ax-color-surface));
+}
+
+.ax-table td.ax-sag,
+.ax-table th.ax-sag,
+.ax-table td[data-sayi],
+.ax-table th[data-sayi] {
+  text-align: right;
+}
+
+/* —— Rozetler: yumuşak zemin + net metin —— */
+.ax-badge {
+  font-size: var(--ax-text-xs);
+  font-weight: var(--ax-weight-semibold);
+  line-height: 1.5;
+}
+
+/* —— Kenar çubuğu: daha sakin, düz lacivert —— */
+.ax-sidebar {
+  background:
+    radial-gradient(90% 40% at 0% 0%, color-mix(in srgb, var(--ax-color-primary) 10%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--ax-navy-900), var(--ax-navy-950));
+}
+
+.ax-sidebar__link {
+  font-size: var(--ax-text-sm);
+  padding: 8px 12px;
+  color: var(--ax-color-sidebar-text);
+  transition: background var(--ax-transition), color var(--ax-transition);
+}
+
+.ax-sidebar__link:hover {
+  color: var(--ax-white);
+}
+
+/* —— Üst çubuk —— */
+.ax-topbar {
+  box-shadow: 0 1px 0 var(--ax-color-border-subtle);
+}
+
+.ax-topbar__title {
+  font-weight: var(--ax-weight-semibold);
+}
+
+/* —— Sayfa başlığı —— */
+.ax-page__header h1 {
+  font-size: var(--ax-text-2xl);
+  font-weight: var(--ax-weight-bold);
+}
+
+.ax-page__header p {
+  color: var(--ax-color-text-muted);
+}
+
+/* —— Dashboard hero: serif yalnızca marka anında —— */
+.ax-dash-hero {
+  padding: var(--ax-space-6) var(--ax-space-8);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ax-dash-hero h1 {
+  font-size: 1.75rem;
+}
+
+/* —— Hızlı işlem kartları —— */
+.ax-hizli-islem__oge:hover {
+  transform: translateY(-1px);
+}
+
+/* —— Sekmeler —— */
+.ax-tabs {
+  background: var(--ax-gray-100);
+}
+
+.ax-tabs__btn {
+  font-size: var(--ax-text-sm);
+  font-weight: var(--ax-weight-medium);
+  color: var(--ax-color-text-muted);
+}
+
+.ax-tabs__btn--active {
+  color: var(--ax-color-text);
+  font-weight: var(--ax-weight-semibold);
+}
+
+/* —— İnce kaydırma çubukları —— */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ax-gray-300) transparent;
+}
+
+/* —— Dokunmatik hedefler (tablet / mobil) —— */
+@media (max-width: 800px) {
+  .ax-btn,
+  .ax-input,
+  .ax-select {
+    min-height: 44px;
+  }
+
+  .ax-stat-card__value {
+    font-size: var(--ax-text-2xl);
+  }
+}
+
+/* —— Üst çubuk: firma adı —— */
+.ax-topbar__firma {
+  display: flex;
+  align-items: center;
+  gap: var(--ax-space-2);
+  max-width: 280px;
+  padding: 4px 14px 4px 4px;
+  margin-right: var(--ax-space-3);
+  border: 1px solid color-mix(in srgb, var(--ax-gold-400) 45%, var(--ax-color-border-subtle));
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--ax-gold-50), var(--ax-color-surface));
+  flex: none;
+}
+
+.ax-topbar__firma-isaret {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-family: var(--ax-font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ax-navy-950);
+  background: linear-gradient(135deg, var(--ax-gold-300), var(--ax-gold-500));
+}
+
+.ax-topbar__firma-ad {
+  font-size: var(--ax-text-sm);
+  font-weight: var(--ax-weight-semibold);
+  color: var(--ax-color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1100px) {
+  .ax-topbar__firma-ad {
+    display: none;
+  }
+
+  .ax-topbar__firma {
+    padding: 4px;
+  }
+}
+
+/* —— Arama kriterleri paneli —— */
+.ax-table-toolbar .ax-filtre-satir {
+  position: relative;
+  gap: var(--ax-space-3) var(--ax-space-3);
+  padding: var(--ax-space-4) var(--ax-space-5) var(--ax-space-5) calc(var(--ax-space-5) + 4px);
+  background:
+    linear-gradient(180deg, var(--ax-color-surface), color-mix(in srgb, var(--ax-gray-50) 80%, var(--ax-color-surface)));
+  border: 1px solid var(--ax-color-border);
+  border-radius: var(--ax-radius-lg);
+  box-shadow: var(--ax-shadow-sm);
+  overflow: hidden;
+}
+
+.ax-table-toolbar .ax-filtre-satir::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--ax-gold-400), var(--ax-gold-600));
+}
+
+.ax-table-toolbar .ax-filtre-satir::before {
+  padding: 0 0 var(--ax-space-3) 26px;
+  border-bottom: 1px dashed var(--ax-color-border);
+  color: var(--ax-navy-600);
+  font-size: var(--ax-text-xs);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23a8851c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z'/%3E%3C/svg%3E")
+      no-repeat 0 -1px;
+}
+
+.ax-table-toolbar .ax-filtre-satir .ax-input,
+.ax-table-toolbar .ax-filtre-satir .ax-select,
+.ax-table-toolbar .ax-filtre-satir .ax-select-arama,
+.ax-table-toolbar .ax-filtre-satir .ax-datepicker {
+  border-color: var(--ax-color-border);
+  background-color: var(--ax-gray-50);
+}
+
+.ax-table-toolbar .ax-filtre-satir .ax-input:focus,
+.ax-table-toolbar .ax-filtre-satir .ax-select:focus {
+  background-color: var(--ax-color-surface);
+}
+
+.ax-table-toolbar .ax-filtre-satir .ax-btn {
+  min-width: 96px;
+}
+
+/* —— Arama kriterleri paneli (kart biçimi) —— */
+.ax-filtre-panel {
+  position: relative;
+  margin-bottom: var(--ax-space-5);
+  padding: 0;
+  overflow: visible;
+  background: linear-gradient(180deg, var(--ax-color-surface), color-mix(in srgb, var(--ax-gray-50) 80%, var(--ax-color-surface)));
+  border: 1px solid var(--ax-color-border);
+  border-radius: var(--ax-radius-lg);
+  box-shadow: var(--ax-shadow-sm);
+}
+
+.ax-filtre-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  border-radius: var(--ax-radius-lg) 0 0 var(--ax-radius-lg);
+  background: linear-gradient(180deg, var(--ax-gold-400), var(--ax-gold-600));
+  pointer-events: none;
+}
+
+/* Başlık: açık başlık yoksa otomatik "Arama kriterleri" */
+.ax-filtre-panel:not(:has(> .ax-filtre-panel__baslik, > .ax-filtre-panel__header))::before,
+.ax-filtre-panel__baslik {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ax-space-3);
+  padding: 13px var(--ax-space-5) 13px 46px;
+  border-bottom: 1px solid var(--ax-color-border-subtle);
+  border-radius: var(--ax-radius-lg) var(--ax-radius-lg) 0 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23a8851c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z'/%3E%3C/svg%3E")
+      no-repeat 20px center,
+    linear-gradient(180deg, var(--ax-color-surface), var(--ax-gray-50));
+}
+
+.ax-filtre-panel:not(:has(> .ax-filtre-panel__baslik, > .ax-filtre-panel__header))::before {
+  content: 'Arama kriterleri';
+  font-size: var(--ax-text-xs);
+  font-weight: var(--ax-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ax-navy-600);
+}
+
+.ax-filtre-panel__baslik h2 {
+  margin: 0;
+}
+
+.ax-filtre-panel > .ax-form-grid {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  align-items: start;
+  gap: var(--ax-space-4) var(--ax-space-5);
+  padding: var(--ax-space-5);
+}
+
+.ax-filtre-panel > .ax-form-grid .ax-field {
+  min-width: 0;
+}
+
+.ax-filtre-panel > .ax-form-grid .ax-input,
+.ax-filtre-panel > .ax-form-grid .ax-select,
+.ax-filtre-panel > .ax-form-grid .ax-select-arama {
+  width: 100%;
+  background-color: var(--ax-gray-50);
+}
+
+/* Onay kutulu alanlar: kutu giriş satırıyla hizalı, tıklaması rahat */
+.ax-filtre-panel .ax-field:has(input[type='checkbox']) input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 10px 0 0;
+  accent-color: var(--ax-gold-500);
+  cursor: pointer;
+  justify-self: start;
+}
+
+.ax-filtre-panel__aksiyonlar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ax-space-2);
+  padding: 0 var(--ax-space-5) var(--ax-space-5);
+}
+
+/* Logo: üst çubuk */
+.ax-topbar__firma--logolu {
+  padding-left: 6px;
+}
+
+.ax-topbar__firma-logo {
+  height: 30px;
+  max-width: 96px;
+  object-fit: contain;
+  border-radius: 4px;
+  flex: none;
+}

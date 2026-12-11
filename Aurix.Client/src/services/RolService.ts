@@ -1,4 +1,4 @@
-﻿import type { FirmaRol, FirmaRolSayfaYetki } from '../models/FirmaAyarlar'
+import type { FirmaRol, FirmaRolSayfaYetki } from '../models/FirmaAyarlar'
 import { apiIstek } from './apiIstemci'
 import { apiGovdeOku, apiHataOku } from './apiGovde'
 import { sayfalamaOku, sayfalamaQuery } from './sayfalama'
@@ -17,8 +17,12 @@ type RolSayfaYetkiApi = {
   sayfaKodu: string
   sayfaAdi: string
   siraNo: number
+  ustSayfaKodu?: string | null
   gorebilirMi: boolean
   degistirebilirMi: boolean
+  ekleyebilirMi?: boolean
+  guncelleyebilirMi?: boolean
+  silebilirMi?: boolean
 }
 
 function rolCevir(r: RolApi): FirmaRol {
@@ -38,8 +42,12 @@ function sayfaYetkiCevir(y: RolSayfaYetkiApi): FirmaRolSayfaYetki {
     SayfaKodu: y.sayfaKodu,
     SayfaAdi: y.sayfaAdi,
     SiraNo: y.siraNo,
+    UstSayfaKodu: y.ustSayfaKodu ?? null,
     GorebilirMi: y.gorebilirMi,
     DegistirebilirMi: y.degistirebilirMi,
+    EkleyebilirMi: y.ekleyebilirMi ?? y.degistirebilirMi,
+    GuncelleyebilirMi: y.guncelleyebilirMi ?? y.degistirebilirMi,
+    SilebilirMi: y.silebilirMi ?? y.degistirebilirMi,
   }
 }
 
@@ -106,7 +114,14 @@ export async function rolSayfaYetkileriniGetir(rolId: number): Promise<FirmaRolS
 
 export async function rolSayfaYetkileriniKaydet(
   rolId: number,
-  sayfaYetkileri: { SayfaId: number; GorebilirMi: boolean; DegistirebilirMi: boolean }[],
+  sayfaYetkileri: {
+    SayfaId: number
+    GorebilirMi: boolean
+    DegistirebilirMi: boolean
+    EkleyebilirMi: boolean
+    GuncelleyebilirMi: boolean
+    SilebilirMi: boolean
+  }[],
 ): Promise<FirmaRolSayfaYetki[]> {
   const yanit = await apiIstek(`/api/rol/${rolId}/yetkiler`, {
     method: 'PUT',
@@ -115,6 +130,9 @@ export async function rolSayfaYetkileriniKaydet(
         sayfaId: s.SayfaId,
         gorebilirMi: s.GorebilirMi,
         degistirebilirMi: s.DegistirebilirMi,
+        ekleyebilirMi: s.EkleyebilirMi,
+        guncelleyebilirMi: s.GuncelleyebilirMi,
+        silebilirMi: s.SilebilirMi,
       })),
     }),
   })

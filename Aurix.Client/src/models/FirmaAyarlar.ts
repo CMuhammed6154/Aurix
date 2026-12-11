@@ -48,8 +48,13 @@ export type FirmaRolSayfaYetki = {
   SayfaKodu: string
   SayfaAdi: string
   SiraNo: number
+  /** Alt sayfa ise bağlı olduğu ana sayfa kodu; ana sayfada null. */
+  UstSayfaKodu: string | null
   GorebilirMi: boolean
   DegistirebilirMi: boolean
+  EkleyebilirMi: boolean
+  GuncelleyebilirMi: boolean
+  SilebilirMi: boolean
 }
 
 export type FirmaOturumSube = {

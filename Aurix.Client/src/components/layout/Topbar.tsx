@@ -11,9 +11,13 @@ type Props = {
   aksiyonlar?: ReactNode
   className?: string
   onMobilMenu?: () => void
+  /** Üst çubukta her sayfada görünen firma adı. */
+  firmaAdi?: string
+  /** Ayarlarda tanımlı logo (blob adresi); yoksa baş harf işareti gösterilir. */
+  logoUrl?: string | null
 }
 
-function Topbar({ baslik, kirintilar, aksiyonlar, className, onMobilMenu }: Props) {
+function Topbar({ baslik, kirintilar, aksiyonlar, className, onMobilMenu, firmaAdi, logoUrl }: Props) {
   return (
     <header className={sinifBirlestir('ax-topbar', className)}>
       <div className="ax-topbar__sol">
@@ -27,6 +31,18 @@ function Topbar({ baslik, kirintilar, aksiyonlar, className, onMobilMenu }: Prop
             <IkonMenu />
           </button>
         )}
+        {firmaAdi && (
+          <div className={`ax-topbar__firma${logoUrl ? ' ax-topbar__firma--logolu' : ''}`} title={firmaAdi}>
+            {logoUrl ? (
+              <img className="ax-topbar__firma-logo" src={logoUrl} alt="" />
+            ) : (
+              <span className="ax-topbar__firma-isaret" aria-hidden>
+                {firmaAdi.trim().charAt(0).toLocaleUpperCase('tr-TR')}
+              </span>
+            )}
+            <span className="ax-topbar__firma-ad">{firmaAdi}</span>
+          </div>
+        )}
         <div className="ax-topbar__baslik-grup">
           {kirintilar && kirintilar.length > 0 && (
             <nav className="ax-breadcrumb" aria-label="Sayfa yolu">
@@ -37,7 +53,8 @@ function Topbar({ baslik, kirintilar, aksiyonlar, className, onMobilMenu }: Prop
               ))}
             </nav>
           )}
-          <h1 className="ax-topbar__title">{baslik}</h1>
+          {/* Sayfa içeriği kendi başlığını gösterir; üst çubukta tekrar edilmez (ekran okuyucu için kalır). */}
+          <span className="ax-topbar__title ax-sr-only">{baslik}</span>
         </div>
       </div>
       {aksiyonlar && <div className="ax-topbar__actions">{aksiyonlar}</div>}

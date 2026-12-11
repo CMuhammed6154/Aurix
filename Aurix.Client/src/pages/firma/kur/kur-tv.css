@@ -1,0 +1,339 @@
+/* —— Mağaza TV ekranı: tüm ölçüler vh/vw ile ölçeklenir —— */
+.ax-tv {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2vh;
+  padding: 2.5vh 2.5vw 0;
+  color: var(--ax-white);
+  background:
+    radial-gradient(60% 50% at 100% 0%, color-mix(in srgb, var(--ax-gold-400) 22%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, color-mix(in srgb, var(--ax-gold-500) 10%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--ax-navy-950), #0b1224 60%, var(--ax-navy-900));
+  overflow: hidden;
+  z-index: 100;
+}
+
+.ax-tv--imlec-gizli {
+  cursor: none;
+}
+
+.ax-tv--imlec-gizli .ax-tv__araclar {
+  opacity: 0;
+}
+
+.ax-tv__ust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2vw;
+  flex: none;
+}
+
+.ax-tv__firma {
+  display: flex;
+  align-items: center;
+  gap: 1.4vw;
+  min-width: 0;
+}
+
+.ax-tv__isaret {
+  display: grid;
+  place-items: center;
+  width: 8vh;
+  height: 8vh;
+  border-radius: 1.6vh;
+  font-family: var(--ax-font-display);
+  font-size: 4.6vh;
+  font-weight: 700;
+  color: var(--ax-navy-950);
+  background: linear-gradient(135deg, var(--ax-gold-300), var(--ax-gold-500));
+  box-shadow: 0 0.6vh 2vh rgba(0, 0, 0, 0.4);
+  flex: none;
+}
+
+.ax-tv__firma h1 {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-size: 5.2vh;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ax-tv__firma p {
+  display: flex;
+  align-items: center;
+  gap: 0.7vh;
+  margin: 0.6vh 0 0;
+  font-size: 1.9vh;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--ax-gold-300);
+}
+
+.ax-tv__firma p i {
+  width: 1.2vh;
+  height: 1.2vh;
+  border-radius: 50%;
+  background: #4ade80;
+  animation: ax-tv-nabiz 1.6s ease-out infinite;
+}
+
+.ax-tv__zaman {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+}
+
+.ax-tv__zaman time {
+  font-size: 7vh;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--ax-gold-300);
+}
+
+.ax-tv__zaman span {
+  margin-top: 0.8vh;
+  font-size: 2.2vh;
+  color: var(--ax-color-sidebar-text);
+  text-transform: capitalize;
+}
+
+.ax-tv__govde {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2vw;
+}
+
+.ax-tv__mesaj {
+  grid-column: 1 / -1;
+  align-self: center;
+  text-align: center;
+  font-size: 3vh;
+  color: var(--ax-color-sidebar-text);
+}
+
+.ax-tv-pano {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 2vh;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+  box-shadow: 0 1vh 4vh rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.ax-tv-pano__ust,
+.ax-tv-satir {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 11vh;
+  align-items: center;
+  gap: 1vw;
+  padding: 0 1.6vw;
+}
+
+.ax-tv-pano__ust {
+  flex: none;
+  padding-block: 1.6vh;
+  background: rgba(0, 0, 0, 0.28);
+  border-bottom: 1px solid color-mix(in srgb, var(--ax-gold-400) 40%, transparent);
+  font-size: 1.7vh;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--ax-color-sidebar-text);
+}
+
+.ax-tv-pano__ust h2 {
+  margin: 0;
+  font-size: 2.6vh;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ax-gold-300);
+}
+
+.ax-tv-pano__ust span {
+  text-align: right;
+}
+
+.ax-tv-pano__liste {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+.ax-tv-satir {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ax-tv-satir:last-child {
+  border-bottom: 0;
+}
+
+.ax-tv-satir:nth-child(even) {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.ax-tv-satir__ad {
+  display: grid;
+  min-width: 0;
+}
+
+.ax-tv-satir__ad strong {
+  font-size: 3vh;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ax-tv-satir__ad small {
+  font-size: 1.5vh;
+  letter-spacing: 0.14em;
+  color: var(--ax-color-sidebar-text);
+}
+
+.ax-tv-satir__fiyat {
+  text-align: right;
+  font-size: 4.2vh;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 0.3vh 0.6vw;
+  border-radius: 0.8vh;
+}
+
+.ax-tv-satir__fiyat--satis {
+  color: var(--ax-gold-300);
+}
+
+.ax-tv-satir__fark {
+  text-align: right;
+  font-size: 2.2vh;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ax-color-sidebar-text);
+}
+
+.ax-tv-satir__fark--up {
+  color: #4ade80;
+}
+
+.ax-tv-satir__fark--down {
+  color: #f87171;
+}
+
+.ax-tv-flas--up {
+  animation: ax-tv-flas-up 2.4s ease-out;
+}
+
+.ax-tv-flas--down {
+  animation: ax-tv-flas-down 2.4s ease-out;
+}
+
+/* Alt kayan bant */
+.ax-tv__bant {
+  flex: none;
+  margin: 0 -2.5vw;
+  padding: 1.4vh 0;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.45);
+  border-top: 1px solid color-mix(in srgb, var(--ax-gold-400) 45%, transparent);
+}
+
+.ax-tv__bant-iz {
+  display: flex;
+  width: max-content;
+  animation: ax-tv-kayan 70s linear infinite;
+}
+
+.ax-tv__bant-grup {
+  display: flex;
+  gap: 4vw;
+  padding-right: 4vw;
+  font-size: 2.4vh;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ax-tv__bant-grup b {
+  margin-right: 0.5vw;
+  color: var(--ax-gold-300);
+  letter-spacing: 0.1em;
+}
+
+.ax-tv__araclar {
+  position: fixed;
+  right: 1.5vw;
+  bottom: 8vh;
+  display: flex;
+  gap: 0.8vw;
+  transition: opacity 300ms ease;
+}
+
+.ax-tv__arac {
+  padding: 0.8vh 1.2vw;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.75);
+  color: var(--ax-white);
+  font-size: 1.6vh;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+@keyframes ax-tv-flas-up {
+  0% { background: rgba(74, 222, 128, 0.5); color: #fff; }
+  100% { background: transparent; }
+}
+
+@keyframes ax-tv-flas-down {
+  0% { background: rgba(248, 113, 113, 0.5); color: #fff; }
+  100% { background: transparent; }
+}
+
+@keyframes ax-tv-nabiz {
+  0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6); }
+  100% { box-shadow: 0 0 0 1.4vh rgba(74, 222, 128, 0); }
+}
+
+@keyframes ax-tv-kayan {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Dikey / dar ekran: panolar alt alta */
+@media (max-aspect-ratio: 1/1) {
+  .ax-tv__govde {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ax-tv__bant-iz {
+    animation: none;
+  }
+}
+
+/* Logo: TV */
+.ax-tv__logo {
+  height: 9vh;
+  max-width: 22vw;
+  object-fit: contain;
+  flex: none;
+  filter: drop-shadow(0 0.4vh 1.2vh rgba(0, 0, 0, 0.4));
+}

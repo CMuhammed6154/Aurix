@@ -1,4 +1,4 @@
-﻿using Aurix.Api.Middleware;
+using Aurix.Api.Middleware;
 using Aurix.Application.Authorization;
 using Aurix.Application.DTOs;
 using Aurix.Application.Helpers;
@@ -117,6 +117,82 @@ public sealed class FirmaYetkiGerekliAttribute : Attribute, IAuthorizationFilter
     }
 }
 
+/// <summary>
+/// Alt sayfa (örn. Kasa → Masraf) yetki kontrolü. HTTP yöntemine göre
+/// <c>GET → Goruntule</c>, <c>POST → Ekle</c>, <c>PUT/PATCH → Guncelle</c>, <c>DELETE → Sil</c>
+/// kodunu (<c>Kasa.Masraf.Ekle</c> gibi) arar. Lisans modülü ve firma yöneticisi kuralları
+/// <see cref="FirmaYetkiGerekliAttribute"/> ile aynıdır.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = false)]
+public sealed class FirmaAltSayfaYetkiAttribute : Attribute, IAuthorizationFilter
+{
+    private readonly string _modul;
+    private readonly string _claimOnEki;
+
+    /// <param name="claimOnEki">Örn. <c>Kasa.Masraf</c>; ilk bölüm lisans modülüdür.</param>
+    public FirmaAltSayfaYetkiAttribute(string claimOnEki)
+    {
+        _claimOnEki = claimOnEki;
+        _modul = claimOnEki.Split('.')[0];
+    }
+
+    public static string AksiyonAl(string httpYontemi) => httpYontemi.ToUpperInvariant() switch
+    {
+        "GET" or "HEAD" or "OPTIONS" => "Goruntule",
+        "POST" => "Ekle",
+        "PUT" or "PATCH" => "Guncelle",
+        "DELETE" => "Sil",
+        _ => "Guncelle"
+    };
+
+    public void OnAuthorization(AuthorizationFilterContext context)
+    {
+        var kullanici = context.HttpContext.User;
+        if (kullanici.Identity?.IsAuthenticated != true)
+        {
+            context.Result = YetkiYanitYardimcisi.UnauthorizedSonucu(httpContext: context.HttpContext);
+            return;
+        }
+
+        if (!KimlikYardimcisi.FirmaIdAl(kullanici).HasValue)
+        {
+            YetkiYanitYardimcisi.YetkiReddiLogla(
+                context.HttpContext,
+                "Firma JWT olmadan firma endpointine erişim denendi.");
+            context.Result = YetkiYanitYardimcisi.ForbidSonucu(httpContext: context.HttpContext);
+            return;
+        }
+
+        var tenant = context.HttpContext.RequestServices
+            .GetRequiredService<ITenantContextAccessor>().Current;
+        if (tenant is null || !LisansModulYardimcisi.ModulAktifMi(tenant.LisansModulleri, _modul))
+        {
+            YetkiYanitYardimcisi.YetkiReddiLogla(
+                context.HttpContext,
+                $"Firma lisansında modül yok veya lisans bağlamı çözülemedi: {_modul}");
+            var istekId = IstekIdMiddleware.Al(context.HttpContext);
+            context.Result = new ObjectResult(ApiYanitFabrikasi.Hata(
+                istekId,
+                HataKodlari.LisansModulYok,
+                "Bu işlem firmanızın lisans paketinde yer almıyor."))
+            {
+                StatusCode = StatusCodes.Status403Forbidden
+            };
+            return;
+        }
+
+        var gereken = $"{_claimOnEki}.{AksiyonAl(context.HttpContext.Request.Method)}";
+        if (KimlikYardimcisi.YetkiVarMi(kullanici, gereken) || YetkiSeviyeleri.FirmaYoneticisiMi(kullanici))
+        {
+            return;
+        }
+
+        YetkiYanitYardimcisi.YetkiReddiLogla(
+            context.HttpContext,
+            $"Kullanıcı yetkisiz işlem denemesi yaptı. Gereken: {gereken}");
+        context.Result = YetkiYanitYardimcisi.ForbidSonucu(httpContext: context.HttpContext);
+    }
+}
 /// <summary>Firma yöneticisi seviyesi (Admin / FirmaYonetici / Yönetici / Firma Sahibi) zorunlu.</summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public sealed class FirmaYonetimGerekliAttribute : Attribute, IAuthorizationFilter

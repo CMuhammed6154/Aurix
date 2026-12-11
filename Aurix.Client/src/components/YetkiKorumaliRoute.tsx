@@ -2,6 +2,7 @@ import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import {
   sayfaGorebilirMi,
+  altSayfaYetkiVarMi,
   firmaYoneticiMi,
   modulLisansliMi,
   type SayfaKodu,
@@ -11,9 +12,11 @@ type Props = {
   sayfaKodu: SayfaKodu | string
   /** Yönetim sayfaları için Admin/FirmaYonetici geçişi */
   yonetimMi?: boolean
+  /** Alt sayfa yetki ön eki (örn. Kasa.Masraf). Verilirse ana modül yetkisi yerine alt sayfa Goruntule yetkisi aranır. */
+  altSayfaOnEki?: string
 }
 
-function YetkiKorumaliRoute({ sayfaKodu, yonetimMi = false }: Props) {
+function YetkiKorumaliRoute({ sayfaKodu, yonetimMi = false, altSayfaOnEki }: Props) {
   const { oturum } = useAuth()
 
   const yoneticiMi = firmaYoneticiMi(oturum?.Roller)
@@ -28,7 +31,11 @@ function YetkiKorumaliRoute({ sayfaKodu, yonetimMi = false }: Props) {
     return <Outlet />
   }
 
-  if (sayfaGorebilirMi(oturum?.Yetkiler, sayfaKodu) || yoneticiMi) {
+  const gorebilir = altSayfaOnEki
+    ? altSayfaYetkiVarMi(oturum?.Yetkiler, altSayfaOnEki, 'Goruntule')
+    : sayfaGorebilirMi(oturum?.Yetkiler, sayfaKodu)
+
+  if (gorebilir || yoneticiMi) {
     return <Outlet />
   }
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { useFirmaMarka } from '../hooks/useFirmaMarka'
 import {
   AppShell,
   IkonAlis,
@@ -27,6 +28,9 @@ import {
   SayfaKodlari,
   firmaYoneticiMi,
   sayfaGorebilirMi,
+  altSayfaYetkiVarMi,
+  modulVeyaAltSayfaGorebilirMi,
+  AltSayfaYetkileri,
   modulLisansliMi,
 } from '../utils/yetkiYardimcisi'
 import { temaUygula, temaYerelKaydet, temaYerelOku } from '../utils/temaUygula'
@@ -79,6 +83,30 @@ const sayfaBasliklari: Record<string, string> = {
   '/firma/raporlar/masak': 'MASAK Raporu',
 }
 
+/** Alt sayfa menü yolu → yetki ön eki (backend YetkiKodlari.AltSayfalar ile aynı). */
+const ALT_YOL_YETKI: Record<string, string> = {
+  '/firma/cari/kvkk': AltSayfaYetkileri.CariKvkk,
+  '/firma/stok/sayim': AltSayfaYetkileri.StokSayim,
+  '/firma/stok/konsinye': AltSayfaYetkileri.StokKonsinye,
+  '/firma/satis/hedef': AltSayfaYetkileri.SatisHedef,
+  '/firma/kasa/cek-senet': AltSayfaYetkileri.KasaCekSenet,
+  '/firma/kasa/siparis-emanet': AltSayfaYetkileri.KasaSiparisEmanet,
+  '/firma/kasa/gider-pusulasi': AltSayfaYetkileri.KasaGiderPusulasi,
+  '/firma/kasa/masraf': AltSayfaYetkileri.KasaMasraf,
+  '/firma/kasa/karma': AltSayfaYetkileri.KasaKarma,
+  '/firma/kasa/doviz': AltSayfaYetkileri.KasaDoviz,
+  '/firma/kasa/gun-sonu': AltSayfaYetkileri.KasaGunSonu,
+  '/firma/banka/havale-istekleri': AltSayfaYetkileri.BankaHavale,
+}
+
+const ANA_YOL_KODU: Record<string, string> = {
+  '/firma/cari': SayfaKodlari.CARI,
+  '/firma/stok': SayfaKodlari.STOK,
+  '/firma/satis': SayfaKodlari.SATIS,
+  '/firma/kasa': SayfaKodlari.KASA,
+  '/firma/banka': SayfaKodlari.BANKA,
+}
+
 function baslikAl(pathname: string): string {
   if (pathname.startsWith('/firma/ayarlar/roller/') && pathname.endsWith('/yetkiler')) {
     return 'Rol Yetkileri'
@@ -120,6 +148,7 @@ function FirmaLayout() {
   const navigate = useNavigate()
   const konum = useLocation()
   const { oturum, aktifSube, aktifSubeSec, cikisYap } = useAuth()
+  const marka = useFirmaMarka()
   const cokluSube = (oturum?.Subeler.length ?? 0) > 1
 
   const yoneticiMi = firmaYoneticiMi(oturum?.Roller)
@@ -161,7 +190,8 @@ function FirmaLayout() {
     // Rol yetkisi VE lisans modülü bağımsız koşullardır; yönetici rol kontrolünü
     // atlatabilir ama lisans modül kontrolünü asla atlatmaz (C-14, madde 6).
     const gorebilir = (kod: string) =>
-      modulLisansliMi(moduller, kod) && (yoneticiMi || sayfaGorebilirMi(yetkiler, kod))
+      modulLisansliMi(moduller, kod) &&
+      (yoneticiMi || modulVeyaAltSayfaGorebilirMi(yetkiler, kod))
     const erpSayfalar: {
       yol: string
       etiket: string
@@ -338,6 +368,20 @@ function FirmaLayout() {
       })
     }
 
+    // Alt sayfalar kendi yetkisiyle görünür; ana modül yetkisi yoksa yalnızca yetkili alt sayfalar listelenir.
+    for (const oge of ogeler) {
+      const ana = ANA_YOL_KODU[oge.yol]
+      if (!ana || !oge.altMenuler) continue
+      const anaVar = yoneticiMi || sayfaGorebilirMi(yetkiler, ana)
+      oge.altMenuler = oge.altMenuler.filter((a) => {
+        const onEk = ALT_YOL_YETKI[a.yol]
+        return onEk ? yoneticiMi || altSayfaYetkiVarMi(yetkiler, onEk) : anaVar
+      })
+      if (!anaVar && oge.altMenuler.length > 0) {
+        oge.yol = oge.altMenuler[0].yol
+      }
+    }
+
     return ogeler
   }, [ayarlarGorebilir, yoneticiMi, oturum?.Yetkiler, oturum?.LisansModulleri])
 
@@ -351,6 +395,8 @@ function FirmaLayout() {
     <AppShell
       menu={menu}
       baslik={baslikAl(konum.pathname)}
+      firmaAdi={marka?.FirmaAdi || oturum?.FirmaAdi}
+      logoUrl={marka?.LogoBlobUrl}
       topbarAksiyonlari={
         <>
           <GlobalArama />

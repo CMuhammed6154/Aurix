@@ -11,6 +11,7 @@ namespace Aurix.Api.Controllers;
 [ApiController]
 [Route("api/konsinye")]
 [Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
+[FirmaAltSayfaYetki("Stok.Konsinye")]
 [FirmaCalismaGerekli]
 public sealed class KonsinyeController : ControllerBase
 {
@@ -19,7 +20,6 @@ public sealed class KonsinyeController : ControllerBase
     public KonsinyeController(IKonsinyeYonetimServisi servis) => _servis = servis;
 
     [HttpGet]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Goruntule)]
     public async Task<ActionResult<SayfalamaYanit<KonsinyeListeDto>>> Listele(
         [FromQuery] string? yon = null,
         [FromQuery] string? durum = null,
@@ -30,7 +30,6 @@ public sealed class KonsinyeController : ControllerBase
         Ok(await _servis.ListeleAsync(yon, durum, arama, sayfa, sayfaBoyutu, ct));
 
     [HttpGet("{id:int}")]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Goruntule)]
     public async Task<ActionResult<KonsinyeDetayDto>> Getir(int id, CancellationToken ct = default)
     {
         var k = await _servis.GetirAsync(id, ct);
@@ -38,25 +37,21 @@ public sealed class KonsinyeController : ControllerBase
     }
 
     [HttpPost]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Ekle)]
     public async Task<ActionResult<KonsinyeDetayDto>> Olustur(
         [FromBody] KonsinyeOlusturDto dto, CancellationToken ct = default) =>
         Ok(await _servis.OlusturAsync(dto, ct));
 
     [HttpPost("{id:int}/satis")]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Ekle)]
     public async Task<ActionResult<KonsinyeDetayDto>> Satis(
         int id, [FromBody] KonsinyeIslemDto dto, CancellationToken ct = default) =>
         Ok(await _servis.SatisBildirAsync(id, dto, ct));
 
     [HttpPost("{id:int}/iade")]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Ekle)]
     public async Task<ActionResult<KonsinyeDetayDto>> Iade(
         int id, [FromBody] KonsinyeIslemDto dto, CancellationToken ct = default) =>
         Ok(await _servis.IadeAlAsync(id, dto, ct));
 
     [HttpPost("{id:int}/iptal")]
-    [FirmaYetkiGerekli(YetkiKodlari.Stok.Hareket, YetkiKodlari.Stok.Ekle)]
     public async Task<ActionResult<KonsinyeDetayDto>> Iptal(int id, CancellationToken ct = default) =>
         Ok(await _servis.IptalEtAsync(id, ct));
 }

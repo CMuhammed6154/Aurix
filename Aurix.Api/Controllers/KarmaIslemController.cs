@@ -11,6 +11,7 @@ namespace Aurix.Api.Controllers;
 [ApiController]
 [Route("api/karma-islem")]
 [Authorize(AuthenticationSchemes = "FirmaBearer", Policy = "FirmaKullanici")]
+[FirmaAltSayfaYetki("Kasa.Karma")]
 [FirmaCalismaGerekli]
 public sealed class KarmaIslemController : ControllerBase
 {
@@ -19,7 +20,6 @@ public sealed class KarmaIslemController : ControllerBase
     public KarmaIslemController(IKarmaIslemYonetimServisi servis) => _servis = servis;
 
     [HttpGet]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Goruntule)]
     public async Task<ActionResult<SayfalamaYanit<KarmaIslemDto>>> Listele(
         [FromQuery] string? yon = null,
         [FromQuery] string? durum = null,
@@ -32,7 +32,6 @@ public sealed class KarmaIslemController : ControllerBase
         Ok(await _servis.ListeleAsync(yon, durum, cariId, baslangic, bitis, sayfa, sayfaBoyutu, ct));
 
     [HttpGet("{id:int}")]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Goruntule)]
     public async Task<ActionResult<KarmaIslemDto>> Getir(int id, CancellationToken ct = default)
     {
         var k = await _servis.GetirAsync(id, ct);
@@ -40,12 +39,10 @@ public sealed class KarmaIslemController : ControllerBase
     }
 
     [HttpPost]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Ekle)]
     public async Task<ActionResult<KarmaIslemDto>> Olustur([FromBody] KarmaIslemOlusturDto dto, CancellationToken ct = default) =>
         Ok(await _servis.OlusturAsync(dto, ct));
 
     [HttpPost("{id:int}/iptal")]
-    [FirmaYetkiGerekli(YetkiKodlari.Kasa.Hareket, YetkiKodlari.Kasa.Ekle)]
     public async Task<ActionResult<KarmaIslemDto>> Iptal(int id, CancellationToken ct = default) =>
         Ok(await _servis.IptalEtAsync(id, ct));
 }
