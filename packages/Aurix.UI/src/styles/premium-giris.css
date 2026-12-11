@@ -108,12 +108,27 @@ body .giris-kutu {
 }
 
 @media (max-width: 900px) {
-  .giris-sayfa {
-    grid-template-columns: 1fr;
+  body .giris-sayfa {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 16px;
+    align-items: center;
   }
 
-  .giris-marka {
+  body .giris-marka {
     display: none;
+  }
+
+  body .giris-kutu {
+    width: 100%;
+    max-width: 440px;
+    padding: 28px 20px;
+  }
+
+  body .giris-kutu input {
+    font-size: 16px;
+    min-height: 44px;
   }
 }
 
