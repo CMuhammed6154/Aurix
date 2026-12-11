@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, FormField, Input, Select, Table, Textarea, type SelectOption, type TableColumn } from '../ui'
+import MasrafKategorileriPaneli from './MasrafKategorileriPaneli'
 import type { CariGrubu } from '../../models/Cari'
 import type { Ayar, Maden, Marka, UrunGrubu } from '../../models/Urun'
 import {
@@ -703,6 +704,8 @@ export default function FirmaAyarTanimlamalarPaneli() {
           </>
         )}
       />
+
+      <MasrafKategorileriPaneli />
     </div>
   )
 }

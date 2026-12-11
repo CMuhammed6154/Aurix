@@ -43,7 +43,11 @@ const sayfaBasliklari: Record<string, string> = {
   '/firma/satis/hizli': 'Hızlı Satış',
   '/firma/ayarlar/islem-gecmisi': 'İşlem Geçmişi',
   '/firma/cari': 'Cari',
+  '/firma/cari/toptancilar': 'Toptancılar',
+  '/firma/cari/kvkk': 'KVKK',
+  '/firma/satis/hedef': 'Personel Hedef / Prim',
   '/firma/urunler': 'Ürünler',
+  '/firma/urunler/etiket': 'Barkod / Etiket',
   '/firma/tamir': 'Tamir / Servis',
   '/firma/stok': 'Stok',
   '/firma/alis': 'Alış',
@@ -53,7 +57,13 @@ const sayfaBasliklari: Record<string, string> = {
   '/firma/kasa/cek-senet': 'Çek / Senet',
   '/firma/kasa/siparis-emanet': 'Sipariş / Emanet',
   '/firma/kasa/gider-pusulasi': 'Gider Pusulası',
+  '/firma/kasa/masraf': 'Masraf / Gider',
+  '/firma/kasa/karma': 'Karma İşlem',
+  '/firma/kasa/doviz': 'Döviz Alış-Satış',
+  '/firma/kasa/gun-sonu': 'Gün Sonu',
+  '/firma/banka/havale-istekleri': 'Havale İstekleri',
   '/firma/stok/sayim': 'Stok Sayımı',
+  '/firma/stok/konsinye': 'Konsinye',
   '/firma/banka': 'Banka',
   '/firma/kur': 'Canlı Kurlar',
   '/firma/kur/yonetim': 'Firma Kur Yönetimi',
@@ -192,6 +202,8 @@ function FirmaLayout() {
         altMenuler: [
           { yol: '/firma/cari', etiket: 'Cari Listesi', tamEslesme: true },
           { yol: '/firma/cari/yeni', etiket: 'Yeni Cari' },
+          { yol: '/firma/cari/toptancilar', etiket: 'Toptancılar' },
+          { yol: '/firma/cari/kvkk', etiket: 'KVKK' },
         ],
       })
     }
@@ -205,6 +217,7 @@ function FirmaLayout() {
         altMenuler: [
           { yol: '/firma/urunler', etiket: 'Ürün Listesi', tamEslesme: true },
           { yol: '/firma/urunler/yeni', etiket: 'Yeni Ürün' },
+          { yol: '/firma/urunler/etiket', etiket: 'Barkod / Etiket' },
         ],
       })
     }
@@ -236,6 +249,21 @@ function FirmaLayout() {
               { yol: '/firma/kasa/cek-senet', etiket: 'Çek / Senet' },
               { yol: '/firma/kasa/siparis-emanet', etiket: 'Sipariş / Emanet' },
               { yol: '/firma/kasa/gider-pusulasi', etiket: 'Gider Pusulası' },
+              { yol: '/firma/kasa/masraf', etiket: 'Masraf / Gider' },
+              { yol: '/firma/kasa/karma', etiket: 'Karma İşlem' },
+              { yol: '/firma/kasa/doviz', etiket: 'Döviz Alış-Satış' },
+              { yol: '/firma/kasa/gun-sonu', etiket: 'Gün Sonu' },
+            ],
+          })
+        } else if (s.yol === '/firma/banka') {
+          ogeler.push({
+            yol: s.yol,
+            etiket: s.etiket,
+            ikon: s.ikon,
+            aktifOnEk: '/firma/banka',
+            altMenuler: [
+              { yol: '/firma/banka', etiket: 'Banka Hesapları', tamEslesme: true },
+              { yol: '/firma/banka/havale-istekleri', etiket: 'Havale İstekleri' },
             ],
           })
         } else if (s.yol === '/firma/satis') {
@@ -247,6 +275,7 @@ function FirmaLayout() {
             altMenuler: [
               { yol: '/firma/satis', etiket: 'Satış Listesi', tamEslesme: true },
               { yol: '/firma/satis/hizli', etiket: 'Hızlı Satış' },
+              { yol: '/firma/satis/hedef', etiket: 'Personel Hedef / Prim' },
             ],
           })
         } else if (s.yol === '/firma/stok') {
@@ -258,6 +287,7 @@ function FirmaLayout() {
             altMenuler: [
               { yol: '/firma/stok', etiket: 'Stok Listesi', tamEslesme: true },
               { yol: '/firma/stok/sayim', etiket: 'Stok Sayımı' },
+              { yol: '/firma/stok/konsinye', etiket: 'Konsinye' },
             ],
           })
         } else {
@@ -299,6 +329,7 @@ function FirmaLayout() {
         aktifOnEk: '/firma/ayarlar',
         altMenuler: [
           { yol: '/firma/ayarlar/firma', etiket: 'Firma Tanımları' },
+          { yol: '/firma/subeler', etiket: 'Şubeler' },
           { yol: '/firma/ayarlar/muhasebe', etiket: 'Muhasebe Entegrasyonu' },
           { yol: '/firma/ayarlar/kullanicilar', etiket: 'Kullanıcılar' },
           { yol: '/firma/ayarlar/roller', etiket: 'Roller' },

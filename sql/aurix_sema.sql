@@ -1,4 +1,4 @@
-﻿-- ============================================================
+-- ============================================================
 -- Aurix — Tek şema dosyası (manuel / referans)
 --
 -- Klasör: sql/aurix_sema.sql  (yalnız bu dosya)
@@ -1828,7 +1828,239 @@ CREATE TABLE IF NOT EXISTS "SifreSifirlamaToken"
 CREATE UNIQUE INDEX IF NOT EXISTS "UX_SifreSifirlamaToken_TokenHash" ON "SifreSifirlamaToken" ("TokenHash");
 CREATE INDEX IF NOT EXISTS "IX_SifreSifirlamaToken_KullaniciId" ON "SifreSifirlamaToken" ("KullaniciId");
 
+-- Konsinye (verilen / alınan) (eşdeğer: 109_Konsinye)
+CREATE TABLE IF NOT EXISTS "Konsinye"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "KonsinyeNo" VARCHAR(20) NOT NULL DEFAULT '',
+    "Yon" VARCHAR(10) NOT NULL,
+    "CariId" INTEGER NOT NULL,
+    "Tarih" DATE NOT NULL DEFAULT CURRENT_DATE,
+    "VadeTarihi" DATE NULL,
+    "Durum" VARCHAR(20) NOT NULL DEFAULT 'Acik',
+    "Aciklama" VARCHAR(500) NOT NULL DEFAULT '',
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_Konsinye_Sube" FOREIGN KEY ("SubeId") REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "FK_Konsinye_Cari" FOREIGN KEY ("CariId") REFERENCES "Cari" ("Id"),
+    CONSTRAINT "CK_Konsinye_Yon" CHECK ("Yon" IN ('Verilen', 'Alinan')),
+    CONSTRAINT "CK_Konsinye_Durum" CHECK ("Durum" IN ('Acik', 'KismiKapali', 'Kapali', 'Iptal'))
+);
+CREATE INDEX IF NOT EXISTS "IX_Konsinye_FirmaId_SubeId" ON "Konsinye" ("FirmaId", "SubeId");
+CREATE INDEX IF NOT EXISTS "IX_Konsinye_FirmaId_Durum" ON "Konsinye" ("FirmaId", "Durum");
+CREATE INDEX IF NOT EXISTS "IX_Konsinye_CariId" ON "Konsinye" ("CariId");
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_Konsinye_FirmaId_KonsinyeNo"
+    ON "Konsinye" ("FirmaId", "KonsinyeNo") WHERE "KonsinyeNo" <> '';
 
+CREATE TABLE IF NOT EXISTS "KonsinyeKalem"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "KonsinyeId" INTEGER NOT NULL,
+    "UrunId" INTEGER NOT NULL,
+    "Miktar" NUMERIC(18, 4) NOT NULL,
+    "SatilanMiktar" NUMERIC(18, 4) NOT NULL DEFAULT 0,
+    "IadeMiktar" NUMERIC(18, 4) NOT NULL DEFAULT 0,
+    "BirimGram" NUMERIC(18, 4) NULL,
+    "BirimHasGram" NUMERIC(18, 4) NULL,
+    CONSTRAINT "FK_KonsinyeKalem_Konsinye" FOREIGN KEY ("KonsinyeId")
+        REFERENCES "Konsinye" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_KonsinyeKalem_Urun" FOREIGN KEY ("UrunId") REFERENCES "Urun" ("Id"),
+    CONSTRAINT "CK_KonsinyeKalem_Miktar" CHECK ("Miktar" > 0),
+    CONSTRAINT "CK_KonsinyeKalem_Toplamlar" CHECK (
+        "SatilanMiktar" >= 0 AND "IadeMiktar" >= 0 AND "SatilanMiktar" + "IadeMiktar" <= "Miktar")
+);
+CREATE INDEX IF NOT EXISTS "IX_KonsinyeKalem_KonsinyeId" ON "KonsinyeKalem" ("KonsinyeId");
+CREATE INDEX IF NOT EXISTS "IX_KonsinyeKalem_UrunId" ON "KonsinyeKalem" ("UrunId");
+
+
+
+-- Masraf / gider (eşdeğer: 110_Masraf)
+CREATE TABLE IF NOT EXISTS "MasrafKategorisi"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "Kod" VARCHAR(50) NOT NULL,
+    "Ad" VARCHAR(150) NOT NULL,
+    "AktifMi" BOOLEAN NOT NULL DEFAULT TRUE,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_MasrafKategorisi_FirmaId_Kod" ON "MasrafKategorisi" ("FirmaId", LOWER("Kod"));
+
+CREATE TABLE IF NOT EXISTS "Masraf"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "MasrafNo" VARCHAR(20) NOT NULL DEFAULT '',
+    "Tarih" DATE NOT NULL DEFAULT CURRENT_DATE,
+    "MasrafKategorisiId" INTEGER NOT NULL,
+    "Tutar" NUMERIC(18, 2) NOT NULL,
+    "ParaBirimi" VARCHAR(3) NOT NULL DEFAULT 'TRY',
+    "KasaId" INTEGER NULL,
+    "CariId" INTEGER NULL,
+    "Durum" VARCHAR(10) NOT NULL DEFAULT 'Aktif',
+    "Aciklama" VARCHAR(500) NOT NULL DEFAULT '',
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_Masraf_Sube" FOREIGN KEY ("SubeId") REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "FK_Masraf_Kategori" FOREIGN KEY ("MasrafKategorisiId") REFERENCES "MasrafKategorisi" ("Id"),
+    CONSTRAINT "FK_Masraf_Kasa" FOREIGN KEY ("KasaId") REFERENCES "Kasa" ("Id"),
+    CONSTRAINT "FK_Masraf_Cari" FOREIGN KEY ("CariId") REFERENCES "Cari" ("Id"),
+    CONSTRAINT "CK_Masraf_Tutar" CHECK ("Tutar" > 0),
+    CONSTRAINT "CK_Masraf_Durum" CHECK ("Durum" IN ('Aktif', 'Iptal'))
+);
+CREATE INDEX IF NOT EXISTS "IX_Masraf_FirmaId_Tarih" ON "Masraf" ("FirmaId", "Tarih");
+CREATE INDEX IF NOT EXISTS "IX_Masraf_KategoriId" ON "Masraf" ("MasrafKategorisiId");
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_Masraf_FirmaId_MasrafNo" ON "Masraf" ("FirmaId", "MasrafNo") WHERE "MasrafNo" <> '';
+
+-- Döviz alış-satış (eşdeğer: 111_DovizCevrim)
+CREATE TABLE IF NOT EXISTS "DovizCevrim"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "CevrimNo" VARCHAR(20) NOT NULL DEFAULT '',
+    "Tarih" DATE NOT NULL DEFAULT CURRENT_DATE,
+    "Yon" VARCHAR(10) NOT NULL,
+    "DovizParaBirimi" VARCHAR(3) NOT NULL,
+    "DovizTutar" NUMERIC(18, 2) NOT NULL,
+    "Kur" NUMERIC(18, 6) NOT NULL,
+    "TlTutar" NUMERIC(18, 2) NOT NULL,
+    "DovizKasaId" INTEGER NOT NULL,
+    "TlKasaId" INTEGER NOT NULL,
+    "Durum" VARCHAR(10) NOT NULL DEFAULT 'Aktif',
+    "Aciklama" VARCHAR(500) NOT NULL DEFAULT '',
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_DovizCevrim_Sube" FOREIGN KEY ("SubeId") REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "FK_DovizCevrim_DovizKasa" FOREIGN KEY ("DovizKasaId") REFERENCES "Kasa" ("Id"),
+    CONSTRAINT "FK_DovizCevrim_TlKasa" FOREIGN KEY ("TlKasaId") REFERENCES "Kasa" ("Id"),
+    CONSTRAINT "CK_DovizCevrim_Yon" CHECK ("Yon" IN ('Alis', 'Satis')),
+    CONSTRAINT "CK_DovizCevrim_Durum" CHECK ("Durum" IN ('Aktif', 'Iptal')),
+    CONSTRAINT "CK_DovizCevrim_Tutar" CHECK ("DovizTutar" > 0 AND "Kur" > 0 AND "TlTutar" > 0)
+);
+CREATE INDEX IF NOT EXISTS "IX_DovizCevrim_FirmaId_Tarih" ON "DovizCevrim" ("FirmaId", "Tarih");
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_DovizCevrim_FirmaId_CevrimNo"
+    ON "DovizCevrim" ("FirmaId", "CevrimNo") WHERE "CevrimNo" <> '';
+
+-- Karma tahsilat/ödeme (eşdeğer: 112_KarmaIslem)
+CREATE TABLE IF NOT EXISTS "KarmaIslem"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "IslemNo" VARCHAR(20) NOT NULL DEFAULT '',
+    "Tarih" DATE NOT NULL DEFAULT CURRENT_DATE,
+    "CariId" INTEGER NOT NULL,
+    "Yon" VARCHAR(10) NOT NULL,
+    "Durum" VARCHAR(10) NOT NULL DEFAULT 'Aktif',
+    "Aciklama" VARCHAR(500) NOT NULL DEFAULT '',
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_KarmaIslem_Sube" FOREIGN KEY ("SubeId") REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "FK_KarmaIslem_Cari" FOREIGN KEY ("CariId") REFERENCES "Cari" ("Id"),
+    CONSTRAINT "CK_KarmaIslem_Yon" CHECK ("Yon" IN ('Tahsilat', 'Odeme')),
+    CONSTRAINT "CK_KarmaIslem_Durum" CHECK ("Durum" IN ('Aktif', 'Iptal'))
+);
+CREATE INDEX IF NOT EXISTS "IX_KarmaIslem_FirmaId_Tarih" ON "KarmaIslem" ("FirmaId", "Tarih");
+CREATE INDEX IF NOT EXISTS "IX_KarmaIslem_CariId" ON "KarmaIslem" ("CariId");
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_KarmaIslem_FirmaId_IslemNo"
+    ON "KarmaIslem" ("FirmaId", "IslemNo") WHERE "IslemNo" <> '';
+
+CREATE TABLE IF NOT EXISTS "KarmaIslemSatir"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "KarmaIslemId" INTEGER NOT NULL,
+    "KasaId" INTEGER NOT NULL,
+    "ParaBirimi" VARCHAR(3) NOT NULL,
+    "Tutar" NUMERIC(18, 2) NOT NULL,
+    CONSTRAINT "FK_KarmaIslemSatir_Islem" FOREIGN KEY ("KarmaIslemId")
+        REFERENCES "KarmaIslem" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_KarmaIslemSatir_Kasa" FOREIGN KEY ("KasaId") REFERENCES "Kasa" ("Id"),
+    CONSTRAINT "CK_KarmaIslemSatir_Tutar" CHECK ("Tutar" > 0)
+);
+CREATE INDEX IF NOT EXISTS "IX_KarmaIslemSatir_KarmaIslemId" ON "KarmaIslemSatir" ("KarmaIslemId");
+
+-- Gün sonu (eşdeğer: 114_GunSonu)
+CREATE TABLE IF NOT EXISTS "GunSonu"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "Tarih" DATE NOT NULL,
+    "Durum" VARCHAR(10) NOT NULL DEFAULT 'Kapali',
+    "Aciklama" VARCHAR(500) NOT NULL DEFAULT '',
+    "KapatanKullaniciId" INTEGER NOT NULL,
+    "KapanisTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_GunSonu_Sube" FOREIGN KEY ("SubeId") REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "CK_GunSonu_Durum" CHECK ("Durum" IN ('Kapali'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_GunSonu_FirmaId_SubeId_Tarih" ON "GunSonu" ("FirmaId", "SubeId", "Tarih");
+
+CREATE TABLE IF NOT EXISTS "GunSonuKasa"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "GunSonuId" INTEGER NOT NULL,
+    "KasaId" INTEGER NOT NULL,
+    "ParaBirimi" VARCHAR(3) NOT NULL,
+    "AcilisBakiye" NUMERIC(18, 2) NOT NULL,
+    "Giris" NUMERIC(18, 2) NOT NULL,
+    "Cikis" NUMERIC(18, 2) NOT NULL,
+    "SistemBakiye" NUMERIC(18, 2) NOT NULL,
+    "SayilanTutar" NUMERIC(18, 2) NOT NULL,
+    "Fark" NUMERIC(18, 2) NOT NULL,
+    CONSTRAINT "FK_GunSonuKasa_GunSonu" FOREIGN KEY ("GunSonuId") REFERENCES "GunSonu" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_GunSonuKasa_Kasa" FOREIGN KEY ("KasaId") REFERENCES "Kasa" ("Id")
+);
+CREATE INDEX IF NOT EXISTS "IX_GunSonuKasa_GunSonuId" ON "GunSonuKasa" ("GunSonuId");
+
+-- Personel satis hedefi (eşdeğer: 115_PersonelHedef)
+CREATE TABLE IF NOT EXISTS "SatisHedef"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "KullaniciId" INTEGER NOT NULL,
+    "Donem" CHAR(7) NOT NULL,
+    "HedefTutar" NUMERIC(18, 2) NOT NULL DEFAULT 0,
+    "PrimOrani" NUMERIC(5, 2) NOT NULL DEFAULT 0,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "GuncellemeTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_SatisHedef_Kullanici" FOREIGN KEY ("KullaniciId") REFERENCES "Kullanici" ("Id"),
+    CONSTRAINT "CK_SatisHedef_Tutar" CHECK ("HedefTutar" >= 0),
+    CONSTRAINT "CK_SatisHedef_Prim" CHECK ("PrimOrani" >= 0 AND "PrimOrani" <= 100)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_SatisHedef_Firma_Kullanici_Donem" ON "SatisHedef" ("FirmaId", "KullaniciId", "Donem");
+
+-- KVKK onay kayitlari (eşdeğer: 116_Kvkk)
+CREATE TABLE IF NOT EXISTS "KvkkOnay"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "CariId" INTEGER NOT NULL,
+    "Tur" VARCHAR(30) NOT NULL,
+    "Durum" VARCHAR(15) NOT NULL DEFAULT 'Verildi',
+    "Kanal" VARCHAR(15) NOT NULL DEFAULT 'Yazili',
+    "OnayTarihi" DATE NOT NULL DEFAULT CURRENT_DATE,
+    "GeriAlmaTarihi" DATE NULL,
+    "Aciklama" VARCHAR(500) NOT NULL DEFAULT '',
+    "KaydedenKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT "FK_KvkkOnay_Cari" FOREIGN KEY ("CariId") REFERENCES "Cari" ("Id"),
+    CONSTRAINT "CK_KvkkOnay_Tur" CHECK ("Tur" IN ('AydinlatmaMetni', 'AcikRiza', 'TicariIleti')),
+    CONSTRAINT "CK_KvkkOnay_Durum" CHECK ("Durum" IN ('Verildi', 'GeriAlindi')),
+    CONSTRAINT "CK_KvkkOnay_Kanal" CHECK ("Kanal" IN ('Yazili', 'Sozlu', 'Elektronik'))
+);
+CREATE INDEX IF NOT EXISTS "IX_KvkkOnay_FirmaId_CariId" ON "KvkkOnay" ("FirmaId", "CariId");
+CREATE INDEX IF NOT EXISTS "IX_KvkkOnay_FirmaId_Tur_Durum" ON "KvkkOnay" ("FirmaId", "Tur", "Durum");
 
 -- ============================================================
 -- BÖLÜM 3 — MEVCUT VERİTABANI YÜKSELTMELERİ (idempotent)
@@ -2876,3 +3108,34 @@ WHERE NOT EXISTS (
     SELECT 1 FROM "UrunGrubu" g
     WHERE g."FirmaId" = b."FirmaId" AND g."UstGrupId" IS NULL AND g."Kod" = v."Kod"
 );
+
+-- BÖLÜM 3B eki: BankaHesap bu bölümde tanımlı olduğundan Havale istekleri burada yer alır
+-- Havale istekleri (eşdeğer: 113_HavaleIstegi)
+CREATE TABLE IF NOT EXISTS "HavaleIstegi"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "FirmaId" INTEGER NOT NULL,
+    "SubeId" INTEGER NOT NULL,
+    "IstekNo" VARCHAR(20) NOT NULL DEFAULT '',
+    "Yon" VARCHAR(10) NOT NULL,
+    "BankaHesapId" INTEGER NOT NULL,
+    "CariId" INTEGER NULL,
+    "Tutar" NUMERIC(18, 2) NOT NULL,
+    "GonderenAlici" VARCHAR(200) NOT NULL DEFAULT '',
+    "Durum" VARCHAR(15) NOT NULL DEFAULT 'Bekliyor',
+    "BankaHareketId" INTEGER NULL,
+    "Aciklama" VARCHAR(500) NOT NULL DEFAULT '',
+    "OlusturanKullaniciId" INTEGER NOT NULL,
+    "OlusturmaTarihi" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "SonuclandiranKullaniciId" INTEGER NULL,
+    "SonuclanmaTarihi" TIMESTAMP NULL,
+    CONSTRAINT "FK_HavaleIstegi_Sube" FOREIGN KEY ("SubeId") REFERENCES "Subeler" ("Id"),
+    CONSTRAINT "FK_HavaleIstegi_BankaHesap" FOREIGN KEY ("BankaHesapId") REFERENCES "BankaHesap" ("Id"),
+    CONSTRAINT "FK_HavaleIstegi_Cari" FOREIGN KEY ("CariId") REFERENCES "Cari" ("Id"),
+    CONSTRAINT "CK_HavaleIstegi_Yon" CHECK ("Yon" IN ('Gelen', 'Giden')),
+    CONSTRAINT "CK_HavaleIstegi_Durum" CHECK ("Durum" IN ('Bekliyor', 'Onaylandi', 'Reddedildi')),
+    CONSTRAINT "CK_HavaleIstegi_Tutar" CHECK ("Tutar" > 0)
+);
+CREATE INDEX IF NOT EXISTS "IX_HavaleIstegi_FirmaId_Durum" ON "HavaleIstegi" ("FirmaId", "Durum");
+CREATE UNIQUE INDEX IF NOT EXISTS "UX_HavaleIstegi_FirmaId_IstekNo"
+    ON "HavaleIstegi" ("FirmaId", "IstekNo") WHERE "IstekNo" <> '';

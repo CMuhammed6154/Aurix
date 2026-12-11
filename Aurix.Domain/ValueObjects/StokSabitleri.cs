@@ -15,6 +15,8 @@ public static class StokHareketTipleri
     public const string IadeCikisi = "IadeCikisi";
     public const string TamirGirisi = "TamirGirisi";
     public const string TamirCikisi = "TamirCikisi";
+    public const string KonsinyeGirisi = "KonsinyeGirisi";
+    public const string KonsinyeCikisi = "KonsinyeCikisi";
     public const string Devir = "Devir";
 
     /// <summary>Geriye uyumluluk — eski kayıtlar.</summary>
@@ -35,6 +37,8 @@ public static class StokHareketTipleri
         IadeCikisi,
         TamirGirisi,
         TamirCikisi,
+        KonsinyeGirisi,
+        KonsinyeCikisi,
         Devir,
         Giris,
         Cikis,
@@ -62,7 +66,7 @@ public static class StokHareketTipleri
     {
         var tip = Dogrula(hareketTipi);
         return tip is ManuelGiris or AlisGirisi or TransferGirisi or IadeGirisi
-            or TamirGirisi or Devir or Giris or TransferGiris;
+            or TamirGirisi or KonsinyeGirisi or Devir or Giris or TransferGiris;
     }
 
     /// <summary>Bakiye azaltan tipler (çıkış yönü).</summary>
@@ -79,6 +83,7 @@ public static class StokHareketKaynakTipleri
     public const string Devir = "Devir";
     public const string Tamir = "Tamir";
     public const string Iade = "Iade";
+    public const string Konsinye = "Konsinye";
 
     public static readonly IReadOnlyList<string> Tum =
     [
@@ -88,6 +93,7 @@ public static class StokHareketKaynakTipleri
         SubeTransfer,
         Devir,
         Tamir,
-        Iade
+        Iade,
+        Konsinye
     ];
 }

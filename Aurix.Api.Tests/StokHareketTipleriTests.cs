@@ -16,6 +16,8 @@ public class StokHareketTipleriTests
     [InlineData(StokHareketTipleri.TransferCikisi, false)]
     [InlineData(StokHareketTipleri.IadeCikisi, false)]
     [InlineData(StokHareketTipleri.TamirCikisi, false)]
+    [InlineData(StokHareketTipleri.KonsinyeGirisi, true)]
+    [InlineData(StokHareketTipleri.KonsinyeCikisi, false)]
     [InlineData(StokHareketTipleri.Giris, true)]
     [InlineData(StokHareketTipleri.Cikis, false)]
     public void BakiyeArtirirMi_yon(string tip, bool artirir)
